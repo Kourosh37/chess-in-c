@@ -37,7 +37,6 @@
 
 /* Built-in opening book limits. */
 #define OPENING_BOOK_MAX_ENTRIES 2048
-#define OPENING_BOOK_MAX_CANDIDATES 96
 
 typedef enum TTFlag {
     TT_FLAG_EXACT = 0,
@@ -234,7 +233,7 @@ static const int g_pst_eg[6][64] = {
     }
 };
 
-/* Curated practical opening lines (UCI format) with relative popularity weights. */
+/* Curated opening lines (UCI format) with relative selection weights. */
 static const OpeningBookSeed g_opening_book_seeds[] = {
     {"e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7", 90},
     {"e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8", 88},
@@ -284,7 +283,38 @@ static const OpeningBookSeed g_opening_book_seeds[] = {
     {"g1f3 d7d5 c2c4 e7e6 g2g3 g8f6 f1g2 f8e7 e1g1 e8g8", 57},
     {"d2d4 d7d5 g1f3 g8f6 c1f4 c7c5 e2e3 b8c6 c2c3 e7e6", 62},
     {"e2e4 d7d6 d2d4 g8f6 b1c3 g7g6 f2f4 f8g7 g1f3", 66},
-    {"e2e4 g7g6 d2d4 f8g7 b1c3 d7d6 g1f3 c7c6", 44}
+    {"e2e4 g7g6 d2d4 f8g7 b1c3 d7d6 g1f3 c7c6", 44},
+    /* Ruy Lopez (Berlin), Italian (Giuoco Pianissimo and Two Knights). */
+    {"e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6 b5c6 d7c6 d4e5 d6f5 d1d8 e8d8", 80},
+    {"e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 d2d3 g8f6 e1g1 d7d6 c2c3 e8g8", 86},
+    {"e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 c6a5 c4b5 c7c6 d5c6 b7c6", 60},
+    /* Vienna, Four Knights and the Open Sicilian (Sveshnikov, Classical). */
+    {"e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4 g1f3", 60},
+    {"e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 f1b5 f8b4 e1g1 e8g8", 68},
+    {"e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3 e7e5 d4b5 d7d6 c1g5 a7a6", 83},
+    {"e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 b8c6 c1g5 e7e6", 79},
+    /* Closed Sicilian, Scandinavian, Alekhine and Petroff. */
+    {"e2e4 c7c5 b1c3 b8c6 g2g3 g7g6 f1g2 f8g7 d2d3 d7d6", 69},
+    {"e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6 g1f3 c7c6", 52},
+    {"e2e4 g8f6 e4e5 f6d5 d2d4 d7d6 g1f3 d6e5 f3e5 c7c6", 42},
+    {"e2e4 e7e5 g1f3 g8f6 d2d4 f6e4 f1d3 d7d5 f3e5", 55},
+    /* Advance French, Panov Caro-Kann and the London System. */
+    {"e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6 g1f3 d8b6", 74},
+    {"e2e4 c7c6 d2d4 d7d5 e4d5 c6d5 c2c4 g8f6 b1c3 e7e6", 70},
+    {"d2d4 g8f6 g1f3 d7d5 c1f4 c7c5 e2e3 b8c6 c2c3", 70},
+    /* Catalan, Semi-Slav, Grünfeld, Queen's Indian, Benoni and Dutch. */
+    {"d2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 f8e7 g1f3 e8g8 e1g1", 80},
+    {"d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 e7e6 e2e3 b8d7 f1d3", 82},
+    {"d2d4 g8f6 c2c4 g7g6 b1c3 d7d5 g1f3 f8g7 d1b3 d5c4 b3c4 e8g8", 70},
+    {"d2d4 g8f6 c2c4 e7e6 g1f3 b7b6 g2g3 c8b7 f1g2 f8e7 e1g1 e8g8", 73},
+    {"d2d4 g8f6 c2c4 c7c5 d4d5 e7e6 b1c3 e6d5 c4d5 d7d6", 60},
+    {"d2d4 f7f5 g2g3 g8f6 f1g2 g7g6 g1f3 f8g7 e1g1 e8g8", 52},
+    /* English (Symmetrical and Reversed Sicilian), and the Réti. */
+    {"c2c4 c7c5 b1c3 b8c6 g1f3 g8f6 g2g3 g7g6 f1g2 f8g7", 78},
+    {"c2c4 e7e5 b1c3 g8f6 g1f3 b8c6 g2g3 f8b4 f1g2 e8g8", 82},
+    {"c2c4 g8f6 b1c3 e7e5 g1f3 b8c6 g2g3 f8b4", 67},
+    {"g1f3 g8f6 c2c4 g7g6 b1c3 f8g7 g2g3 e8g8 f1g2 d7d6 e1g1", 75},
+    {"g1f3 d7d5 c2c4 d5d4 g2g3 b8c6 f1g2 e7e5 e1g1 g8f6", 74}
 };
 
 /* Portable popcount for C11 baseline. */
@@ -365,9 +395,9 @@ static void opening_book_add_entry(uint64_t key, Move move, int weight) {
 
     for (int i = 0; i < g_opening_book_count; ++i) {
         if (g_opening_book[i].key == key && move_same(g_opening_book[i].move, move)) {
-            g_opening_book[i].weight += clamped_weight;
-            if (g_opening_book[i].weight > 10000) {
-                g_opening_book[i].weight = 10000;
+            /* A well-documented branch should not win just by having more lines. */
+            if (clamped_weight > g_opening_book[i].weight) {
+                g_opening_book[i].weight = clamped_weight;
             }
             return;
         }
@@ -415,6 +445,21 @@ static bool parse_next_uci_token(const char** cursor, char out[6]) {
     return len >= 4 && len <= 5;
 }
 
+/* Ignore unavailable en passant captures when matching opening transpositions. */
+static uint64_t opening_book_key(const Position* pos) {
+    if (pos->en_passant_square >= 0) {
+        Side us = pos->side_to_move;
+        Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+        if ((engine_get_pawn_attacks(them, pos->en_passant_square) &
+             pos->pieces[us][PIECE_PAWN]) == 0) {
+            Position copy = *pos;
+            copy.en_passant_square = -1;
+            return position_compute_zobrist(&copy);
+        }
+    }
+    return pos->zobrist_key;
+}
+
 /* Builds key->move opening map from curated opening seeds. */
 static void opening_book_build(void) {
     if (g_opening_book_ready) {
@@ -457,7 +502,7 @@ static void opening_book_build(void) {
                 break;
             }
 
-            opening_book_add_entry(pos.zobrist_key, canonical, g_opening_book_seeds[i].weight - (ply / 2));
+            opening_book_add_entry(opening_book_key(&pos), canonical, g_opening_book_seeds[i].weight - (ply / 2));
             if (!engine_apply_move(&pos, canonical)) {
                 break;
             }
@@ -471,115 +516,56 @@ static void opening_book_build(void) {
 }
 
 /* Probes opening book and returns one candidate move when available. */
-static bool opening_book_pick_move(const Position* pos, int randomness, Move* out_move) {
-    typedef struct OpeningCandidate {
-        Move move;
-        int weight;
-    } OpeningCandidate;
-
-    OpeningCandidate candidates[OPENING_BOOK_MAX_CANDIDATES];
+static bool opening_book_pick_move(const Position* pos, bool vary_opening, Move* out_move) {
     MoveList legal;
-    int candidate_count = 0;
+    int weights[MAX_MOVES] = {0};
+    int best = -1;
+    int total = 0;
+    uint64_t key;
 
-    if (pos == NULL || out_move == NULL) {
-        return false;
-    }
-
-    if (pos->fullmove_number > 16 || pos->halfmove_clock > 14) {
-        return false;
-    }
-
-    if (bit_count(pos->pieces[SIDE_WHITE][PIECE_QUEEN] | pos->pieces[SIDE_BLACK][PIECE_QUEEN]) < 2) {
+    if (pos->fullmove_number > 16 || pos->halfmove_clock > 14 ||
+        bit_count(pos->pieces[SIDE_WHITE][PIECE_QUEEN] | pos->pieces[SIDE_BLACK][PIECE_QUEEN]) < 2) {
         return false;
     }
 
     opening_book_build();
-    if (g_opening_book_count <= 0) {
-        return false;
-    }
-
+    key = opening_book_key(pos);
     generate_legal_moves(pos, &legal);
-    if (legal.count <= 0) {
-        return false;
-    }
 
     for (int i = 0; i < g_opening_book_count; ++i) {
-        if (g_opening_book[i].key != pos->zobrist_key) {
+        const OpeningBookEntry* entry = &g_opening_book[i];
+        if (entry->key != key) {
             continue;
         }
 
         for (int m = 0; m < legal.count; ++m) {
-            if (!move_same(g_opening_book[i].move, legal.moves[m])) {
-                continue;
-            }
-
-            for (int c = 0; c <= candidate_count; ++c) {
-                if (c == candidate_count) {
-                    if (candidate_count < OPENING_BOOK_MAX_CANDIDATES) {
-                        candidates[candidate_count].move = legal.moves[m];
-                        candidates[candidate_count].weight = g_opening_book[i].weight;
-                        candidate_count++;
-                    }
-                    break;
+            if (move_same(entry->move, legal.moves[m])) {
+                weights[m] = entry->weight;
+                total += entry->weight;
+                if (best < 0 || weights[m] > weights[best]) {
+                    best = m;
                 }
-
-                if (move_same(candidates[c].move, legal.moves[m])) {
-                    candidates[c].weight += g_opening_book[i].weight;
-                    break;
-                }
+                break;
             }
         }
     }
 
-    if (candidate_count <= 0) {
+    if (best < 0) {
         return false;
     }
 
-    if (randomness <= 0 || candidate_count == 1) {
-        int best = 0;
-        for (int i = 1; i < candidate_count; ++i) {
-            if (candidates[i].weight > candidates[best].weight) {
-                best = i;
-            }
-        }
-        *out_move = candidates[best].move;
-        return true;
-    }
-
-    {
-        int total = 0;
-        int pick;
-        int sum = 0;
-
-        for (int i = 0; i < candidate_count; ++i) {
-            int w = candidates[i].weight;
-            if (w < 1) {
-                w = 1;
-            }
-            total += w;
-        }
-
-        if (total <= 0) {
-            *out_move = candidates[0].move;
-            return true;
-        }
-
-        pick = rand() % total;
-        for (int i = 0; i < candidate_count; ++i) {
-            int w = candidates[i].weight;
-            if (w < 1) {
-                w = 1;
-            }
-
-            sum += w;
-            if (pick < sum) {
-                *out_move = candidates[i].move;
-                return true;
+    if (vary_opening && total > weights[best]) {
+        int pick = rand() % total;
+        for (int m = 0; m < legal.count; ++m) {
+            pick -= weights[m];
+            if (pick < 0) {
+                best = m;
+                break;
             }
         }
     }
 
-    *out_move = candidates[candidate_count - 1].move;
+    *out_move = legal.moves[best];
     return true;
 }
 
@@ -1627,7 +1613,8 @@ void search_best_move(const Position* pos, const SearchLimits* limits, SearchRes
     memset(&result, 0, sizeof(result));
     result.best_move.promotion = PIECE_NONE;
 
-    if (opening_book_pick_move(pos, local_limits.randomness, &result.best_move)) {
+    if (opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
+                               &result.best_move)) {
         Position next = *pos;
         if (engine_apply_move(&next, result.best_move)) {
             result.score = -evaluate_for_side(&next);

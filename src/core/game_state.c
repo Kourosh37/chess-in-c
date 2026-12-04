@@ -236,6 +236,7 @@ void app_set_ai_difficulty(ChessApp* app, int difficulty_percent) {
     app->ai_limits.depth = depth;
     app->ai_limits.max_time_ms = max_time_ms;
     app->ai_limits.randomness = 0;
+    app->ai_limits.vary_opening = true;
 }
 
 /* Parses persisted settings key/value pairs into app state. */

@@ -235,7 +235,7 @@ static int run_tactical_suite(void) {
 
     for (int i = 0; i < case_count; ++i) {
         Position pos;
-        SearchLimits limits;
+        SearchLimits limits = {0};
         SearchResult result;
         char best_uci[6] = {0};
         uint64_t start_ms;
@@ -282,12 +282,66 @@ static int run_tactical_suite(void) {
     return failures;
 }
 
+static int run_opening_suite(void) {
+    static const struct {
+        const char* fen;
+        const char* moves[4];
+    } cases[] = {
+        {NULL, {"e2e4", "d2d4", "c2c4", "g1f3"}},
+        {"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+         {"c7c5", "e7e5", "e7e6", "c7c6"}}
+    };
+    const SearchLimits limits = {.depth = 2, .vary_opening = true};
+    int failures = 0;
+
+    printf("== Opening Book Suite ==\n");
+    srand(37);
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        Position pos;
+        bool seen[4] = {false};
+        int distinct = 0;
+
+        if (cases[i].fen == NULL) {
+            position_set_start(&pos);
+        } else if (!position_set_from_fen(&pos, cases[i].fen)) {
+            return failures + 1;
+        }
+
+        for (int attempt = 0; attempt < 64; ++attempt) {
+            Position next = pos;
+            SearchResult result;
+            char uci[6];
+            search_best_move(&pos, &limits, &result);
+            if (result.depth_reached != 0 || !engine_make_move(&next, result.best_move)) {
+                distinct = 0;
+                break;
+            }
+            move_to_uci(result.best_move, uci);
+            for (int m = 0; m < 4; ++m) {
+                if (!seen[m] && strcmp(uci, cases[i].moves[m]) == 0) {
+                    seen[m] = true;
+                    distinct++;
+                }
+            }
+        }
+
+        printf("[%s] %s | sampled %d of 4 main lines\n",
+               distinct == 4 ? " OK " : "FAIL",
+               cases[i].fen == NULL ? "White's first move" : "Black's replies to 1.e4",
+               distinct);
+        failures += distinct != 4;
+    }
+
+    printf("\n");
+    return failures;
+}
+
 /* Prints CLI usage for bench tool. */
 static void print_usage(const char* exe_name) {
     printf("Usage: %s [--quick] [--perft] [--tactics]\n", exe_name);
     printf("  --quick   Run reduced perft depths (faster)\n");
     printf("  --perft   Run only perft suite\n");
-    printf("  --tactics Run only tactical suite\n");
+    printf("  --tactics Run tactical and opening book suites\n");
 }
 
 int main(int argc, char** argv) {
@@ -325,6 +379,7 @@ int main(int argc, char** argv) {
     }
     if (run_tactics) {
         failures += run_tactical_suite();
+        failures += run_opening_suite();
     }
 
     if (failures == 0) {

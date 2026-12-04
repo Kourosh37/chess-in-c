@@ -102,6 +102,7 @@ typedef struct SearchLimits {
     int depth;
     int max_time_ms;
     int randomness;
+    bool vary_opening;
 } SearchLimits;
 
 /* Search output payload for GUI and logging. */
