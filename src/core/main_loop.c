@@ -89,6 +89,7 @@ static void try_set_window_icon(void) {
 /* Background worker state used to keep AI search off the render thread. */
 typedef struct AIWorker {
     Position position;
+    unsigned game_id;
     SearchLimits limits;
     SearchResult result;
     atomic_bool running;
@@ -116,13 +117,14 @@ static void ai_worker_init(AIWorker* worker) {
 }
 
 /* Starts asynchronous AI search for a copied position snapshot. */
-static bool ai_worker_start(AIWorker* worker, const Position* position, const SearchLimits* limits) {
+static bool ai_worker_start(AIWorker* worker, const ChessApp* app) {
     if (worker->thread_active) {
         return false;
     }
 
-    worker->position = *position;
-    worker->limits = *limits;
+    worker->position = app->position;
+    worker->game_id = app->game_id;
+    worker->limits = app->ai_limits;
     memset(&worker->result, 0, sizeof(worker->result));
 
     atomic_store(&worker->running, true);
@@ -167,16 +169,19 @@ static void maybe_process_ai_turn(ChessApp* app, AIWorker* worker) {
     {
         bool ai_turn = app->position.side_to_move != app->human_side;
         if (ai_turn && !worker->thread_active) {
-            ai_worker_start(worker, &app->position, &app->ai_limits);
+            ai_worker_start(worker, app);
         }
     }
 
-    app->ai_thinking = worker->thread_active && atomic_load(&worker->running);
+    app->ai_thinking = worker->thread_active && worker->game_id == app->game_id &&
+                       atomic_load(&worker->running);
 
     if (worker->thread_active && !atomic_load(&worker->running)) {
         ai_worker_join(worker);
 
-        if (atomic_load(&worker->has_result)) {
+        if (worker->game_id == app->game_id &&
+            app->position.side_to_move != app->human_side &&
+            atomic_load(&worker->has_result)) {
             app->last_ai_result = worker->result;
             app_apply_move(app, worker->result.best_move);
         }

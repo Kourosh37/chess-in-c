@@ -25,6 +25,7 @@ typedef struct ChessApp {
     bool game_over;
     bool ai_thinking;
     Side human_side;
+    unsigned game_id;
     bool touch_move_enabled;
     bool turn_timer_enabled;
     int turn_time_seconds;
@@ -63,6 +64,7 @@ typedef struct ChessApp {
     float move_anim_duration;
 
     bool leave_confirm_open;
+    bool side_picker_open;
     bool exit_confirm_open;
     bool exit_requested;
 

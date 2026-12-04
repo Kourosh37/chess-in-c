@@ -361,19 +361,21 @@ static Side board_target_side(const ChessApp* app) {
         return app->position.side_to_move;
     }
 
-    return SIDE_WHITE;
+    return app->human_side;
 }
 
 /* Eases board rotation angle toward target side for smooth flips. */
 static void update_board_rotation(const ChessApp* app) {
+    static unsigned view_game_id;
     float dt = GetFrameTime();
     Side target_side = board_target_side(app);
     float target_deg = (target_side == SIDE_WHITE) ? 0.0f : 180.0f;
     float lerp_factor;
     float diff;
 
-    if (!g_view_initialized) {
+    if (!g_view_initialized || view_game_id != app->game_id) {
         g_view_initialized = true;
+        view_game_id = app->game_id;
         g_board_rotation_deg = target_deg;
         g_board_input_side = target_side;
         g_board_rotating = false;
@@ -894,7 +896,7 @@ static void draw_coordinates(const GuiPlayLayout* layout) {
     bottom_y = (int)(frame.y + frame.height - band + (band - (float)text_h) * 0.5f);
 
     for (int file = 0; file < 8; ++file) {
-        char text[2] = {(char)('a' + file), '\0'};
+        char text[2] = {(char)(g_board_input_side == SIDE_BLACK ? 'h' - file : 'a' + file), '\0'};
         float cx = layout->board.x + ((float)file + 0.5f) * layout->square_size;
         int text_w = gui_measure_text(text, font_size);
         int x = (int)(cx - (float)text_w * 0.5f);
@@ -904,7 +906,7 @@ static void draw_coordinates(const GuiPlayLayout* layout) {
     }
 
     for (int row = 0; row < 8; ++row) {
-        char text[2] = {(char)('8' - row), '\0'};
+        char text[2] = {(char)(g_board_input_side == SIDE_BLACK ? '1' + row : '8' - row), '\0'};
         float cy = layout->board.y + ((float)row + 0.5f) * layout->square_size;
         int text_w = gui_measure_text(text, font_size);
         int y = (int)(cy - (float)text_h * 0.5f);

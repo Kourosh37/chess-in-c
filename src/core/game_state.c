@@ -485,6 +485,7 @@ void app_init(ChessApp* app) {
 
 /* Starts a fresh game for the selected mode. */
 void app_start_game(ChessApp* app, GameMode mode) {
+    app->game_id++;
     app->mode = mode;
     app->screen = SCREEN_PLAY;
     app->has_selection = false;
@@ -493,6 +494,7 @@ void app_start_game(ChessApp* app, GameMode mode) {
     app->timeout_game_over = false;
     app->timeout_loser = SIDE_WHITE;
     app->ai_thinking = false;
+    app->last_ai_result = (SearchResult){0};
     app->move_animating = false;
     app->move_anim_progress = 1.0f;
     app->delayed_sfx_pending = false;
@@ -501,6 +503,7 @@ void app_start_game(ChessApp* app, GameMode mode) {
     app->last_move_from = -1;
     app->last_move_to = -1;
     app->leave_confirm_open = false;
+    app->side_picker_open = false;
     app->exit_confirm_open = false;
     app->move_log_count = 0;
     app->move_log_scroll = 0;

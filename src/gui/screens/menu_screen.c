@@ -183,6 +183,31 @@ static void draw_exit_confirm_dialog(ChessApp* app) {
     }
 }
 
+static void draw_side_picker(ChessApp* app) {
+    const GuiPalette* palette = gui_palette();
+    int width = GetScreenWidth();
+    int height = GetScreenHeight();
+    Rectangle panel = {(width - 440.0f) * 0.5f, (height - 210.0f) * 0.5f, 440.0f, 210.0f};
+    Rectangle white = {panel.x + 20.0f, panel.y + 79.0f, 192.0f, 48.0f};
+    Rectangle black = {panel.x + 228.0f, white.y, white.width, white.height};
+    Rectangle cancel = {panel.x + 124.0f, panel.y + 146.0f, white.width, 44.0f};
+
+    DrawRectangle(0, 0, width, height, Fade(BLACK, 0.52f));
+    DrawRectangleRounded(panel, 0.08f, 8, palette->panel);
+    DrawRectangleRoundedLinesEx(panel, 0.08f, 8, 1.4f, palette->panel_border);
+    gui_draw_text("Choose your side", (int)panel.x + 20, (int)panel.y + 20, 32, palette->text_primary);
+
+    if (gui_button_submit(white, "Play as White", true)) {
+        app->human_side = SIDE_WHITE;
+        app_start_game(app, MODE_SINGLE);
+    } else if (gui_button(black, "Play as Black")) {
+        app->human_side = SIDE_BLACK;
+        app_start_game(app, MODE_SINGLE);
+    } else if (gui_button(cancel, "Cancel")) {
+        app->side_picker_open = false;
+    }
+}
+
 /* Draws centered title and mode buttons on top-level menu. */
 void gui_screen_menu(struct ChessApp* app) {
     const GuiPalette* palette = gui_palette();
@@ -197,7 +222,7 @@ void gui_screen_menu(struct ChessApp* app) {
     Rectangle local_btn;
     Rectangle settings_btn;
     Rectangle exit_btn;
-    bool input_locked = app->exit_confirm_open;
+    bool input_locked = app->exit_confirm_open || app->side_picker_open;
 
     if (panel_w < 520.0f) {
         panel_w = 520.0f;
@@ -249,8 +274,7 @@ void gui_screen_menu(struct ChessApp* app) {
 
     if (!input_locked) {
         if (gui_button(single_btn, "Single Player")) {
-            app->human_side = SIDE_WHITE;
-            app_start_game(app, MODE_SINGLE);
+            app->side_picker_open = true;
         }
 
         if (gui_button(local_btn, "Local 2 Player")) {
@@ -266,7 +290,9 @@ void gui_screen_menu(struct ChessApp* app) {
         }
     }
 
-    if (app->exit_confirm_open) {
+    if (app->side_picker_open && input_locked) {
+        draw_side_picker(app);
+    } else if (app->exit_confirm_open) {
         draw_exit_confirm_dialog(app);
     }
 }
