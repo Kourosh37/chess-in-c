@@ -124,8 +124,8 @@ chess_app.exe          # Windows
 | `CHESS_BUILD_ENGINE_BENCH` | `ON` | Build engine benchmark target (`chess_engine_bench`) |
 | `CHESS_BUILD_STORAGE_TESTS` | `ON` | Build settings persistence regression tests (no GUI dependency) |
 | `CHESS_WINDOWS_PORTABLE_RUNTIME` | `ON` | Use the static MSVC runtime for Windows packages |
-| `CHESS_ENABLE_ENGINE_TESTS` | `ON` | Register quick engine benchmark in CTest |
-| `CHESS_RELEASE_VERSION` | `1.1.0` | Version label used in release package filenames |
+| `CHESS_ENABLE_ENGINE_TESTS` | `ON` | Register engine benchmarks in CTest |
+| `CHESS_RELEASE_VERSION` | `1.4.0` | Version label used in release package filenames |
 | `CHESS_RELEASE_ARCH` | auto | Architecture label used in release package filenames (`x64`, `arm64`, ...) |
 
 Example:
@@ -162,31 +162,31 @@ ctest --test-dir build-bench --output-on-failure
 Build Linux release bundles:
 
 ```bash
-cmake -S . -B build-release-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHESS_RELEASE_VERSION=1.1.0
+cmake -S . -B build-release-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHESS_RELEASE_VERSION=1.4.0
 cmake --build build-release-linux --target chess_linux_release
 ```
 
 or:
 
 ```bash
-tools/package_linux.sh 1.1.0
+tools/package_linux.sh 1.4.0
 ```
 
 Output:
 
 ```text
-build-release-linux/release/chess-linux-x64-v1.1.0.run
-build-release-linux/release/chess-linux-x64-v1.1.0.run.sha256
-build-release-linux/release/chess-linux-x64-v1.1.0.tar.gz
-build-release-linux/release/chess-linux-x64-v1.1.0.tar.gz.sha256
+build-release-linux/release/chess-linux-x64-v1.4.0.run
+build-release-linux/release/chess-linux-x64-v1.4.0.run.sha256
+build-release-linux/release/chess-linux-x64-v1.4.0.tar.gz
+build-release-linux/release/chess-linux-x64-v1.4.0.tar.gz.sha256
 ```
 
 Verification:
 
 ```bash
 cd build-release-linux/release
-sha256sum -c chess-linux-x64-v1.1.0.run.sha256
-sha256sum -c chess-linux-x64-v1.1.0.tar.gz.sha256
+sha256sum -c chess-linux-x64-v1.4.0.run.sha256
+sha256sum -c chess-linux-x64-v1.4.0.tar.gz.sha256
 ```
 
 Extraction behavior:
@@ -201,15 +201,38 @@ Extraction behavior:
 Examples:
 
 ```bash
-chmod +x chess-linux-x64-v1.1.0.run
-./chess-linux-x64-v1.1.0.run
-./chess-linux-x64-v1.1.0.run /tmp
+chmod +x chess-linux-x64-v1.4.0.run
+./chess-linux-x64-v1.4.0.run
+./chess-linux-x64-v1.4.0.run /tmp
 ```
 
-GitHub automation:
+### Native Linux installers
 
-- workflow file: `.github/workflows/release-linux.yml`
-- pushing tag `v1.1.0` builds Linux artifacts, verifies checksums, validates extracted layout, and attaches files to GitHub Release.
+Download the x64 package for your distribution and its checksum from [GitHub Releases](https://github.com/Kourosh37/chess-in-c/releases). Replace `1.4.0` with the version you downloaded.
+
+| Distribution built in CI | Package | Install from the download directory |
+|---|---|---|
+| Ubuntu 22.04 | `chess-ubuntu-x64-v1.4.0.deb` | `sudo apt install ./chess-ubuntu-x64-v1.4.0.deb` |
+| Debian 13 | `chess-debian-x64-v1.4.0.deb` | `sudo apt install ./chess-debian-x64-v1.4.0.deb` |
+| Fedora 44 | `chess-fedora-x64-v1.4.0.rpm` | `sudo dnf install ./chess-fedora-x64-v1.4.0.rpm` |
+
+Run `sha256sum -c <package-filename>.sha256` to verify the download. After installation, open **Chess** from the applications menu or run `chess-in-c`. On other compatible x64 distributions, extract the portable `.tar.gz` or `.run` and use the included `run.sh`. The portable builds use glibc and need working X11 or XWayland and OpenGL.
+
+To package locally, build `chess_app` first. Use `DEB` with `dpkg-dev` and `file` on Ubuntu or Debian, or `RPM` with `rpm-build` on Fedora.
+
+```bash
+cpack --config build-release-linux/CPackConfig.cmake -G DEB -B build-release-linux/release
+```
+
+### GitHub Actions
+
+[The CI workflow](.github/workflows/ci.yml) runs full Perft, tactical and opening-book checks, and storage regressions on Ubuntu and Windows. The Windows test job also checks DLL packaging. On pushes, the Linux and Windows build jobs wait for both test jobs to pass. Each native Linux package is built, installed and started under Xvfb inside its own distribution image. Ubuntu also produces the portable archives. The Windows job checks installation, reinstallation and uninstallation.
+
+- A push to `main` publishes a prerelease tied to that commit after all builders pass. It does not replace the latest stable release.
+- A push of a stable tag such as `v1.4.0` publishes a versioned release after the same checks.
+- Other branches get downloadable workflow artifacts. Pull requests run the test matrix.
+
+Each published release contains the Windows installer, three native Linux packages, two portable Linux bundles and their SHA-256 checksums. The workflow uploads all files to a draft before publishing it.
 
 ## One-File Packaging (Windows)
 
@@ -227,8 +250,8 @@ Or run `tools\package_onefile.bat [version]` from any working directory. The hel
 Versioned x64 output (the architecture follows the configured target):
 
 ```text
-build-release-windows/release/chess-windows-x64-v1.1.0.exe
-build-release-windows/release/chess-windows-x64-v1.1.0.exe.sha256
+build-release-windows/release/chess-windows-x64-v1.4.0.exe
+build-release-windows/release/chess-windows-x64-v1.4.0.exe.sha256
 build-release-windows/release/chess.exe
 build-release-windows/release/chess.exe.sha256
 ```
@@ -251,6 +274,7 @@ Add `-TestUI` to exercise changing the theme in the installed app across restart
 
 ### General controls
 
+- Choose **Single Player**, then **Play as White** or **Play as Black**. Your pieces start at the bottom, and White always moves first.
 - Left click pieces/squares to select and move
 - Use `Menu` button in play screen for leave menu
 - Use settings screen for AI/theme/audio/timer/touch-move
@@ -275,7 +299,7 @@ Search:
 - Negamax with alpha-beta pruning
 - Transposition table (Zobrist hashing)
 - Move ordering (TT move, captures, promotions)
-- Built-in opening book for practical early-game play
+- Weighted opening book with 74 curated lines, including the Ruy Lopez, Italian, Sicilian, French, Caro-Kann, Queen’s Gambit, English and Réti. The AI varies its book choices and resumes normal search when the position leaves the book.
 - Additional search heuristics:
   - PVS + LMR + null-move pruning
   - aspiration windows in iterative deepening
@@ -449,7 +473,7 @@ Public headers in `include/` define shared contracts.
   - no threefold repetition
   - no 50-move rule
   - no insufficient-material auto-draw
-- CI runs quick engine and storage regressions; use `--perft` for deeper move-generation validation
+- CI runs full Perft; use `--quick` for a faster local check
 
 ## Troubleshooting
 
