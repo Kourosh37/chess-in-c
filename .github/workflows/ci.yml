@@ -1,0 +1,273 @@
+name: Test, build and release
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chess-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - name: Configure without graphics dependencies
+        run: cmake -S . -B build-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHESS_BUILD_APP=OFF
+      - name: Build tests
+        run: cmake --build build-tests
+      - name: Test
+        run: ctest --test-dir build-tests --output-on-failure
+
+  version:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-22.04
+    outputs:
+      value: ${{ steps.resolve.outputs.value }}
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve version and release tag
+        id: resolve
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Expected a stable tag such as v1.4.0" >&2
+              exit 1
+            fi
+            version="${GITHUB_REF_NAME#v}"
+            tag="$GITHUB_REF_NAME"
+          else
+            base="$(sed -nE 's/^project\(ChessProject VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES C\)$/\1/p' CMakeLists.txt)"
+            test -n "$base"
+            version="$base-build.$GITHUB_RUN_NUMBER.${GITHUB_SHA:0:12}"
+            tag="build-$GITHUB_SHA"
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: [test, version]
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: ubuntu
+            image: ubuntu:22.04
+            generator: DEB
+            extension: deb
+          - distro: debian
+            image: debian:13
+            generator: DEB
+            extension: deb
+          - distro: fedora
+            image: registry.fedoraproject.org/fedora:44
+            generator: RPM
+            extension: rpm
+    container: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
+      DISTRO: ${{ matrix.distro }}
+      GENERATOR: ${{ matrix.generator }}
+      EXTENSION: ${{ matrix.extension }}
+    steps:
+      - name: Install build and smoke test dependencies
+        run: |
+          if [[ "$GENERATOR" == RPM ]]; then
+            dnf install -y --setopt=install_weak_deps=False git cmake ninja-build gcc gcc-c++ \
+              rpm-build alsa-lib-devel libglvnd-devel libX11-devel libXrandr-devel \
+              libXinerama-devel libXcursor-devel libXi-devel xorg-x11-server-Xvfb
+          else
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              ca-certificates git cmake ninja-build dpkg-dev file build-essential \
+              libasound2-dev libgl-dev libx11-dev libxrandr-dev libxinerama-dev \
+              libxcursor-dev libxi-dev xvfb xfonts-base
+          fi
+      - uses: actions/checkout@v4
+      - name: Build and verify native package
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=OFF -DCHESS_RELEASE_VERSION="$VERSION"
+          cmake --build build --target chess_app
+          prefix="chess-$DISTRO-x64-v$VERSION"
+          cpack --config build/CPackConfig.cmake -G "$GENERATOR" -B build/release \
+            -D "CPACK_PACKAGE_FILE_NAME=$prefix"
+          cd build/release
+          sha256sum -- "$prefix.$EXTENSION" > "$prefix.$EXTENSION.sha256"
+          sha256sum -c "$prefix.$EXTENSION.sha256"
+          if [[ "$GENERATOR" == RPM ]]; then
+            dnf install -y --setopt=install_weak_deps=False "./$prefix.$EXTENSION"
+          else
+            apt-get install -y --no-install-recommends "./$prefix.$EXTENSION"
+          fi
+          test -f /usr/share/applications/chess-in-c.desktop
+          test -f /usr/lib/chess/assets/icons/app_icon.png
+          work="$(mktemp -d)"
+          cd "$work"
+          Xvfb -displayfd 3 -screen 0 1280x820x24 -nolisten tcp 3>display > xvfb.log 2>&1 &
+          xvfb=$!
+          trap 'kill "$xvfb" 2>/dev/null || true' EXIT
+          for _ in {1..50}; do
+            [[ -s display ]] && break
+            sleep 0.1
+          done
+          if [[ ! -s display ]]; then
+            cat xvfb.log
+            exit 1
+          fi
+          status=0
+          DISPLAY=":$(cat display)" LIBGL_ALWAYS_SOFTWARE=1 CHESS_CONFIG_DIR="$work/config" \
+            timeout 8s chess-in-c > startup.log 2>&1 || status=$?
+          cat startup.log
+          test "$status" -eq 124
+          grep -F 'DISPLAY: Device initialized successfully' startup.log
+          grep -F 'FILEIO: [assets/icons/app_icon.png] File loaded successfully' startup.log
+      - name: Build and verify portable Linux archives
+        if: matrix.distro == 'ubuntu'
+        run: |
+          cmake --build build --target chess_linux_release
+          prefix="chess-linux-x64-v$VERSION"
+          cd build/release
+          sha256sum -c "$prefix.run.sha256" "$prefix.tar.gz.sha256"
+          work="$(mktemp -d)"
+          mkdir -p "$work/run" "$work/tar"
+          "./$prefix.run" "$work/run"
+          tar -xzf "$prefix.tar.gz" -C "$work/tar"
+          for format in run tar; do
+            test -x "$work/$format/chess/chess_app"
+            test -x "$work/$format/chess/run.sh"
+            test -f "$work/$format/chess/assets/icons/app_icon.png"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-${{ matrix.distro }}
+          path: |
+            build/release/chess-${{ matrix.distro }}-x64-v${{ needs.version.outputs.value }}.${{ matrix.extension }}*
+            build/release/chess-linux-x64-v${{ needs.version.outputs.value }}.run*
+            build/release/chess-linux-x64-v${{ needs.version.outputs.value }}.tar.gz*
+          if-no-files-found: error
+
+  windows:
+    needs: [test, version]
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Install packaging tools
+        shell: pwsh
+        run: choco install ninja innosetup -y --no-progress
+      - name: Configure
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.value }}"
+          cmake -S . -B build -G Ninja `
+            "-DCMAKE_BUILD_TYPE:STRING=Release" `
+            "-DCHESS_RELEASE_VERSION:STRING=$version" `
+            "-DCHESS_RELEASE_ARCH:STRING=x64" `
+            "-DCHESS_WINDOWS_PORTABLE_RUNTIME:BOOL=ON" `
+            "-DCHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME:BOOL=OFF"
+
+      - name: Build application and installer test fixture
+        run: cmake --build build
+
+      - name: Build windows release artifacts
+        shell: pwsh
+        run: cmake --build build --target chess_onefile
+
+      - name: Test installer and settings across reinstall
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.value }}"
+          ./tools/test_windows_installer.ps1 `
+            -Installer "build/release/chess-windows-x64-v$version.exe" `
+            -StorageTests "build/chess_storage_tests.exe" `
+            -TestRoot "$env:RUNNER_TEMP/chess-installer-tests"
+
+      - name: Verify packaged checksum
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.value }}"
+          $exePath = "build/release/chess-windows-x64-v$version.exe"
+          $shaPath = "$exePath.sha256"
+          if (-not (Test-Path -LiteralPath $exePath) -or -not (Test-Path -LiteralPath $shaPath)) {
+            throw "Missing installer or checksum: $exePath"
+          }
+          $expected = ((Get-Content -LiteralPath $shaPath | Select-Object -First 1) -split '\s+')[0]
+          $actual = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "Installer SHA256 mismatch." }
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: chess-windows
+          path: |
+            build/release/chess-windows-x64-v${{ needs.version.outputs.value }}.exe
+            build/release/chess-windows-x64-v${{ needs.version.outputs.value }}.exe.sha256
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+    needs: [version, linux, windows]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chess-*
+          path: dist
+          merge-multiple: true
+      - name: Publish all platform packages together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.value }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=()
+          for file in "chess-linux-x64-v$VERSION.run" "chess-linux-x64-v$VERSION.tar.gz" \
+                      "chess-ubuntu-x64-v$VERSION.deb" "chess-debian-x64-v$VERSION.deb" \
+                      "chess-fedora-x64-v$VERSION.rpm" "chess-windows-x64-v$VERSION.exe"; do
+            test -s "dist/$file"
+            test -s "dist/$file.sha256"
+            files+=("dist/$file" "dist/$file.sha256")
+          done
+
+          if draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"; then
+            if [[ "$draft" == false ]]; then
+              echo "Release $TAG is already published."
+              exit 0
+            fi
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            gh release create "$TAG" --verify-tag --draft --generate-notes --title "Chess $VERSION"
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+              --title "Chess $VERSION" --notes "Automated build of $GITHUB_SHA."
+          fi
+
+          gh release upload "$TAG" "${files[@]}" --clobber
+          gh release edit "$TAG" --draft=false

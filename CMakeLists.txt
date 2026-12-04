@@ -276,6 +276,7 @@ if(BUILD_TESTING AND CHESS_BUILD_ENGINE_BENCH AND CHESS_ENABLE_ENGINE_TESTS)
         NAME engine_bench_quick
         COMMAND chess_engine_bench --quick
     )
+    add_test(NAME engine_perft COMMAND chess_engine_bench --perft)
 endif()
 
 if(BUILD_TESTING AND CHESS_BUILD_STORAGE_TESTS)
