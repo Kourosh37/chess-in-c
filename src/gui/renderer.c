@@ -1146,7 +1146,7 @@ void gui_draw_board(const ChessApp* app) {
         for (int file = 0; file < 8; ++file) {
             int square = (rank << 3) | file;
             Rectangle rect = square_rect(&board_surface_layout, square);
-            bool light = ((rank + file) & 1) == 0;
+            bool light = ((rank + file) & 1) != 0; /* a1 is dark. */
             Color sq_color = light ? palette->board_light : palette->board_dark;
 
             if (square == app->last_move_from || square == app->last_move_to) {
