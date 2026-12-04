@@ -252,8 +252,7 @@ jobs:
           for file in "chess-linux-x64-v$VERSION.run" "chess-linux-x64-v$VERSION.tar.gz" \
                       "chess-ubuntu-x64-v$VERSION.deb" "chess-debian-x64-v$VERSION.deb" \
                       "chess-fedora-x64-v$VERSION.rpm" "chess-windows-x64-v$VERSION.exe"; do
-            test -s "dist/$file"
-            test -s "dist/$file.sha256"
+            (cd dist && sha256sum --strict -c "$file.sha256")
             files+=("dist/$file" "dist/$file.sha256")
           done
 
