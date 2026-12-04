@@ -171,9 +171,11 @@ file(COPY_FILE "${_output_file}" "${_latest_output_file}" ONLY_IF_DIFFERENT)
 
 file(SHA256 "${_output_file}" _output_sha256)
 get_filename_component(_output_name "${_output_file}" NAME)
-file(WRITE "${_sha256_file}" "${_output_sha256} *${_output_name}\n")
+file(CONFIGURE OUTPUT "${_sha256_file}" CONTENT "${_output_sha256} *${_output_name}\n"
+    NEWLINE_STYLE UNIX)
 get_filename_component(_latest_output_name "${_latest_output_file}" NAME)
-file(WRITE "${_latest_sha256_file}" "${_output_sha256} *${_latest_output_name}\n")
+file(CONFIGURE OUTPUT "${_latest_sha256_file}" CONTENT "${_output_sha256} *${_latest_output_name}\n"
+    NEWLINE_STYLE UNIX)
 
 file(REMOVE_RECURSE "${_stage_dir}")
 
