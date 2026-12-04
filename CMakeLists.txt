@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(ChessProject VERSION 1.1.0 LANGUAGES C)
+project(ChessProject VERSION 1.4.0 LANGUAGES C)
 
 # ------------------------------------------------------------
 # Global toolchain settings
@@ -215,6 +215,36 @@ if(UNIX AND NOT APPLE AND CHESS_BUILD_APP)
         COMMENT "Building Linux release bundles (.run + .tar.gz)"
         VERBATIM
     )
+
+    install(TARGETS chess_app RUNTIME DESTINATION lib/chess COMPONENT chess)
+    install(DIRECTORY assets DESTINATION lib/chess COMPONENT chess)
+    install(FILES LICENSE DESTINATION share/doc/chess-in-c RENAME copyright COMPONENT chess)
+    install(PROGRAMS tools/chess-linux-launcher.sh DESTINATION bin RENAME chess-in-c COMPONENT chess)
+    install(FILES tools/chess-in-c.desktop DESTINATION share/applications COMPONENT chess)
+    install(FILES assets/icons/app_icon.png
+        DESTINATION share/pixmaps RENAME chess-in-c.png COMPONENT chess)
+
+    set(CPACK_GENERATOR DEB)
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+    set(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${PROJECT_NAME};chess;/")
+    set(CPACK_PACKAGE_NAME "chess-in-c")
+    set(CPACK_PACKAGE_CONTACT "Kourosh37 <Kourosh37@users.noreply.github.com>")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Desktop chess with local multiplayer and computer opponents")
+    set(CPACK_PACKAGE_FILE_NAME "chess-linux-${CHESS_RELEASE_ARCH}-v${CHESS_RELEASE_VERSION}")
+    string(REPLACE "-build." "~build." _native_package_version "${CHESS_RELEASE_VERSION}")
+    set(CPACK_DEBIAN_PACKAGE_VERSION "${_native_package_version}")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "games")
+    # GLFW and miniaudio load these at runtime, so dpkg-shlibdeps cannot see them.
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS
+        "libgl1, libgl1-mesa-dri, libxrandr2, libxinerama1, libxcursor1, libxi6, libasound2t64 | libasound2")
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_RPM_PACKAGE_VERSION "${_native_package_version}")
+    set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
+    set(CPACK_RPM_PACKAGE_LICENSE "MIT")
+    set(CPACK_RPM_PACKAGE_REQUIRES
+        "libglvnd-glx, mesa-dri-drivers, libXrandr, libXinerama, libXcursor, libXi, alsa-lib")
+    set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION "/usr/share/applications" "/usr/share/pixmaps")
+    include(CPack)
 endif()
 
 # ------------------------------------------------------------

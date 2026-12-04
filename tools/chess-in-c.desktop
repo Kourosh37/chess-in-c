@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Chess
+Exec=chess-in-c
+Icon=chess-in-c
+Categories=Game;BoardGame;
+Terminal=false
