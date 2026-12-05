@@ -611,7 +611,7 @@ static int repetitions(const SearchContext* ctx, const Position* pos) {
 }
 
 /* Periodic timeout check (amortized to avoid expensive clock calls every node). */
-static bool search_should_stop(SearchContext* ctx) {
+static bool search_should_stop(SearchContext* ctx, bool check_clock = false) {
     if (ctx->stop || (ctx->canceled && ctx->canceled->load(std::memory_order_relaxed))) {
         ctx->stop = true;
         return true;
@@ -619,7 +619,7 @@ static bool search_should_stop(SearchContext* ctx) {
     if (ctx->limits.max_time_ms <= 0) {
         return false;
     }
-    if ((ctx->nodes & 1023ULL) != 0ULL) {
+    if (!check_clock && (ctx->nodes & 255ULL) != 0ULL) {
         return false;
     }
     if ((now_ms() - ctx->start_ms) >= (uint64_t)ctx->limits.max_time_ms) {
@@ -821,14 +821,23 @@ static bool side_is_castled(const Position* pos, Side side) {
     return (king & (bb_square(62) | bb_square(58))) != 0ULL;
 }
 
+static int king_distance(int a, int b) {
+    const int files = abs((a % 8) - (b % 8));
+    const int ranks = abs((a / 8) - (b / 8));
+    return files > ranks ? files : ranks;
+}
+
 /* Pawn-structure evaluation for one side. */
-static int pawn_structure_score(const Position* pos, Side side) {
+static int pawn_structure_score(const Position* pos, Side side, int& endgame_bonus) {
     Side them = (side == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
     Bitboard pawns = pos->pieces[side][PIECE_PAWN];
     Bitboard enemy_pawns = pos->pieces[them][PIECE_PAWN];
     int file_counts[8] = {0};
     int score = 0;
     Bitboard scan = pawns;
+    const int own_king = engine_find_king_square(pos, side);
+    const int enemy_king = engine_find_king_square(pos, them);
+    endgame_bonus = 0;
 
     while (scan != 0ULL) {
         int sq = pop_lsb(&scan);
@@ -848,7 +857,10 @@ static int pawn_structure_score(const Position* pos, Side side) {
         int rank = sq >> 3;
         bool isolated = ((file == 0 || file_counts[file - 1] == 0) &&
                          (file == 7 || file_counts[file + 1] == 0));
-        bool passed = true;
+        const int file_step = side == SIDE_WHITE ? 8 : -8;
+        const Bitboard ahead = side == SIDE_WHITE ? ~((bb_square(sq) - 1) | bb_square(sq)) : bb_square(sq) - 1;
+        const Bitboard own_ahead = pawns & file_mask(file) & ahead;
+        bool passed = own_ahead == 0;
         bool supported = false;
         Bitboard ep = enemy_pawns;
 
@@ -856,7 +868,7 @@ static int pawn_structure_score(const Position* pos, Side side) {
             score -= 11;
         }
 
-        while (ep != 0ULL) {
+        while (passed && ep != 0ULL) {
             int esq = pop_lsb(&ep);
             int efile = esq & 7;
             int erank = esq >> 3;
@@ -895,6 +907,16 @@ static int pawn_structure_score(const Position* pos, Side side) {
         if (passed) {
             int advance = (side == SIDE_WHITE) ? rank : (7 - rank);
             score += 18 + advance * 8;
+            if (advance >= 3 && own_king >= 0 && enemy_king >= 0) {
+                const int next = sq + file_step;
+                endgame_bonus += advance * (king_distance(enemy_king, next) - king_distance(own_king, next));
+                if (pos->all_occupied & bb_square(next)) endgame_bonus -= advance * 3;
+                if (supported) endgame_bonus += advance * 3;
+                const Bitboard behind = side == SIDE_WHITE ? bb_square(sq) - 1 : ~(bb_square(sq) - 1);
+                const Bitboard ray = engine_get_rook_attacks(sq, pos->all_occupied) & file_mask(file) & behind;
+                if (ray & pos->pieces[side][PIECE_ROOK]) endgame_bonus += 14;
+                if (ray & pos->pieces[them][PIECE_ROOK]) endgame_bonus -= 14;
+            }
         }
     }
 
@@ -1152,12 +1174,6 @@ static bool exact_kpk_score(const Position* pos, int& score) {
     return true;
 }
 
-static int king_distance(int a, int b) {
-    const int files = abs((a % 8) - (b % 8));
-    const int ranks = abs((a / 8) - (b / 8));
-    return files > ranks ? files : ranks;
-}
-
 static int conversion_bonus(const Position* pos, Side side) {
     const Side defender = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
     if (pos->occupied[defender] != pos->pieces[defender][PIECE_KING] ||
@@ -1209,14 +1225,15 @@ static int evaluate_for_side(const Position* pos) {
         }
 
         {
-            int pawn = pawn_structure_score(pos, (Side)side);
+            int passed_endgame;
+            int pawn = pawn_structure_score(pos, (Side)side, passed_endgame);
             int mobility = mobility_score(pos, (Side)side);
             int king = king_safety_score(pos, (Side)side, phase);
             int safety = piece_safety_score(pos, (Side)side);
             int development = opening_development_score(pos, (Side)side, phase);
 
             mg += sign * (pawn + mobility + king + safety + development);
-            eg += sign * (pawn + mobility + (phase >= 6 ? king / 2 : 0) + safety +
+            eg += sign * (pawn + passed_endgame + mobility + (phase >= 6 ? king / 2 : 0) + safety +
                           conversion_bonus(pos, static_cast<Side>(side)));
         }
     }
@@ -1662,7 +1679,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
     memset(&result, 0, sizeof(result));
     result.best_move.promotion = PIECE_NONE;
-    if (search_should_stop(&ctx)) {
+    if (canceled && canceled->load(std::memory_order_relaxed)) {
         *out_result = result;
         return;
     }
@@ -1704,6 +1721,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         root_scores[i] = -INF_SCORE;
     }
 
+    sort_moves(pos, &root_moves, Move{}, &ctx, 0, false);
     best_move = root_moves.moves[0];
 
     for (int depth = 1; depth <= local_limits.depth; ++depth) {
@@ -1719,7 +1737,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         int depth_completed_score = -INF_SCORE;
         Move depth_completed_move = root_moves.moves[0];
 
-        if (search_should_stop(&ctx)) {
+        if (search_should_stop(&ctx, true)) {
             break;
         }
 
@@ -1753,6 +1771,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
             }
 
             for (int i = 0; i < depth_moves.count; ++i) {
+                if (search_should_stop(&ctx, true)) break;
                 Position next = *pos;
                 int score;
 
@@ -1838,6 +1857,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         best_score = depth_completed_score;
         best_move = depth_completed_move;
         result.depth_reached = depth;
+        if (best_score >= MATE_BOUND && MATE_SCORE - best_score <= depth) break;
     }
 
     if (!ctx.stop &&

@@ -304,6 +304,45 @@ static int run_tactical_suite(void) {
     return failures;
 }
 
+static int run_rules_suite() {
+    int failures = 0;
+    const auto report = [&](const char* name, bool pass) {
+        printf("[%s] %s\n", pass ? " OK " : "FAIL", name);
+        failures += !pass;
+    };
+    Position first{}, second{};
+    SearchResult result{};
+    SearchLimits limits{4, 800, 0, false};
+    printf("== Position Rules Suite ==\n");
+    bool loaded = position_set_from_fen(&first, "4k3/8/8/4p3/8/8/8/4K3 w - e6 0 2") &&
+                  position_set_from_fen(&second, "4k3/8/8/4p3/8/8/8/4K3 w - - 0 2");
+    report("Unavailable en passant shares the repetition key", loaded && first.zobrist_key == second.zobrist_key);
+
+    loaded = position_set_from_fen(&first, "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2") &&
+             position_set_from_fen(&second, "4k3/8/8/3pP3/8/8/8/4K3 w - - 0 2");
+    report("Legal en passant changes the repetition key", loaded && first.zobrist_key != second.zobrist_key);
+
+    loaded = position_set_from_fen(&first, "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 2") &&
+             position_set_from_fen(&second, "k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 2");
+    report("Pinned en passant shares the repetition key", loaded && first.zobrist_key == second.zobrist_key);
+    report("Missing en passant pawn is rejected",
+           !position_set_from_fen(&first, "4k3/8/8/4P3/8/8/8/4K3 w - d6 0 2"));
+
+    loaded = position_set_from_fen(&first, "7k/8/8/8/8/2B5/8/K7 w - - 0 50");
+    if (loaded) search_best_move(&first, &limits, &result);
+    report("King and bishop versus king draws", loaded && engine_dead_material(&first) && result.score == 0);
+
+    loaded = position_set_from_fen(&first, "k7/2Q5/2K5/8/8/8/8/8 b - - 0 50");
+    if (loaded) search_best_move(&first, &limits, &result);
+    report("Stalemate has zero score", loaded && result.score == 0 && !engine_has_legal_move(&first));
+
+    loaded = position_set_from_fen(&first, "7k/6Q1/5K2/8/8/8/8/8 b - - 150 50");
+    if (loaded) search_best_move(&first, &limits, &result);
+    report("Checkmate takes precedence at halfmove 150", loaded && result.score < -200000);
+    printf("\n");
+    return failures;
+}
+
 static int run_opening_suite(void) {
     static const struct {
         const char* fen;
@@ -401,6 +440,7 @@ int main(int argc, char** argv) {
     }
     if (run_tactics) {
         failures += run_tactical_suite();
+        failures += run_rules_suite();
         failures += run_opening_suite();
     }
 
