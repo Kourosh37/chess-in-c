@@ -61,6 +61,7 @@ typedef struct SearchContext {
 
     uint64_t path_keys[MAX_HISTORY_PLY];
     int path_len;
+    int null_ancestor;
 
     Move killer_moves[MAX_SEARCH_PLY][2];
     int history[2][BOARD_SQUARES][BOARD_SQUARES];
@@ -90,7 +91,7 @@ static const int g_eval_values[6] = {100, 320, 330, 500, 900, 0};
 /* Game-phase interpolation weights (max total = 24). */
 static const int g_phase_weights[6] = {0, 1, 1, 2, 4, 0};
 
-/* Midgame PST values from White perspective (a1..h8). */
+/* Midgame PST values in PeSTO order, from White’s perspective (a8..h1). */
 static const int g_pst_mg[6][64] = {
     /* Pawn */
     {
@@ -160,7 +161,7 @@ static const int g_pst_mg[6][64] = {
     }
 };
 
-/* Endgame PST values from White perspective (a1..h8). */
+/* Endgame PST values in PeSTO order, from White’s perspective (a8..h1). */
 static const int g_pst_eg[6][64] = {
     /* Pawn */
     {
@@ -379,11 +380,15 @@ static Bitboard file_mask(int file) {
 }
 
 /* True when side still has at least one piece other than king/pawns. */
-static bool side_has_non_pawn_material(const Position* pos, Side side) {
-    return (pos->pieces[side][PIECE_KNIGHT] |
-            pos->pieces[side][PIECE_BISHOP] |
-            pos->pieces[side][PIECE_ROOK] |
-            pos->pieces[side][PIECE_QUEEN]) != 0ULL;
+static bool rich_middlegame(const Position* pos) {
+    const auto pawns_and_kings = pos->pieces[SIDE_WHITE][PIECE_PAWN] | pos->pieces[SIDE_BLACK][PIECE_PAWN] |
+                                 pos->pieces[SIDE_WHITE][PIECE_KING] | pos->pieces[SIDE_BLACK][PIECE_KING];
+    const auto pieces = pos->all_occupied & ~pawns_and_kings;
+    return bit_count(pieces) >= 6 && (pieces & pos->occupied[SIDE_WHITE]) && (pieces & pos->occupied[SIDE_BLACK]);
+}
+
+static uint64_t search_key(const Position* pos) {
+    return pos->zobrist_key ^ (uint64_t(pos->halfmove_clock) * UINT64_C(0x9e3779b97f4a7c15));
 }
 
 /* Adds or merges one opening-book entry for a position key. */
@@ -601,6 +606,7 @@ static int score_from_tt(int score, int ply) {
 
 /* Light repetition detection over current PV path (draw by repetition). */
 static bool is_repetition(const SearchContext* ctx, uint64_t key) {
+    if (ctx->null_ancestor) return false;
     for (int i = ctx->path_len - 2; i >= 0; i -= 2) {
         if (ctx->path_keys[i] == key) {
             return true;
@@ -1105,7 +1111,7 @@ static int evaluate_for_side(const Position* pos) {
 
             while (bb != 0ULL) {
                 int sq = pop_lsb(&bb);
-                int pst_sq = (side == SIDE_WHITE) ? sq : mirror_square(sq);
+                int pst_sq = (side == SIDE_WHITE) ? mirror_square(sq) : sq;
                 mg += sign * (g_eval_values[piece] + g_pst_mg[piece][pst_sq]);
                 eg += sign * (g_eval_values[piece] + g_pst_eg[piece][pst_sq]);
             }
@@ -1214,14 +1220,6 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         return 0;
     }
 
-    if (pos->halfmove_clock >= 100) {
-        return 0;
-    }
-
-    if (is_repetition(ctx, pos->zobrist_key)) {
-        return 0;
-    }
-
     if (alpha < (-MATE_SCORE + ply)) {
         alpha = -MATE_SCORE + ply;
     }
@@ -1232,12 +1230,21 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         return alpha;
     }
 
-    alpha_orig = alpha;
-    beta_orig = beta;
-
     if (depth <= 0) {
         return quiescence(pos, alpha, beta, ply, 0, ctx);
     }
+
+    in_check = engine_in_check(pos, pos->side_to_move);
+    generate_legal_moves(pos, &moves);
+    if (moves.count == 0) return in_check ? (-MATE_SCORE + ply) : 0;
+    if (pos->halfmove_clock >= 100 || is_repetition(ctx, pos->zobrist_key)) return 0;
+
+    alpha_orig = alpha;
+    beta_orig = beta;
+    const auto key = search_key(pos);
+    const bool selective = !in_check && beta == alpha + 1 && alpha > -MATE_BOUND &&
+                           beta < MATE_BOUND && rich_middlegame(pos);
+    if (in_check && depth < SEARCH_MAX_DEPTH + 2) ++depth;
 
     if (ply >= MAX_SEARCH_PLY - 1) {
         return evaluate_for_side(pos);
@@ -1250,80 +1257,44 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         pushed = true;
     }
 
-    entry = &g_tt[pos->zobrist_key & (TT_SIZE - 1)];
-    if (entry->key == pos->zobrist_key) {
-        int tt_score = score_from_tt(entry->score, ply);
+    entry = &g_tt[key & (TT_SIZE - 1)];
+    if (entry->key == key) {
+        const int tt_score = score_from_tt(entry->score, ply);
         tt_move = entry->best_move;
-
-        if (entry->depth >= depth) {
-            if (entry->flag == TT_FLAG_EXACT) {
-                result = tt_score;
-                goto cleanup;
-            }
-            if (entry->flag == TT_FLAG_LOWER && tt_score > alpha) {
-                alpha = tt_score;
-            } else if (entry->flag == TT_FLAG_UPPER && tt_score < beta) {
-                beta = tt_score;
-            }
-            if (alpha >= beta) {
-                result = tt_score;
-                goto cleanup;
-            }
+        if (!ctx->null_ancestor && entry->depth >= depth &&
+            (entry->flag == TT_FLAG_EXACT ||
+             (entry->flag == TT_FLAG_LOWER && tt_score >= beta) ||
+             (entry->flag == TT_FLAG_UPPER && tt_score <= alpha))) {
+            result = tt_score;
+            goto cleanup;
         }
-    }
-
-    in_check = engine_in_check(pos, pos->side_to_move);
-    if (in_check && depth < (SEARCH_MAX_DEPTH + 2)) {
-        depth++;
     }
 
     static_eval = evaluate_for_side(pos);
 
-    if (!in_check && depth <= 2 && static_eval + (180 * depth) <= alpha) {
-        result = quiescence(pos, alpha, beta, ply, 0, ctx);
-        goto cleanup;
-    }
-
-    if (!in_check && depth <= 2 && beta < MATE_BOUND) {
-        int rfp_margin = 130 * depth;
-        if (static_eval - rfp_margin >= beta) {
-            result = static_eval - rfp_margin;
+    if (selective && depth <= 2) {
+        const int margin = 130 * depth;
+        if (static_eval - margin >= beta) {
+            result = static_eval - margin;
             goto cleanup;
         }
     }
 
-    if (depth >= 4 &&
-        !in_check &&
-        beta < MATE_BOUND &&
-        static_eval >= (beta + 70) &&
-        side_has_non_pawn_material(pos, pos->side_to_move)) {
+    if (selective && depth >= 4 && !ctx->null_ancestor &&
+        pos->halfmove_clock < 80 && static_eval >= beta + 70) {
         Position null_pos = *pos;
-        int reduction = 2 + ((depth >= 7) ? 1 : 0);
-        int score;
-
-        null_pos.side_to_move = (null_pos.side_to_move == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
+        const int reduction = 2 + (depth >= 7);
+        null_pos.side_to_move = null_pos.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
         null_pos.en_passant_square = -1;
-        null_pos.halfmove_clock++;
-        if (null_pos.side_to_move == SIDE_WHITE) {
-            null_pos.fullmove_number++;
-        }
         null_pos.zobrist_key = position_compute_zobrist(&null_pos);
-
-        score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx);
-        if (ctx->stop) {
-            result = 0;
-            goto cleanup;
-        }
+        ++ctx->null_ancestor;
+        const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx);
+        --ctx->null_ancestor;
+        if (ctx->stop) goto cleanup;
         if (score >= beta) {
             result = beta;
             goto cleanup;
         }
-    }
-
-    generate_legal_moves(pos, &moves);
-    if (moves.count == 0) {
-        result = in_check ? (-MATE_SCORE + ply) : 0;
-        goto cleanup;
     }
 
     sort_moves(pos, &moves, tt_move, ctx, ply, false);
@@ -1345,7 +1316,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
 
         gives_check = engine_in_check(&next, next.side_to_move);
 
-        if (!in_check && !gives_check && quiet_non_castle && i > 0) {
+        if (selective && !gives_check && quiet_non_castle && i > 0) {
             if (depth <= 2) {
                 int lmp_threshold = 8 + (depth * depth);
                 int futility_margin = 140 * depth + ((i >= 8) ? 50 : 0);
@@ -1359,7 +1330,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
             }
         }
 
-        if (!in_check &&
+        if (selective &&
             !gives_check &&
             quiet_non_castle &&
             depth >= 5 &&
@@ -1426,10 +1397,10 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
             exact = true;
         }
 
-        if (entry->key != pos->zobrist_key ||
+        if (!ctx->null_ancestor && (entry->key != key ||
             depth + (exact ? 1 : 0) >= entry->depth ||
-            entry->generation != ctx->generation) {
-            entry->key = pos->zobrist_key;
+            entry->generation != ctx->generation)) {
+            entry->key = key;
             entry->depth = depth;
             entry->score = score_to_tt(best_score, ply);
             entry->generation = ctx->generation;
@@ -1461,17 +1432,11 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
         return 0;
     }
 
-    if (pos->halfmove_clock >= 100) {
-        return 0;
-    }
-
-    if (is_repetition(ctx, pos->zobrist_key)) {
-        return 0;
-    }
-
-    if (ply >= MAX_HISTORY_PLY - 1) {
-        return evaluate_for_side(pos);
-    }
+    in_check = engine_in_check(pos, pos->side_to_move);
+    generate_legal_moves(pos, &moves);
+    if (moves.count == 0) return in_check ? (-MATE_SCORE + ply) : 0;
+    if (pos->halfmove_clock >= 100 || is_repetition(ctx, pos->zobrist_key)) return 0;
+    if (ply >= MAX_HISTORY_PLY - 1) return evaluate_for_side(pos);
 
     ctx->nodes++;
 
@@ -1480,8 +1445,7 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
         pushed = true;
     }
 
-    in_check = engine_in_check(pos, pos->side_to_move);
-    stand_pat = evaluate_for_side(pos);
+    stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos);
     best_score = stand_pat;
 
     if (!in_check) {
@@ -1492,12 +1456,6 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
         if (stand_pat > alpha) {
             alpha = stand_pat;
         }
-    }
-
-    generate_legal_moves(pos, &moves);
-    if (moves.count == 0) {
-        result = in_check ? (-MATE_SCORE + ply) : 0;
-        goto cleanup;
     }
 
     sort_moves(pos, &moves, tt_move, ctx, ply, true);
@@ -1514,15 +1472,6 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
                 continue;
             }
             if ((move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) != 0U) {
-                continue;
-            }
-        }
-
-        if (!in_check &&
-            (move.flags & MOVE_FLAG_CAPTURE) != 0U &&
-            (move.flags & MOVE_FLAG_PROMOTION) == 0U) {
-            int capture_gain = score_capture(pos, move) / 16;
-            if (stand_pat + capture_gain + 90 < alpha) {
                 continue;
             }
         }
@@ -1645,7 +1594,8 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
     for (int depth = 1; depth <= local_limits.depth; ++depth) {
         Move tt_move{};
-        TTEntry* root_entry = &g_tt[pos->zobrist_key & (TT_SIZE - 1)];
+        const auto key = search_key(pos);
+        TTEntry* root_entry = &g_tt[key & (TT_SIZE - 1)];
         int aspiration_window = ASPIRATION_BASE_WINDOW + (depth * 8);
         bool use_aspiration = (depth >= ASPIRATION_MIN_DEPTH &&
                                best_score > -MATE_BOUND &&
@@ -1660,7 +1610,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
             break;
         }
 
-        if (root_entry->key == pos->zobrist_key) {
+        if (root_entry->key == key) {
             tt_move = root_entry->best_move;
         }
 

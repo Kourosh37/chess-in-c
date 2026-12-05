@@ -76,6 +76,13 @@ static const PerftCase g_perft_cases_quick[] = {
 
 static const TacticalCase g_tactical_cases[] = {
     {
+        "Mate takes precedence at halfmove 100",
+        "7k/8/5KQ1/8/8/8/8/8 w - - 99 50",
+        3,
+        800,
+        "g6g7"
+    },
+    {
         "Mate In 1 (Qxg7#)",
         "7k/6p1/6KQ/8/8/8/8/8 w - - 0 1",
         4,
