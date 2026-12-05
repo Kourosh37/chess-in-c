@@ -159,6 +159,52 @@ private slots:
         });
     }
 
+    void liveMatchSettings()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            const auto prior = game.settings();
+            game.setSetting(QStringLiteral("turnTime"), 30);
+            game.start(true, false, false);
+            move(window, "e2e4");
+            auto* board = item(window, QStringLiteral("matchBoard"));
+            QVERIFY(board);
+            click(window, QStringLiteral("settingsButton"));
+            QVERIFY(!board->isVisible());
+            for (const auto* key : {"difficultySetting", "timerSetting", "touchMoveSetting"}) {
+                auto* setting = item(window, QString::fromLatin1(key));
+                QVERIFY(setting && !setting->isVisible());
+            }
+            click(window, QStringLiteral("emeraldThemeSetting"));
+            QCOMPARE(game.settings().value(QStringLiteral("theme")).toInt(), 1);
+            game.setSetting(QStringLiteral("turnTime"), 0);
+            game.setSetting(QStringLiteral("touchMove"), !prior.value(QStringLiteral("touchMove")).toBool());
+            QCOMPARE(game.settings().value(QStringLiteral("turnTime")).toInt(), 30);
+            QCOMPARE(game.settings().value(QStringLiteral("touchMove")), prior.value(QStringLiteral("touchMove")));
+            click(window, QStringLiteral("doneOrLeaveButton"));
+            QCOMPARE(item(window, QStringLiteral("matchBoard")), board);
+            QVERIFY(board->isVisible());
+            QCOMPARE(game.history().size(), 1);
+            move(window, "e7e5");
+            QCOMPARE(game.history().size(), 2);
+
+            game.start(false);
+            click(window, QStringLiteral("settingsButton"));
+            auto* difficulty = item(window, QStringLiteral("difficultySetting"));
+            QVERIFY(difficulty && difficulty->isVisible());
+            difficulty->forceActiveFocus();
+            QTest::keyClick(&window, Qt::Key_End);
+            QTRY_COMPARE(game.settings().value(QStringLiteral("difficultyLevel")).toInt(), 3);
+            click(window, QStringLiteral("soundSetting"));
+            QCOMPARE(game.settings().value(QStringLiteral("sound")).toBool(),
+                     !prior.value(QStringLiteral("sound")).toBool());
+            click(window, QStringLiteral("doneOrLeaveButton"));
+            QVERIFY(game.active() && !game.local());
+            game.leave();
+            for (const auto* key : {"theme", "sound", "turnTime", "difficultyLevel"})
+                game.setSetting(QString::fromLatin1(key), prior.value(QString::fromLatin1(key)));
+        });
+    }
+
     void settingsAndComputer()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {

@@ -8,6 +8,7 @@ ScrollView {
     required property var colors
     required property int gutter
     readonly property bool wide: width >= 820
+    readonly property bool inMatch: game.active
     readonly property var timerOptions: [0, 10, 30, 60, 120].includes(game.settings.turnTime)
         ? [0, 10, 30, 60, 120] : [0, 10, 30, 60, 120, game.settings.turnTime]
 
@@ -123,7 +124,19 @@ ScrollView {
             wrapMode: Text.WordWrap
         }
 
+        Label {
+            visible: page.inMatch
+            Layout.columnSpan: cards.columns
+            Layout.fillWidth: true
+            color: page.colors.muted
+            wrapMode: Text.WordWrap
+            text: page.game.clock.length > 0 && !page.game.finished
+                ? qsTr("The game clock keeps running while settings are open.")
+                : qsTr("Changes apply to this game.")
+        }
+
         SettingsCard {
+            visible: !page.inMatch || !page.game.local
             heading: qsTr("Gameplay")
             Label { text: qsTr("Computer opponent"); color: page.colors.muted }
             ComboBox {
@@ -145,9 +158,10 @@ ScrollView {
                        qsTr("Looks further ahead and punishes mistakes."),
                        qsTr("Uses the full search budget for the strongest play.")][difficultyPicker.currentIndex] ?? ""
             }
-            Label { text: qsTr("Time per turn"); color: page.colors.muted }
+            Label { visible: !page.inMatch; text: qsTr("Time per turn"); color: page.colors.muted }
             ComboBox {
                 objectName: "timerSetting"
+                visible: !page.inMatch
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
                 model: page.timerOptions.map(function(seconds) {
@@ -159,6 +173,7 @@ ScrollView {
             }
             Switch {
                 objectName: "touchMoveSetting"
+                visible: !page.inMatch
                 Layout.fillWidth: true
                 Layout.minimumHeight: 44
                 text: qsTr("Touch-move")
@@ -166,6 +181,7 @@ ScrollView {
                 onToggled: page.game.setSetting("touchMove", checked)
             }
             Label {
+                visible: !page.inMatch
                 Layout.fillWidth: true
                 text: qsTr("Selecting a movable piece commits you to moving it.")
                 color: page.colors.muted
@@ -197,6 +213,7 @@ ScrollView {
                 onClicked: page.game.setSetting("theme", 0)
             }
             RadioButton {
+                objectName: "emeraldThemeSetting"
                 Layout.minimumHeight: 44
                 text: qsTr("Emerald")
                 checked: page.game.settings.theme === 1

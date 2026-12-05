@@ -433,8 +433,12 @@ void GameController::setSetting(const QString& name, const QVariant& value)
     if (name == QStringLiteral("theme"))
         app_.theme = static_cast<ColorTheme>(std::clamp(value.toInt(), 0, 2));
     else if (name == QStringLiteral("difficultyLevel")) {
-        if (!app_set_ai_level(&app_, value.toInt())) return;
-    } else if (name == QStringLiteral("touchMove"))
+        const int level = value.toInt();
+        if ((active() && local()) || level == app_ai_level(&app_) || !app_set_ai_level(&app_, level))
+            return;
+        if (thinking() && searchActive_)
+            canceled_ = true;
+    } else if (name == QStringLiteral("touchMove") && !active())
         app_.touch_move_enabled = value.toBool();
     else if (name == QStringLiteral("turnTime") && !active()) {
         app_.turn_time_seconds = value.toInt() >= 10 ? std::clamp(value.toInt(), 10, 600) : 0;

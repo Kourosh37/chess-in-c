@@ -76,12 +76,13 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             ActionButton {
                 objectName: "settingsButton"
-                visible: !window.settingsOpen && !window.game.active
+                visible: !window.settingsOpen
                 paletteColors: window.colors
                 text: qsTr("Settings")
                 onClicked: window.settingsOpen = true
             }
             ActionButton {
+                objectName: "doneOrLeaveButton"
                 visible: window.settingsOpen || window.game.active
                 paletteColors: window.colors
                 text: window.settingsOpen ? qsTr("Done") : qsTr("Leave game")
@@ -99,20 +100,27 @@ ApplicationWindow {
 
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: window.game.canUndo && !leaveDialog.visible && !exitDialog.visible
+        enabled: window.game.canUndo && !window.settingsOpen && !leaveDialog.visible && !exitDialog.visible
         onActivated: window.game.undo()
     }
 
     Shortcut {
         sequences: [StandardKey.Redo]
-        enabled: window.game.canRedo && !leaveDialog.visible && !exitDialog.visible
+        enabled: window.game.canRedo && !window.settingsOpen && !leaveDialog.visible && !exitDialog.visible
         onActivated: window.game.redo()
     }
 
     Loader {
-        id: screen
         anchors.fill: parent
-        sourceComponent: window.settingsOpen ? settingsPage : window.game.active ? matchPage : homePage
+        visible: !window.settingsOpen
+        enabled: visible
+        sourceComponent: window.game.active ? matchPage : homePage
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: window.settingsOpen
+        sourceComponent: settingsPage
     }
 
     Component {
