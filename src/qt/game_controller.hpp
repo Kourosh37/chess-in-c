@@ -55,7 +55,7 @@ public:
     bool finished() const { return app_.game_over; }
     bool thinking() const { return active() && !finished() && !app_is_human_turn(&app_); }
     bool blackTurn() const { return app_.position.side_to_move == SIDE_BLACK; }
-    bool flipped() const { return local() ? blackTurn() : app_.human_side == SIDE_BLACK; }
+    bool flipped() const { return local() ? rotateLocalBoard_ && blackTurn() : app_.human_side == SIDE_BLACK; }
     bool local() const { return app_.mode == MODE_LOCAL; }
     bool promotionPending() const { return promotionTarget_ >= 0; }
 
@@ -66,7 +66,7 @@ public:
     Q_INVOKABLE void claimDraw();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
-    Q_INVOKABLE void start(bool localPlay, bool humanBlack = false);
+    Q_INVOKABLE void start(bool localPlay, bool humanBlack = false, bool rotateLocalBoard = true);
     Q_INVOKABLE void leave();
     Q_INVOKABLE void selectSquare(int square);
     Q_INVOKABLE void promote(int piece);
@@ -107,6 +107,7 @@ private:
     std::vector<MatchState> timeline_;
     std::size_t cursor_ = 0;
     bool animateLastMove_ = false;
+    bool rotateLocalBoard_ = true;
     int promotionTarget_ = -1;
     QTimer timer_;
     QElapsedTimer elapsed_;

@@ -122,7 +122,7 @@ ApplicationWindow {
             colors: window.colors
             gutter: window.gutter
             onPlayComputer: sideDialog.open()
-            onPlayLocal: window.game.start(true, false)
+            onPlayLocal: localDialog.open()
         }
     }
     Component {
@@ -140,6 +140,47 @@ ApplicationWindow {
             game: window.game
             colors: window.colors
             gutter: window.gutter
+        }
+    }
+
+    Dialog {
+        id: localDialog
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(440, window.width - 28)
+        modal: true
+        title: qsTr("Local two-player")
+        padding: 18
+        background: Rectangle { radius: 16; color: window.colors.panel; border.color: window.colors.rule }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: 10
+            Switch {
+                id: rotateBoard
+                objectName: "rotateBoardSetting"
+                Layout.fillWidth: true
+                Layout.minimumHeight: 44
+                text: qsTr("Rotate after each turn")
+                checked: true
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: window.colors.muted
+                text: rotateBoard.checked ? qsTr("The current player’s pieces face them.")
+                                          : qsTr("White stays at the bottom throughout the game.")
+            }
+            ActionButton {
+                objectName: "startLocalButton"
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                primary: true
+                text: qsTr("Start game")
+                onClicked: {
+                    localDialog.close()
+                    window.game.start(true, false, rotateBoard.checked)
+                }
+            }
         }
     }
 

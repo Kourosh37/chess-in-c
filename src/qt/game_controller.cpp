@@ -268,9 +268,10 @@ void GameController::redo()
     restoreCheckpoint();
 }
 
-void GameController::start(bool localPlay, bool humanBlack)
+void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoard)
 {
     canceled_ = true;
+    rotateLocalBoard_ = rotateLocalBoard;
     captures_[SIDE_WHITE].clear();
     captures_[SIDE_BLACK].clear();
     promotionTarget_ = -1;

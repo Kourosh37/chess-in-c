@@ -75,6 +75,7 @@ private slots:
     {
         withWindow([&](QQuickWindow& window, GameController& game) {
             click(window, QStringLiteral("localButton"));
+            click(window, QStringLiteral("startLocalButton"));
             QVERIFY(game.active());
             QVERIFY(game.local());
 
@@ -117,6 +118,23 @@ private slots:
             click(window, QStringLiteral("homeButton"));
             QTest::keyClick(&window, Qt::Key_Escape);
             QVERIFY(game.active());
+        });
+    }
+
+    void fixedLocalBoard()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            window.resize(320, 620);
+            click(window, QStringLiteral("localButton"));
+            click(window, QStringLiteral("rotateBoardSetting"));
+            click(window, QStringLiteral("startLocalButton"));
+            QVERIFY(game.active() && game.local());
+            move(window, "e2e4");
+            QVERIFY(game.blackTurn());
+            QVERIFY(!game.flipped());
+            move(window, "e7e5");
+            QCOMPARE(game.history().size(), 2);
+            QVERIFY(!game.flipped());
         });
     }
 
