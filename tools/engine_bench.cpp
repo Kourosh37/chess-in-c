@@ -235,7 +235,7 @@ static int run_tactical_suite(void) {
 
     for (int i = 0; i < case_count; ++i) {
         Position pos;
-        SearchLimits limits = {0};
+        SearchLimits limits{};
         SearchResult result;
         char best_uci[6] = {0};
         uint64_t start_ms;
@@ -291,7 +291,7 @@ static int run_opening_suite(void) {
         {"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
          {"c7c5", "e7e5", "e7e6", "c7c6"}}
     };
-    const SearchLimits limits = {.depth = 2, .vary_opening = true};
+    const SearchLimits limits = {2, 0, 0, true};
     int failures = 0;
 
     printf("== Opening Book Suite ==\n");

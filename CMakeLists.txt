@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(ChessProject VERSION 1.4.0 LANGUAGES C)
+project(ChessProject VERSION 1.4.0 LANGUAGES C CXX)
 
 # ------------------------------------------------------------
 # Global toolchain settings
@@ -8,6 +8,9 @@ project(ChessProject VERSION 1.4.0 LANGUAGES C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(CHESS_FETCH_RAYLIB "Fetch raylib automatically when not installed" ON)
 option(CHESS_ENABLE_WARNINGS "Enable common warning flags" ON)
@@ -45,9 +48,9 @@ find_package(Threads REQUIRED)
 include(CTest)
 
 set(CHESS_ENGINE_CORE_SOURCES
-    src/engine/bitboard.c
-    src/engine/movegen.c
-    src/engine/search.c
+    src/engine/bitboard.cpp
+    src/engine/movegen.cpp
+    src/engine/search.cpp
 )
 set(CHESS_STORAGE_SOURCES
     src/data/app_storage.c
@@ -252,7 +255,7 @@ endif()
 # ------------------------------------------------------------
 if(CHESS_BUILD_ENGINE_BENCH)
     add_executable(chess_engine_bench
-        tools/engine_bench.c
+        tools/engine_bench.cpp
         ${CHESS_ENGINE_CORE_SOURCES}
     )
     target_include_directories(chess_engine_bench PRIVATE include)

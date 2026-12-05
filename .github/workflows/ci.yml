@@ -54,7 +54,7 @@ jobs:
             version="${GITHUB_REF_NAME#v}"
             tag="$GITHUB_REF_NAME"
           else
-            base="$(sed -nE 's/^project\(ChessProject VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES C\)$/\1/p' CMakeLists.txt)"
+            base="$(sed -nE 's/^project\(ChessProject VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES C CXX\)$/\1/p' CMakeLists.txt)"
             test -n "$base"
             version="$base-build.$GITHUB_RUN_NUMBER.${GITHUB_SHA:0:12}"
             tag="build-$GITHUB_SHA"

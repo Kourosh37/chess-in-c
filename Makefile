@@ -10,6 +10,7 @@ CC ?= gcc
 TARGET ?= chess_app
 
 CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Iinclude
+CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Iinclude
 LDFLAGS ?=
 LIBS ?=
 
@@ -23,9 +24,9 @@ SRC = \
 	src/core/main_loop.c \
 	src/core/platform_dialog.c \
 	src/core/threading.c \
-	src/engine/bitboard.c \
-	src/engine/movegen.c \
-	src/engine/search.c \
+	src/engine/bitboard.cpp \
+	src/engine/movegen.cpp \
+	src/engine/search.cpp \
 	src/gui/font.c \
 	src/gui/renderer.c \
 	src/gui/ui_widgets.c \
@@ -36,7 +37,7 @@ SRC = \
 	src/data/file_io.c \
 	src/data/secure_io.c
 
-OBJ = $(SRC:.c=.o)
+OBJ = $(patsubst %.cpp,%.o,$(SRC:.c=.o))
 
 ifeq ($(OS),Windows_NT)
 	CFLAGS += $(THREAD_FLAGS)
@@ -51,10 +52,13 @@ endif
 all: $(TARGET)
 
 $(TARGET): $(OBJ)
-	$(CC) $(OBJ) -o $@ $(LDFLAGS) $(LIBS)
+	$(CXX) $(OBJ) -o $@ $(LDFLAGS) $(LIBS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
+
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
 	$(RM) $(OBJ) $(TARGET)

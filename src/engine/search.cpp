@@ -480,7 +480,7 @@ static void opening_book_build(void) {
             char token[6];
             Move parsed;
             MoveList legal;
-            Move canonical = {0};
+            Move canonical{};
             bool found = false;
 
             if (!parse_next_uci_token(&cursor, token)) {
@@ -679,7 +679,7 @@ static int score_move(const Position* pos, Move move, Move tt_move, const Search
     }
 
     if (is_promo) {
-        score += 9000 + g_capture_values[move.promotion == PIECE_NONE ? PIECE_QUEEN : move.promotion];
+        score += 9000 + g_capture_values[move.promotion == PIECE_NONE ? static_cast<int>(PIECE_QUEEN) : move.promotion];
     }
 
     if (!qsearch && (move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) != 0U) {
@@ -1208,11 +1208,11 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     int result = 0;
     bool pushed = false;
     TTEntry* entry;
-    Move tt_move = {0};
+    Move tt_move{};
     bool in_check;
     int static_eval = 0;
     int best_score = -INF_SCORE;
-    Move best_move = {0};
+    Move best_move{};
     MoveList moves;
     Move quiet_tried[64];
     int quiet_count = 0;
@@ -1462,7 +1462,7 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
     MoveList moves;
     int stand_pat;
     int best_score;
-    Move tt_move = {0};
+    Move tt_move{};
 
     if (search_should_stop(ctx)) {
         return 0;
@@ -1641,7 +1641,7 @@ void search_best_move(const Position* pos, const SearchLimits* limits, SearchRes
     best_move = root_moves.moves[0];
 
     for (int depth = 1; depth <= local_limits.depth; ++depth) {
-        Move tt_move = {0};
+        Move tt_move{};
         TTEntry* root_entry = &g_tt[pos->zobrist_key & (TT_SIZE - 1)];
         int aspiration_window = ASPIRATION_BASE_WINDOW + (depth * 8);
         bool use_aspiration = (depth >= ASPIRATION_MIN_DEPTH &&
