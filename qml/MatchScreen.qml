@@ -43,6 +43,7 @@ ScrollView {
                 Layout.preferredHeight: 27
                 source: "qrc:/assets/pieces/staunton/" + (bar.black ? "bk.png" : "wk.png")
                 fillMode: Image.PreserveAspectFit
+                mipmap: true
             }
             Label {
                 text: page.game.local ? (bar.black ? qsTr("Black") : qsTr("White"))
@@ -61,6 +62,7 @@ ScrollView {
                         height: 14
                         source: modelData
                         fillMode: Image.PreserveAspectFit
+                        mipmap: true
                     }
                 }
             }
