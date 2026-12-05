@@ -87,6 +87,8 @@ void app_refresh_legal_moves(ChessApp* app);
 DrawReason app_claimable_draw(const ChessApp* app);
 bool app_claim_draw(ChessApp* app);
 void app_set_ai_difficulty(ChessApp* app, int difficulty_percent);
+int app_ai_level(const ChessApp* app);
+bool app_set_ai_level(ChessApp* app, int level);
 
 /* Move flow helpers used by GUI and AI event handlers. */
 bool app_apply_move(ChessApp* app, Move move);

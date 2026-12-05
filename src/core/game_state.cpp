@@ -19,7 +19,17 @@
 #define CASTLE_SECOND_SFX_DELAY_SECONDS 0.11f
 #define AI_MIN_DEPTH 2
 #define AI_MAX_DEPTH 18
-#define AI_MAX_TIME_MS 25000
+struct AiPreset {
+    int savedDifficulty;
+    SearchLimits limits;
+};
+
+static constexpr AiPreset ai_presets[] = {
+    {0,   { 2,   350, 0, true}},
+    {30,  { 5,   900, 0, true}},
+    {60,  {11,  3400, 0, true}},
+    {100, {18, 12000, 0, false}}
+};
 
 /* Safely copies one text buffer into fixed-size destination storage. */
 static void copy_text(char* dst, size_t dst_size, const char* src) {
@@ -196,47 +206,24 @@ static void append_move_log_line(char logs[MOVE_LOG_MAX][64],
     *io_scroll = *io_count;
 }
 
-/* Maps one user-facing AI difficulty percent into internal search limits. */
+int app_ai_level(const ChessApp* app) {
+    const int value = app->ai_difficulty;
+    for (int i = 0; i < 3; ++i) {
+        if (value * 2 < ai_presets[i].savedDifficulty + ai_presets[i + 1].savedDifficulty) return i;
+    }
+    return 3;
+}
+
 void app_set_ai_difficulty(ChessApp* app, int difficulty_percent) {
-    int difficulty;
-    int depth_span;
-    int depth;
-    int max_time_ms;
+    if (!app) return;
+    app->ai_difficulty = clamp_difficulty_percent(difficulty_percent);
+    app->ai_limits = ai_presets[app_ai_level(app)].limits;
+}
 
-    if (app == NULL) {
-        return;
-    }
-
-    difficulty = clamp_difficulty_percent(difficulty_percent);
-    app->ai_difficulty = difficulty;
-
-    depth_span = AI_MAX_DEPTH - AI_MIN_DEPTH;
-    depth = AI_MIN_DEPTH + ((difficulty * depth_span + 50) / 100); /* AI_MIN_DEPTH..AI_MAX_DEPTH */
-    if (depth < AI_MIN_DEPTH) {
-        depth = AI_MIN_DEPTH;
-    }
-    if (depth > AI_MAX_DEPTH) {
-        depth = AI_MAX_DEPTH;
-    }
-
-    max_time_ms = 450 + difficulty * 95;
-    if (difficulty >= 80) {
-        max_time_ms += 1200;
-    }
-    if (difficulty >= 90) {
-        max_time_ms += 2600;
-    }
-    if (difficulty >= 97) {
-        max_time_ms += 4200;
-    }
-    if (max_time_ms > AI_MAX_TIME_MS) {
-        max_time_ms = AI_MAX_TIME_MS;
-    }
-
-    app->ai_limits.depth = depth;
-    app->ai_limits.max_time_ms = max_time_ms;
-    app->ai_limits.randomness = 0;
-    app->ai_limits.vary_opening = true;
+bool app_set_ai_level(ChessApp* app, int level) {
+    if (!app || level < 0 || level >= 4) return false;
+    app_set_ai_difficulty(app, ai_presets[level].savedDifficulty);
+    return true;
 }
 
 /* Parses persisted settings key/value pairs into app state. */

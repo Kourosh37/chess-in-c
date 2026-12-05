@@ -125,7 +125,26 @@ ScrollView {
 
         SettingsCard {
             heading: qsTr("Gameplay")
-            SettingSlider { label: qsTr("Computer difficulty"); key: "difficulty"; limit: 100 }
+            Label { text: qsTr("Computer opponent"); color: page.colors.muted }
+            ComboBox {
+                id: difficultyPicker
+                objectName: "difficultySetting"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 46
+                model: [qsTr("Beginner"), qsTr("Casual"), qsTr("Challenging"), qsTr("Expert")]
+                currentIndex: page.game.settings.difficultyLevel
+                Accessible.name: qsTr("Computer difficulty")
+                onActivated: function(index) { page.game.setSetting("difficultyLevel", index) }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: page.colors.muted
+                text: [qsTr("Quick moves for learning the game."),
+                       qsTr("A relaxed game with a few more tactics."),
+                       qsTr("Looks further ahead and punishes mistakes."),
+                       qsTr("Uses the full search budget for the strongest play.")][difficultyPicker.currentIndex] ?? ""
+            }
             Label { text: qsTr("Time per turn"); color: page.colors.muted }
             ComboBox {
                 objectName: "timerSetting"

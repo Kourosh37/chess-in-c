@@ -148,7 +148,13 @@ private slots:
             click(window, QStringLiteral("settingsButton"));
             click(window, QStringLiteral("touchMoveSetting"));
             QVERIFY(game.settings().value(QStringLiteral("touchMove")).toBool());
-            game.setSetting(QStringLiteral("difficulty"), 0);
+            auto* difficulty = item(window, QStringLiteral("difficultySetting"));
+            QVERIFY(difficulty);
+            QCOMPARE(difficulty->property("count").toInt(), 4);
+            QCOMPARE(difficulty->property("currentText").toString(), QStringLiteral("Challenging"));
+            difficulty->forceActiveFocus();
+            QTest::keyClick(&window, Qt::Key_Home);
+            QTRY_COMPARE(game.settings().value(QStringLiteral("difficultyLevel")).toInt(), 0);
             game.setSetting(QStringLiteral("turnTime"), 30);
             click(window, QStringLiteral("homeButton"));
             click(window, QStringLiteral("computerButton"));
@@ -178,7 +184,7 @@ private slots:
     {
         withWindow([&](QQuickWindow& window, GameController& game) {
             game.setSetting(QStringLiteral("turnTime"), 0);
-            game.setSetting(QStringLiteral("difficulty"), 0);
+            game.setSetting(QStringLiteral("difficultyLevel"), 0);
             game.start(false);
             const auto startingSquares = game.squares();
             QVERIFY(!game.canUndo());

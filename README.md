@@ -4,7 +4,7 @@ Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black
 
 Against the computer, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 
-Choose a board theme, computer difficulty, optional per-turn clock, and independent sound and music volumes in Settings. Touch-move is optional. The game supports castling, en passant, and all four promotion choices. Automatic draws for repetition, the fifty-move rule, and insufficient material are still unimplemented.
+Choose Beginner, Casual, Challenging, or Expert in Settings. Existing difficulty percentages map to the nearest level. Settings also includes board themes, an optional per-turn clock, and independent sound and music volumes. Touch-move is optional. The game supports castling, en passant, and all four promotion choices. Draws can be claimed by repetition or the fifty-move rule. Fivefold repetition, seventy-five moves without a pawn move or capture, stalemate, and recognized insufficient material end the game automatically.
 
 ## Build and run
 
@@ -40,7 +40,7 @@ CTest covers full perft, tactical search, opening-book variety, and settings com
 
 ## Architecture and mobile builds
 
-- `src/engine/` contains the bitboard engine, legal move generation, Zobrist hashing, evaluation, and search. It has no Qt dependency and is shared with the engine benchmarks.
+- `src/engine/` contains the bitboard engine, legal move generation, Zobrist hashing, evaluation, search, and an embedded king-and-pawn endgame table. It has no Qt dependency and is shared with the engine benchmarks.
 - `src/core/game_state.cpp` owns the match state, clocks, history, and persisted profile. `src/data/` handles per-user paths, settings migration, backup recovery, and atomic writes.
 - `src/qt/` exposes the session to QML, dispatches cancellable AI work through Qt Concurrent, and provides Qt Multimedia audio. `qml/` contains the adaptive interface. Piece images and audio are embedded for SDK and sandboxed builds.
 

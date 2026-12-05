@@ -121,6 +121,7 @@ QVariantMap GameController::settings() const
     return {
         {QStringLiteral("theme"), app_.theme},
         {QStringLiteral("difficulty"), app_.ai_difficulty},
+        {QStringLiteral("difficultyLevel"), app_ai_level(&app_)},
         {QStringLiteral("touchMove"), app_.touch_move_enabled},
         {QStringLiteral("turnTime"), app_.turn_timer_enabled ? app_.turn_time_seconds : 0},
         {QStringLiteral("sound"), app_.sound_enabled},
@@ -430,9 +431,9 @@ void GameController::setSetting(const QString& name, const QVariant& value)
     };
     if (name == QStringLiteral("theme"))
         app_.theme = static_cast<ColorTheme>(std::clamp(value.toInt(), 0, 2));
-    else if (name == QStringLiteral("difficulty"))
-        app_set_ai_difficulty(&app_, value.toInt());
-    else if (name == QStringLiteral("touchMove"))
+    else if (name == QStringLiteral("difficultyLevel")) {
+        if (!app_set_ai_level(&app_, value.toInt())) return;
+    } else if (name == QStringLiteral("touchMove"))
         app_.touch_move_enabled = value.toBool();
     else if (name == QStringLiteral("turnTime") && !active()) {
         app_.turn_time_seconds = value.toInt() >= 10 ? std::clamp(value.toInt(), 10, 600) : 0;
