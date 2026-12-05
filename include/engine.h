@@ -14,7 +14,8 @@
 #ifdef __cplusplus
 #include <atomic>
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
-                                 SearchResult* result, const std::atomic_bool* canceled);
+                                 SearchResult* result, const std::atomic_bool* canceled,
+                                 const uint64_t* history = nullptr, int history_count = 0);
 #endif
 
 #ifdef __cplusplus
@@ -42,6 +43,9 @@ Bitboard engine_get_rook_attacks(int square, Bitboard occupancy);
 int engine_find_king_square(const Position* pos, Side side);
 bool engine_is_square_attacked(const Position* pos, int square, Side by_side);
 bool engine_in_check(const Position* pos, Side side);
+bool engine_dead_material(const Position* pos);
+bool engine_can_mate(const Position* pos, Side side);
+int engine_repetition_count(uint64_t key, const uint64_t* history, int count);
 
 /* Board inspection and piece presentation helpers. */
 bool position_piece_at(const Position* pos, int square, Side* out_side, PieceType* out_piece);

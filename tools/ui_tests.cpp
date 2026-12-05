@@ -232,6 +232,31 @@ private slots:
         });
     }
 
+    void repetitionAndDrawClaim()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            game.setSetting(QStringLiteral("turnTime"), 0);
+            const auto cycle = [&] {
+                for (const char* uci : {"g1f3", "g8f6", "f3g1", "f6g8"})
+                    move(window, uci);
+            };
+            game.start(true);
+            cycle();
+            QVERIFY(!game.canClaimDraw());
+            cycle();
+            QVERIFY(game.canClaimDraw());
+            QVERIFY(!game.finished());
+            click(window, QStringLiteral("claimDrawButton"));
+            QVERIFY(game.finished());
+            QCOMPARE(game.status(), QStringLiteral("Draw by repetition"));
+
+            game.start(true);
+            for (int repeat = 0; repeat < 4; ++repeat) cycle();
+            QVERIFY(game.finished());
+            QCOMPARE(game.status(), QStringLiteral("Draw by repetition"));
+        });
+    }
+
     void moveTimeout()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {

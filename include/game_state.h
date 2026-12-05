@@ -23,6 +23,9 @@ typedef struct ChessApp {
     int selected_square;
 
     bool game_over;
+    DrawReason draw_reason;
+    uint64_t position_history[REVERSIBLE_HISTORY_MAX];
+    int position_history_count;
     bool ai_thinking;
     Side human_side;
     unsigned game_id;
@@ -81,6 +84,8 @@ extern "C" {
 void app_init(ChessApp* app);
 void app_start_game(ChessApp* app, GameMode mode);
 void app_refresh_legal_moves(ChessApp* app);
+DrawReason app_claimable_draw(const ChessApp* app);
+bool app_claim_draw(ChessApp* app);
 void app_set_ai_difficulty(ChessApp* app, int difficulty_percent);
 
 /* Move flow helpers used by GUI and AI event handlers. */

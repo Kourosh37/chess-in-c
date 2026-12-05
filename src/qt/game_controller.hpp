@@ -31,6 +31,7 @@ class GameController : public QObject {
     Q_PROPERTY(bool blackTurn READ blackTurn NOTIFY boardChanged)
     Q_PROPERTY(bool flipped READ flipped NOTIFY boardChanged)
     Q_PROPERTY(bool local READ local NOTIFY boardChanged)
+    Q_PROPERTY(bool canClaimDraw READ canClaimDraw NOTIFY boardChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY boardChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY boardChanged)
     Q_PROPERTY(bool promotionPending READ promotionPending NOTIFY boardChanged)
@@ -58,9 +59,11 @@ public:
     bool local() const { return app_.mode == MODE_LOCAL; }
     bool promotionPending() const { return promotionTarget_ >= 0; }
 
+    bool canClaimDraw() const;
     bool canUndo() const;
     bool canRedo() const;
 
+    Q_INVOKABLE void claimDraw();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE void start(bool localPlay, bool humanBlack = false);
@@ -88,10 +91,12 @@ private:
         int to;
         bool timedOut;
         Side timeoutLoser;
+        DrawReason drawReason;
     };
 
     MatchState checkpoint(const QString& moveText) const;
     void restoreCheckpoint();
+    void finishTurn();
     void tick();
     void requestAiMove();
     void apply(Move move);

@@ -20,7 +20,7 @@
 #define SEARCH_MIN_DEPTH 1
 #define SEARCH_MAX_DEPTH 18
 #define MAX_SEARCH_PLY 128
-#define MAX_HISTORY_PLY 256
+#define MAX_HISTORY_PLY (MAX_SEARCH_PLY + REVERSIBLE_HISTORY_MAX)
 #define ASPIRATION_BASE_WINDOW 35
 #define ASPIRATION_MIN_DEPTH 3
 #define ASPIRATION_MAX_WINDOW 1200
@@ -60,6 +60,7 @@ typedef struct SearchContext {
     uint8_t generation;
 
     uint64_t path_keys[MAX_HISTORY_PLY];
+    uint64_t path_sums[MAX_HISTORY_PLY + 1];
     int path_len;
     int null_ancestor;
 
@@ -387,8 +388,17 @@ static bool rich_middlegame(const Position* pos) {
     return bit_count(pieces) >= 6 && (pieces & pos->occupied[SIDE_WHITE]) && (pieces & pos->occupied[SIDE_BLACK]);
 }
 
-static uint64_t search_key(const Position* pos) {
-    return pos->zobrist_key ^ (uint64_t(pos->halfmove_clock) * UINT64_C(0x9e3779b97f4a7c15));
+static uint64_t search_key(const Position* pos, const SearchContext* ctx) {
+    // Reversible positions affect which future draws can be claimed.
+    const int count = pos->halfmove_clock < ctx->path_len ? pos->halfmove_clock : ctx->path_len;
+    const auto history_key = ctx->path_sums[ctx->path_len] - ctx->path_sums[ctx->path_len - count];
+    return pos->zobrist_key ^ ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
+}
+
+static void push_position(SearchContext* ctx, uint64_t key) {
+    ctx->path_keys[ctx->path_len] = key;
+    ctx->path_sums[ctx->path_len + 1] = ctx->path_sums[ctx->path_len] + key;
+    ++ctx->path_len;
 }
 
 /* Adds or merges one opening-book entry for a position key. */
@@ -448,20 +458,6 @@ static bool parse_next_uci_token(const char** cursor, char out[6]) {
 }
 
 /* Ignore unavailable en passant captures when matching opening transpositions. */
-static uint64_t opening_book_key(const Position* pos) {
-    if (pos->en_passant_square >= 0) {
-        Side us = pos->side_to_move;
-        Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
-        if ((engine_get_pawn_attacks(them, pos->en_passant_square) &
-             pos->pieces[us][PIECE_PAWN]) == 0) {
-            Position copy = *pos;
-            copy.en_passant_square = -1;
-            return position_compute_zobrist(&copy);
-        }
-    }
-    return pos->zobrist_key;
-}
-
 /* Builds key->move opening map from curated opening seeds. */
 static void opening_book_build(void) {
     if (g_opening_book_ready) {
@@ -504,7 +500,7 @@ static void opening_book_build(void) {
                 break;
             }
 
-            opening_book_add_entry(opening_book_key(&pos), canonical, g_opening_book_seeds[i].weight - (ply / 2));
+            opening_book_add_entry(pos.zobrist_key, canonical, g_opening_book_seeds[i].weight - (ply / 2));
             if (!engine_apply_move(&pos, canonical)) {
                 break;
             }
@@ -531,7 +527,7 @@ static bool opening_book_pick_move(const Position* pos, bool vary_opening, Move*
     }
 
     opening_book_build();
-    key = opening_book_key(pos);
+    key = pos->zobrist_key;
     generate_legal_moves(pos, &legal);
 
     for (int i = 0; i < g_opening_book_count; ++i) {
@@ -604,15 +600,13 @@ static int score_from_tt(int score, int ply) {
     return score;
 }
 
-/* Light repetition detection over current PV path (draw by repetition). */
-static bool is_repetition(const SearchContext* ctx, uint64_t key) {
-    if (ctx->null_ancestor) return false;
-    for (int i = ctx->path_len - 2; i >= 0; i -= 2) {
-        if (ctx->path_keys[i] == key) {
-            return true;
-        }
-    }
-    return false;
+static int repetitions(const SearchContext* ctx, const Position* pos) {
+    if (ctx->null_ancestor || pos->halfmove_clock < 4) return 1;
+    const int first = ctx->path_len - pos->halfmove_clock;
+    int count = 1;
+    for (int i = ctx->path_len - 2; i >= 0 && i >= first; i -= 2)
+        count += ctx->path_keys[i] == pos->zobrist_key;
+    return count;
 }
 
 /* Periodic timeout check (amortized to avoid expensive clock calls every node). */
@@ -1237,11 +1231,15 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     in_check = engine_in_check(pos, pos->side_to_move);
     generate_legal_moves(pos, &moves);
     if (moves.count == 0) return in_check ? (-MATE_SCORE + ply) : 0;
-    if (pos->halfmove_clock >= 100 || is_repetition(ctx, pos->zobrist_key)) return 0;
+    const int repeat_count = repetitions(ctx, pos);
+    if (pos->halfmove_clock >= 150 || repeat_count >= 5 || engine_dead_material(pos)) return 0;
+    const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
+    if (may_claim && beta <= 0) return 0;
+    if (may_claim && alpha < 0) alpha = 0;
 
     alpha_orig = alpha;
     beta_orig = beta;
-    const auto key = search_key(pos);
+    const auto key = search_key(pos, ctx);
     const bool selective = !in_check && beta == alpha + 1 && alpha > -MATE_BOUND &&
                            beta < MATE_BOUND && rich_middlegame(pos);
     if (in_check && depth < SEARCH_MAX_DEPTH + 2) ++depth;
@@ -1253,7 +1251,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     ctx->nodes++;
 
     if (ctx->path_len < MAX_HISTORY_PLY) {
-        ctx->path_keys[ctx->path_len++] = pos->zobrist_key;
+        push_position(ctx, pos->zobrist_key);
         pushed = true;
     }
 
@@ -1299,6 +1297,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
 
     sort_moves(pos, &moves, tt_move, ctx, ply, false);
     best_move = moves.moves[0];
+    if (may_claim) best_score = 0;
 
     for (int i = 0; i < moves.count; ++i) {
         Move move = moves.moves[i];
@@ -1435,18 +1434,22 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
     in_check = engine_in_check(pos, pos->side_to_move);
     generate_legal_moves(pos, &moves);
     if (moves.count == 0) return in_check ? (-MATE_SCORE + ply) : 0;
-    if (pos->halfmove_clock >= 100 || is_repetition(ctx, pos->zobrist_key)) return 0;
-    if (ply >= MAX_HISTORY_PLY - 1) return evaluate_for_side(pos);
+    const int repeat_count = repetitions(ctx, pos);
+    if (pos->halfmove_clock >= 150 || repeat_count >= 5 || engine_dead_material(pos)) return 0;
+    const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
+    if (may_claim && beta <= 0) return 0;
+    if (may_claim && alpha < 0) alpha = 0;
+    if (ply >= MAX_SEARCH_PLY - 1) return evaluate_for_side(pos);
 
     ctx->nodes++;
 
     if (ctx->path_len < MAX_HISTORY_PLY) {
-        ctx->path_keys[ctx->path_len++] = pos->zobrist_key;
+        push_position(ctx, pos->zobrist_key);
         pushed = true;
     }
 
     stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos);
-    best_score = stand_pat;
+    best_score = may_claim && stand_pat < 0 ? 0 : stand_pat;
 
     if (!in_check) {
         if (stand_pat >= beta) {
@@ -1522,7 +1525,8 @@ void search_best_move(const Position* pos, const SearchLimits* limits, SearchRes
 }
 
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
-                                 SearchResult* out_result, const std::atomic_bool* canceled) {
+                                 SearchResult* out_result, const std::atomic_bool* canceled,
+                                 const uint64_t* history, int history_count) {
     SearchLimits local_limits;
     SearchContext ctx;
     MoveList root_moves;
@@ -1555,8 +1559,13 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         g_tt_generation = 1U;
     }
     ctx.generation = g_tt_generation;
-    ctx.path_keys[0] = pos->zobrist_key;
-    ctx.path_len = 1;
+    if (history && history_count > 1) {
+        const int start = history_count > REVERSIBLE_HISTORY_MAX ? history_count - REVERSIBLE_HISTORY_MAX : 0;
+        for (int i = start; i + 1 < history_count; ++i) push_position(&ctx, history[i]);
+    }
+    const auto root_key = search_key(pos, &ctx);
+    const int root_repeats = repetitions(&ctx, pos);
+    push_position(&ctx, pos->zobrist_key);
 
     memset(&result, 0, sizeof(result));
     result.best_move.promotion = PIECE_NONE;
@@ -1565,7 +1574,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         return;
     }
 
-    if (opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
+    if (root_repeats == 1 && opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
                                &result.best_move)) {
         Position next = *pos;
         if (engine_apply_move(&next, result.best_move)) {
@@ -1582,6 +1591,13 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
     generate_legal_moves(pos, &root_moves);
 
     if (root_moves.count == 0) {
+        if (engine_in_check(pos, pos->side_to_move)) result.score = -MATE_SCORE;
+        *out_result = result;
+        return;
+    }
+
+    if (engine_dead_material(pos) || pos->halfmove_clock >= 150 || root_repeats >= 5) {
+        result.best_move = root_moves.moves[0];
         *out_result = result;
         return;
     }
@@ -1594,8 +1610,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
     for (int depth = 1; depth <= local_limits.depth; ++depth) {
         Move tt_move{};
-        const auto key = search_key(pos);
-        TTEntry* root_entry = &g_tt[key & (TT_SIZE - 1)];
+        TTEntry* root_entry = &g_tt[root_key & (TT_SIZE - 1)];
         int aspiration_window = ASPIRATION_BASE_WINDOW + (depth * 8);
         bool use_aspiration = (depth >= ASPIRATION_MIN_DEPTH &&
                                best_score > -MATE_BOUND &&
@@ -1610,7 +1625,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
             break;
         }
 
-        if (root_entry->key == key) {
+        if (root_entry->key == root_key) {
             tt_move = root_entry->best_move;
         }
 

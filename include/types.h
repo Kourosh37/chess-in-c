@@ -14,6 +14,7 @@
 #define BOARD_SQUARES 64
 #define MAX_MOVES 256
 #define MOVE_LOG_MAX 512
+#define REVERSIBLE_HISTORY_MAX 151
 #define PLAYER_NAME_MAX 31
 
 typedef uint64_t Bitboard;
@@ -56,6 +57,15 @@ typedef enum ColorTheme {
 } ColorTheme;
 
 /* Move flags used by move generation and validation. */
+typedef enum DrawReason {
+    DRAW_NONE,
+    DRAW_STALEMATE,
+    DRAW_DEAD_MATERIAL,
+    DRAW_REPETITION,
+    DRAW_MOVE_LIMIT,
+    DRAW_TIMEOUT
+} DrawReason;
+
 typedef enum MoveFlags {
     MOVE_FLAG_NONE = 0,
     MOVE_FLAG_CAPTURE = 1 << 0,

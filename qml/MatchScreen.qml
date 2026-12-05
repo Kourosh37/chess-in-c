@@ -167,6 +167,14 @@ ScrollView {
                         onClicked: page.game.redo()
                     }
                 }
+                ActionButton {
+                    objectName: "claimDrawButton"
+                    visible: page.game.canClaimDraw
+                    Layout.fillWidth: true
+                    paletteColors: page.colors
+                    text: qsTr("Claim draw")
+                    onClicked: page.game.claimDraw()
+                }
                 Label {
                     text: qsTr("Move history")
                     font.pixelSize: 17

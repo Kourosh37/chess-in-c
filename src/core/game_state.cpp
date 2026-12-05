@@ -432,13 +432,61 @@ static void set_default_profile(Profile* profile) {
     profile->username[PLAYER_NAME_MAX] = '\0';
 }
 
-/* Recomputes legal moves and updates terminal game-state flag. */
+/* Keep only positions since the last irreversible pawn move or capture. */
+static void record_position(ChessApp* app) {
+    if (app->position.halfmove_clock == 0) app->position_history_count = 0;
+    if (app->position_history_count < REVERSIBLE_HISTORY_MAX)
+        app->position_history[app->position_history_count++] = app->position.zobrist_key;
+}
+
 void app_refresh_legal_moves(ChessApp* app) {
     generate_legal_moves(&app->position, &app->legal_moves);
-    app->game_over = (app->legal_moves.count == 0);
-    if (!app->game_over) {
-        app->timeout_game_over = false;
+    app->draw_reason = DRAW_NONE;
+    app->timeout_game_over = false;
+    if (!app->legal_moves.count) {
+        if (!engine_in_check(&app->position, app->position.side_to_move)) app->draw_reason = DRAW_STALEMATE;
+    } else if (engine_dead_material(&app->position)) {
+        app->draw_reason = DRAW_DEAD_MATERIAL;
+    } else if (app->position.halfmove_clock >= 150) {
+        app->draw_reason = DRAW_MOVE_LIMIT;
+    } else if (app->position_history_count >= 9 &&
+               engine_repetition_count(app->position.zobrist_key, app->position_history,
+                                       app->position_history_count) >= 5) {
+        app->draw_reason = DRAW_REPETITION;
     }
+    app->game_over = !app->legal_moves.count || app->draw_reason != DRAW_NONE;
+}
+
+DrawReason app_claimable_draw(const ChessApp* app) {
+    if (app->game_over || app->screen != SCREEN_PLAY ||
+        (app->position_history_count < 8 && app->position.halfmove_clock < 99)) return DRAW_NONE;
+    if (app->position.halfmove_clock >= 100) return DRAW_MOVE_LIMIT;
+    if (engine_repetition_count(app->position.zobrist_key, app->position_history,
+                                app->position_history_count) >= 3) return DRAW_REPETITION;
+    for (int i = 0; i < app->legal_moves.count; ++i) {
+        Position after = app->position;
+        if (!engine_apply_move(&after, app->legal_moves.moves[i]) || !after.halfmove_clock) continue;
+        if (engine_repetition_count(after.zobrist_key, app->position_history,
+                                    app->position_history_count) >= 2) return DRAW_REPETITION;
+        if (after.halfmove_clock >= 100) {
+            MoveList replies;
+            generate_legal_moves(&after, &replies);
+            if (replies.count || !engine_in_check(&after, after.side_to_move)) return DRAW_MOVE_LIMIT;
+        }
+    }
+    return DRAW_NONE;
+}
+
+bool app_claim_draw(ChessApp* app) {
+    const auto reason = app_claimable_draw(app);
+    if (reason == DRAW_NONE) return false;
+    app->draw_reason = reason;
+    app->game_over = true;
+    app->turn_time_remaining = 0;
+    app->has_selection = false;
+    app->selected_square = -1;
+    play_match_result_sfx(app, false, app->position.side_to_move);
+    return true;
 }
 
 /* Initializes full application state and dependent modules. */
@@ -472,6 +520,7 @@ void app_init(ChessApp* app) {
     load_settings(app);
 
     position_set_start(&app->position);
+    record_position(app);
     app->selected_square = -1;
     app->last_move_from = -1;
     app->last_move_to = -1;
@@ -511,6 +560,7 @@ void app_start_game(ChessApp* app, GameMode mode) {
     reset_turn_clock(app);
 
     position_set_start(&app->position);
+    record_position(app);
     app_refresh_legal_moves(app);
     reset_turn_clock(app);
 }
@@ -526,6 +576,7 @@ bool app_is_human_turn(const ChessApp* app) {
 
 /* Applies a validated move and updates profile counters for single-player endgames. */
 bool app_apply_move(ChessApp* app, Move move) {
+    if (app->game_over) return false;
     Side moving_side = app->position.side_to_move;
     PieceType moving_piece = PIECE_NONE;
     AudioSfx move_sfx = AUDIO_SFX_MOVE;
@@ -581,6 +632,7 @@ bool app_apply_move(ChessApp* app, Move move) {
     app->selected_square = -1;
     app->timeout_game_over = false;
     app->timeout_loser = SIDE_WHITE;
+    record_position(app);
     app_refresh_legal_moves(app);
     in_check_after = engine_in_check(&app->position, app->position.side_to_move);
 
@@ -590,7 +642,7 @@ bool app_apply_move(ChessApp* app, Move move) {
 
     if (app->game_over) {
         Side loser = app->position.side_to_move;
-        play_match_result_sfx(app, in_check_after, loser);
+        play_match_result_sfx(app, in_check_after && app->draw_reason == DRAW_NONE, loser);
         app->turn_time_remaining = 0.0f;
     } else {
         reset_turn_clock(app);
@@ -598,7 +650,7 @@ bool app_apply_move(ChessApp* app, Move move) {
 
     if (app->game_over && app->mode == MODE_SINGLE) {
         Side loser = app->position.side_to_move;
-        bool checkmate = in_check_after;
+        bool checkmate = in_check_after && app->draw_reason == DRAW_NONE;
 
         if (checkmate) {
             Side winner = (loser == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
@@ -646,6 +698,7 @@ void app_tick(ChessApp* app, float delta_time) {
             app->turn_time_remaining = 0.0f;
             app->game_over = true;
             app->timeout_game_over = true;
+            if (!engine_can_mate(&app->position, winner)) app->draw_reason = DRAW_TIMEOUT;
             app->timeout_loser = loser;
             app->has_selection = false;
             app->selected_square = -1;
@@ -653,9 +706,9 @@ void app_tick(ChessApp* app, float delta_time) {
             app->move_anim_progress = 1.0f;
             app->ai_thinking = false;
 
-            play_match_result_sfx(app, true, loser);
+            play_match_result_sfx(app, app->draw_reason == DRAW_NONE, loser);
 
-            if (app->mode == MODE_SINGLE) {
+            if (app->mode == MODE_SINGLE && app->draw_reason == DRAW_NONE) {
                 if (winner == app->human_side) {
                     app->profile.wins++;
                 } else {

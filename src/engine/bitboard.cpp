@@ -462,7 +462,14 @@ bool position_set_from_fen(Position* pos, const char* fen) {
 
         ep_file = p[0] - 'a';
         ep_rank = p[1] - '1';
-        pos->en_passant_square = (int8_t)((ep_rank << 3) | ep_file);
+        if (ep_rank != (pos->side_to_move == SIDE_WHITE ? 5 : 2)) return false;
+        int target = ep_rank * 8 + ep_file;
+        Side them = pos->side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+        int offset = pos->side_to_move == SIDE_WHITE ? 8 : -8;
+        position_refresh_occupancy(pos);
+        if ((pos->all_occupied & (bb_square(target) | bb_square(target + offset))) ||
+            !(pos->pieces[them][PIECE_PAWN] & bb_square(target - offset))) return false;
+        pos->en_passant_square = (int8_t)target;
         p += 2;
     }
 
@@ -516,6 +523,47 @@ bool position_set_from_fen(Position* pos, const char* fen) {
     return true;
 }
 
+/* Only a legal en passant capture changes which position is being repeated. */
+static bool legal_en_passant(const Position* pos) {
+    const int to = pos->en_passant_square;
+    if (to < 0 || to >= BOARD_SQUARES) return false;
+    const Side us = pos->side_to_move;
+    const Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const int captured = to + (us == SIDE_WHITE ? -8 : 8);
+    if (!is_square_on_board(captured) || (pos->all_occupied & bb_square(to)) ||
+        !(pos->pieces[them][PIECE_PAWN] & bb_square(captured))) return false;
+    Bitboard candidates = engine_get_pawn_attacks(them, to) & pos->pieces[us][PIECE_PAWN];
+    while (candidates) {
+        const int from = pop_lsb(&candidates);
+        Position after = *pos;
+        after.pieces[us][PIECE_PAWN] ^= bb_square(from) | bb_square(to);
+        after.pieces[them][PIECE_PAWN] ^= bb_square(captured);
+        position_refresh_occupancy(&after);
+        if (!engine_in_check(&after, us)) return true;
+    }
+    return false;
+}
+
+bool engine_dead_material(const Position* pos) {
+    const Bitboard bishops = pos->pieces[0][PIECE_BISHOP] | pos->pieces[1][PIECE_BISHOP];
+    const Bitboard knights = pos->pieces[0][PIECE_KNIGHT] | pos->pieces[1][PIECE_KNIGHT];
+    const Bitboard pieces = pos->all_occupied & ~(pos->pieces[0][PIECE_KING] | pos->pieces[1][PIECE_KING]);
+    if (pieces & ~(bishops | knights)) return false;
+    if (bit_count(pieces) <= 1) return true;
+    constexpr Bitboard dark = UINT64_C(0xaa55aa55aa55aa55);
+    return !knights && (!(bishops & dark) || !(bishops & ~dark));
+}
+
+bool engine_can_mate(const Position* pos, Side side) {
+    return (pos->occupied[side] & ~pos->pieces[side][PIECE_KING]) && !engine_dead_material(pos);
+}
+
+int engine_repetition_count(uint64_t key, const uint64_t* history, int count) {
+    int occurrences = 0;
+    for (int i = 0; i < count; ++i) occurrences += history[i] == key;
+    return occurrences;
+}
+
 /* Computes full zobrist hash for a position snapshot. */
 uint64_t position_compute_zobrist(const Position* pos) {
     uint64_t key = 0ULL;
@@ -532,7 +580,7 @@ uint64_t position_compute_zobrist(const Position* pos) {
 
     key ^= g_zobrist_castling[pos->castling_rights & 0x0F];
 
-    if (pos->en_passant_square >= 0 && pos->en_passant_square < BOARD_SQUARES) {
+    if (legal_en_passant(pos)) {
         key ^= g_zobrist_ep_file[pos->en_passant_square & 7];
     }
 
