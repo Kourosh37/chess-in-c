@@ -658,6 +658,67 @@ static int score_capture(const Position* pos, Move move) {
     return (captured_value * 16) - attacker_value;
 }
 
+/* Static exchange uses legal recaptures on one square. It is an ordering
+ * heuristic, so a tactical sacrifice is still searched. */
+static Bitboard attackers_for_piece(const Position& pos, Side side, PieceType piece, int target) {
+    const Side other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    Bitboard attacks = 0;
+    switch (piece) {
+    case PIECE_PAWN: attacks = engine_get_pawn_attacks(other, target); break;
+    case PIECE_KNIGHT: attacks = engine_get_knight_attacks(target); break;
+    case PIECE_BISHOP: attacks = engine_get_bishop_attacks(target, pos.all_occupied); break;
+    case PIECE_ROOK: attacks = engine_get_rook_attacks(target, pos.all_occupied); break;
+    case PIECE_QUEEN: attacks = engine_get_bishop_attacks(target, pos.all_occupied) |
+                                engine_get_rook_attacks(target, pos.all_occupied); break;
+    case PIECE_KING: attacks = engine_get_king_attacks(target); break;
+    default: break;
+    }
+    return attacks & pos.pieces[side][piece];
+}
+
+static void exchange_capture(Position& pos, Side us, PieceType attacker, PieceType placed,
+                             PieceType victim, int from, int to) {
+    const Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    pos.pieces[them][victim] &= ~bb_square(to);
+    pos.pieces[us][attacker] &= ~bb_square(from);
+    pos.pieces[us][placed] |= bb_square(to);
+    position_refresh_occupancy(&pos);
+}
+
+static int recapture_gain(const Position& pos, Side us, PieceType victim, int to) {
+    if (victim == PIECE_KING) return 0;
+    const Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    for (int kind = PIECE_PAWN; kind <= PIECE_KING; ++kind) {
+        const auto attacker = static_cast<PieceType>(kind);
+        Bitboard candidates = attackers_for_piece(pos, us, attacker, to);
+        while (candidates) {
+            const int from = pop_lsb(&candidates);
+            const auto placed = attacker == PIECE_PAWN && (to / 8 == (us == SIDE_WHITE ? 7 : 0))
+                ? PIECE_QUEEN : attacker;
+            Position next = pos;
+            exchange_capture(next, us, attacker, placed, victim, from, to);
+            if (engine_in_check(&next, us)) continue;
+            const int gain = g_capture_values[victim] + g_capture_values[placed] -
+                             g_capture_values[attacker] - recapture_gain(next, them, placed, to);
+            return gain > 0 ? gain : 0;
+        }
+    }
+    return 0;
+}
+
+static bool losing_exchange(const Position* pos, Move move) {
+    if (move.flags & (MOVE_FLAG_EN_PASSANT | MOVE_FLAG_PROMOTION)) return false;
+    const Side us = pos->side_to_move;
+    const Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    PieceType attacker;
+    PieceType victim;
+    if (!position_piece_at(pos, move.from, nullptr, &attacker) ||
+        !position_piece_at(pos, move.to, nullptr, &victim) || attacker == PIECE_KING) return false;
+    Position next = *pos;
+    exchange_capture(next, us, attacker, attacker, victim, move.from, move.to);
+    return recapture_gain(next, them, attacker, move.to) > g_capture_values[victim];
+}
+
 /* Scores one move for ordering with TT move, MVV/LVA, killers and history. */
 static int score_move(const Position* pos, Move move, Move tt_move, const SearchContext* ctx, int ply, bool qsearch) {
     int score = 0;
@@ -669,7 +730,8 @@ static int score_move(const Position* pos, Move move, Move tt_move, const Search
     }
 
     if (is_capture) {
-        score += 10000 + score_capture(pos, move);
+        const int capture = score_capture(pos, move);
+        score += !qsearch && losing_exchange(pos, move) ? -2000 + capture / 16 : 10000 + capture;
     }
 
     if (is_promo) {
@@ -1465,36 +1527,32 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
     }
 
     in_check = engine_in_check(pos, pos->side_to_move);
-    generate_legal_moves(pos, &moves);
-    if (moves.count == 0) return in_check ? (-MATE_SCORE + ply) : 0;
     const int repeat_count = repetitions(ctx, pos);
-    if (pos->halfmove_clock >= 150 || repeat_count >= 5 || engine_dead_material(pos)) return 0;
     const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
-    if (may_claim && beta <= 0) return 0;
-    if (may_claim && alpha < 0) alpha = 0;
-    int exact;
-    if (exact_kpk_score(pos, exact)) return may_claim && exact < 0 ? 0 : exact;
-    if (ply >= MAX_SEARCH_PLY - 1) return evaluate_for_side(pos);
+    int exact = 0;
+    const bool forced_draw = pos->halfmove_clock >= 150 || repeat_count >= 5 ||
+                             engine_dead_material(pos) || (may_claim && beta <= 0);
+    const bool table_score = exact_kpk_score(pos, exact);
+    stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos);
+    if (forced_draw || table_score || stand_pat >= beta || ply >= MAX_SEARCH_PLY - 1) {
+        if (!engine_has_legal_move(pos)) return in_check ? -MATE_SCORE + ply : 0;
+        ++ctx->nodes;
+        if (forced_draw) return 0;
+        if (table_score) return may_claim && exact < 0 ? 0 : exact;
+        return in_check ? evaluate_for_side(pos) : stand_pat;
+    }
 
-    ctx->nodes++;
+    generate_legal_moves(pos, &moves);
+    if (!moves.count) return in_check ? -MATE_SCORE + ply : 0;
 
+    ++ctx->nodes;
     if (ctx->path_len < MAX_HISTORY_PLY) {
         push_position(ctx, pos->zobrist_key);
         pushed = true;
     }
 
-    stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos);
     best_score = may_claim && stand_pat < 0 ? 0 : stand_pat;
-
-    if (!in_check) {
-        if (stand_pat >= beta) {
-            result = stand_pat;
-            goto cleanup;
-        }
-        if (stand_pat > alpha) {
-            alpha = stand_pat;
-        }
-    }
+    if (best_score > alpha) alpha = best_score;
 
     sort_moves(pos, &moves, tt_move, ctx, ply, true);
 

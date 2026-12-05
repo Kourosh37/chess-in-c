@@ -319,7 +319,7 @@ static void update_castling_rights(Position* pos, Side us, PieceType moved_piece
 }
 
 /* Applies move without legality re-check (used by search and legal filtering). */
-static bool apply_move_internal(Position* pos, Move move) {
+static bool apply_move_internal(Position* pos, Move move, bool update_key = true) {
     Side us = pos->side_to_move;
     Side them = (us == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
     Side found_side;
@@ -473,29 +473,32 @@ static bool apply_move_internal(Position* pos, Move move) {
 
     pos->side_to_move = them;
     position_refresh_occupancy(pos);
-    pos->zobrist_key = position_compute_zobrist(pos);
+    if (update_key) pos->zobrist_key = position_compute_zobrist(pos);
 
     return true;
 }
 
-/* Generates legal moves by filtering pseudo-legal moves that expose own king. */
-void generate_legal_moves(const Position* pos, MoveList* list) {
+/* A temporary child used to test king safety doesn't need a position key. */
+static bool filter_legal_moves(const Position* pos, MoveList* list) {
     MoveList pseudo;
-    Side moving_side = pos->side_to_move;
-
     generate_pseudo_legal_moves(pos, &pseudo);
-    list->count = 0;
-
+    if (list) list->count = 0;
     for (int i = 0; i < pseudo.count; ++i) {
         Position next = *pos;
-        if (!apply_move_internal(&next, pseudo.moves[i])) {
-            continue;
-        }
-
-        if (!engine_in_check(&next, moving_side) && list->count < MAX_MOVES) {
-            list->moves[list->count++] = pseudo.moves[i];
-        }
+        if (!apply_move_internal(&next, pseudo.moves[i], false) ||
+            engine_in_check(&next, pos->side_to_move)) continue;
+        if (!list) return true;
+        list->moves[list->count++] = pseudo.moves[i];
     }
+    return list && list->count > 0;
+}
+
+void generate_legal_moves(const Position* pos, MoveList* list) {
+    filter_legal_moves(pos, list);
+}
+
+bool engine_has_legal_move(const Position* pos) {
+    return filter_legal_moves(pos, nullptr);
 }
 
 /* Applies a move without generating legal list. */

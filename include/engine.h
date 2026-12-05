@@ -53,6 +53,7 @@ char piece_to_char(Side side, PieceType piece);
 
 /* Move generation and application. */
 void generate_legal_moves(const Position* pos, MoveList* list);
+bool engine_has_legal_move(const Position* pos);
 bool engine_apply_move(Position* pos, Move move);
 bool engine_make_move(Position* pos, Move move);
 
