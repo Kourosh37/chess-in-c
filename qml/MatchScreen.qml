@@ -10,11 +10,14 @@ ScrollView {
     signal playAgain()
     readonly property bool shortLandscape: width >= 620 && height < 490
     readonly property bool wide: width >= 800 || shortLandscape
-    readonly property real contentArea: Math.min(1200, availableWidth - 2 * gutter)
-    readonly property real boardSize: wide
-        ? Math.min(contentArea - (shortLandscape ? 236 : 290),
-                   shortLandscape ? Math.max(228, height - 112) : Math.max(420, height - 160), 740)
-        : Math.min(contentArea, height < 520 ? 420 : 620)
+    readonly property int columnGap: 16
+    readonly property real contentArea: Math.max(0, availableWidth - 2 * gutter)
+    readonly property int stripHeight: shortLandscape ? 34 : wide ? 38 : 48
+    readonly property real detailsWidth: Math.max(182, Math.min(256, Math.round(contentArea * 0.22)))
+    readonly property real boardSize: Math.floor(wide
+        ? Math.min(contentArea - detailsWidth - columnGap,
+                   Math.max(224, height - 2 * stripHeight - 22))
+        : Math.min(contentArea, height < 520 ? 420 : 740))
 
     contentWidth: availableWidth
     clip: true
@@ -25,7 +28,7 @@ ScrollView {
         required property bool black
         required property bool opponent
         readonly property bool myTurn: page.game.blackTurn === black && !page.game.finished
-        implicitHeight: page.shortLandscape ? 40 : 48
+        implicitHeight: page.stripHeight
         radius: 10
         color: myTurn ? page.colors.raised : page.colors.panel
         border.color: myTurn ? "#627f68" : page.colors.rule
@@ -73,16 +76,17 @@ ScrollView {
 
     GridLayout {
         id: match
-        width: page.wide ? page.contentArea : page.boardSize
+        width: page.boardSize + (page.wide ? page.columnGap + page.detailsWidth : 0)
         x: (page.availableWidth - width) / 2
         columns: page.wide ? 2 : 1
-        columnSpacing: 20
-        rowSpacing: 12
+        columnSpacing: page.columnGap
+        rowSpacing: 8
 
         Item { Layout.columnSpan: match.columns; Layout.preferredHeight: 4 }
 
         ColumnLayout {
             Layout.alignment: Qt.AlignTop
+            Layout.minimumWidth: page.boardSize
             Layout.preferredWidth: page.boardSize
             Layout.maximumWidth: page.boardSize
             spacing: 7
@@ -100,7 +104,9 @@ ScrollView {
             ChessBoard {
                 objectName: "matchBoard"
                 Layout.preferredWidth: page.boardSize
+                Layout.minimumHeight: page.boardSize
                 Layout.preferredHeight: page.boardSize
+                Layout.maximumHeight: page.boardSize
                 paletteColors: page.colors
                 cells: page.game.squares
                 lastMove: page.game.lastMove
@@ -114,8 +120,9 @@ ScrollView {
             objectName: "matchDetails"
             Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
-            Layout.preferredWidth: page.shortLandscape ? 216 : 270
-            Layout.preferredHeight: page.wide ? page.boardSize + (page.shortLandscape ? 94 : 110)
+            Layout.preferredWidth: page.wide ? page.detailsWidth : page.boardSize
+            Layout.maximumWidth: Layout.preferredWidth
+            Layout.preferredHeight: page.wide ? page.boardSize + 2 * page.stripHeight + 14
                 : page.game.finished ? 290 : 220
             radius: 15
             color: page.colors.panel

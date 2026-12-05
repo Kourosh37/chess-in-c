@@ -57,7 +57,7 @@ ApplicationWindow {
 
     header: Rectangle {
         color: window.colors.background
-        implicitHeight: window.compact ? 62 : 76
+        implicitHeight: window.compact || window.game.active ? 62 : 76
 
         RowLayout {
             anchors.fill: parent

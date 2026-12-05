@@ -81,6 +81,11 @@ private slots:
             auto* board = item(window, QStringLiteral("matchBoard"));
             auto* details = item(window, QStringLiteral("matchDetails"));
             QVERIFY(board && details);
+            QTRY_VERIFY(board->width() >= 680);
+            QCOMPARE(board->width(), board->height());
+            QVERIFY(board->width() >= 2.5 * details->width());
+            QTRY_VERIFY(board->mapToScene({0, board->height()}).y() < window.height());
+
             QTRY_VERIFY(details->mapToScene({0, 0}).x() > board->mapToScene({board->width(), 0}).x());
             for (const int width : {800, 799, 600, 390, 320}) {
                 window.resize(width, 860);
