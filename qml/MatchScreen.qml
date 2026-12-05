@@ -8,10 +8,12 @@ ScrollView {
     required property var colors
     required property int gutter
     signal playAgain()
-    readonly property bool wide: width >= 800
+    readonly property bool shortLandscape: width >= 620 && height < 490
+    readonly property bool wide: width >= 800 || shortLandscape
     readonly property real contentArea: Math.min(1200, availableWidth - 2 * gutter)
     readonly property real boardSize: wide
-        ? Math.min(contentArea - 290, Math.max(420, height - 160), 740)
+        ? Math.min(contentArea - (shortLandscape ? 236 : 290),
+                   shortLandscape ? Math.max(228, height - 112) : Math.max(420, height - 160), 740)
         : Math.min(contentArea, height < 520 ? 420 : 620)
 
     contentWidth: availableWidth
@@ -23,7 +25,7 @@ ScrollView {
         required property bool black
         required property bool opponent
         readonly property bool myTurn: page.game.blackTurn === black && !page.game.finished
-        implicitHeight: 48
+        implicitHeight: page.shortLandscape ? 40 : 48
         radius: 10
         color: myTurn ? page.colors.raised : page.colors.panel
         border.color: myTurn ? "#627f68" : page.colors.rule
@@ -112,8 +114,9 @@ ScrollView {
             objectName: "matchDetails"
             Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
-            Layout.preferredWidth: 270
-            Layout.preferredHeight: page.wide ? page.boardSize + 110 : page.game.finished ? 290 : 220
+            Layout.preferredWidth: page.shortLandscape ? 216 : 270
+            Layout.preferredHeight: page.wide ? page.boardSize + (page.shortLandscape ? 94 : 110)
+                : page.game.finished ? 290 : 220
             radius: 15
             color: page.colors.panel
             border.color: page.colors.rule

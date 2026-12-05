@@ -91,6 +91,10 @@ private slots:
                 if (width < 800)
                     QTRY_VERIFY(details->mapToScene({0, 0}).y() > board->mapToScene({0, board->height()}).y());
             }
+            window.resize(680, 430);
+            QTRY_VERIFY(details->mapToScene({0, 0}).x() > board->mapToScene({board->width(), 0}).x());
+            QTRY_VERIFY(board->mapToScene({0, board->height()}).y() < window.height());
+
             window.resize(390, 844);
             QTRY_COMPARE(board->width(), 362.0);
             touch_ = QTest::createTouchDevice();
