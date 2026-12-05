@@ -111,7 +111,7 @@ bool secure_io_write_file(const char* path, const void* data, size_t size) {
         out_payload[i] = xor_transform_byte(((const uint8_t*)data)[i], i);
     }
     {
-        uint32_t crc = checksum(data, size);
+        uint32_t crc = checksum(static_cast<const uint8_t*>(data), size);
         memcpy(out_payload + size, &crc, sizeof(crc));
     }
     header.method = SECURE_IO_METHOD_XOR;
@@ -265,7 +265,7 @@ bool secure_io_read_file(const char* path, void** out_data, size_t* out_size) {
         if (!decode_container(raw, raw_size, out_data, out_size)) return false;
         if (*out_size >= sizeof(magic)) memcpy(&magic, *out_data, sizeof(magic));
         if (magic != SECURE_IO_MAGIC) return true;
-        raw = *out_data;
+        raw = static_cast<uint8_t*>(*out_data);
         raw_size = *out_size;
         *out_data = NULL;
         *out_size = 0;

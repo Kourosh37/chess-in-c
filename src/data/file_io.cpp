@@ -42,7 +42,7 @@ static wchar_t* wide_path(const char* path) {
     if (path == NULL) return NULL;
     count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
     if (count <= 0) { fail("Invalid UTF-8 path"); return NULL; }
-    wide = malloc((size_t)count * sizeof(*wide));
+    wide = static_cast<wchar_t*>(malloc((size_t)count * sizeof(*wide)));
     if (wide == NULL) { SetLastError(ERROR_NOT_ENOUGH_MEMORY); fail("Could not allocate path"); return NULL; }
     if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, count)) {
         free(wide);
@@ -52,7 +52,7 @@ static wchar_t* wide_path(const char* path) {
     for (int i = 0; i < count; ++i) if (wide[i] == L'/') wide[i] = L'\\';
     /* CreateDirectory reserves room for an 8.3 suffix before MAX_PATH. */
     if (count >= MAX_PATH - 12 && file_io_absolute(path) && wcsncmp(wide, L"\\\\?\\", 4) != 0) {
-        wchar_t* extended = malloc(((size_t)count + 8) * sizeof(*extended));
+        wchar_t* extended = static_cast<wchar_t*>(malloc(((size_t)count + 8) * sizeof(*extended)));
         if (extended == NULL) { free(wide); SetLastError(ERROR_NOT_ENOUGH_MEMORY); fail("Could not allocate path"); return NULL; }
         if (wide[0] == L'\\' && wide[1] == L'\\')
             swprintf(extended, (size_t)count + 8, L"\\\\?\\UNC\\%ls", wide + 2);
@@ -281,7 +281,7 @@ bool file_io_write_atomic(const char* path, const void* data, size_t size) {
     }
     if (handle == INVALID_HANDLE_VALUE) fail("Could not create temporary settings file");
     else {
-        const unsigned char* cursor = data;
+        const auto* cursor = static_cast<const unsigned char*>(data);
         size_t remaining = size;
         ok = true;
         while (remaining > 0) {
@@ -301,14 +301,14 @@ bool file_io_write_atomic(const char* path, const void* data, size_t size) {
     free(target);
 #else
     size_t length = strlen(path);
-    char* temporary = malloc(length + 16);
+    char* temporary = static_cast<char*>(malloc(length + 16));
     int fd;
     if (temporary == NULL) return fail("Could not allocate settings path");
     snprintf(temporary, length + 16, "%s.tmp-XXXXXX", path);
     fd = mkstemp(temporary);
     if (fd < 0) fail("Could not create temporary settings file");
     else {
-        const unsigned char* cursor = data;
+        const auto* cursor = static_cast<const unsigned char*>(data);
         size_t remaining = size;
         ok = true;
         while (remaining > 0) {

@@ -93,7 +93,7 @@ static bool valid_payload(const void* data, size_t size) {
         "touch_move_enabled=", "turn_timer_enabled=", "turn_time_seconds=",
         "player_name=", "profile_username=", "username=", "wins=", "losses="
     };
-    const unsigned char* text = data;
+    const auto* text = static_cast<const unsigned char*>(data);
     bool recognized = false;
     if (data == NULL || size == 0 || size > 65536) return false;
     for (size_t i = 0; i < size; ++i) {

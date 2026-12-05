@@ -74,6 +74,10 @@ typedef struct ChessApp {
 } ChessApp;
 
 /* App lifecycle and game flow helpers. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void app_init(ChessApp* app);
 void app_start_game(ChessApp* app, GameMode mode);
 void app_refresh_legal_moves(ChessApp* app);
@@ -85,5 +89,9 @@ bool app_is_human_turn(const ChessApp* app);
 void app_tick(ChessApp* app, float delta_time);
 void app_settings_changed(ChessApp* app);
 bool app_save_settings(ChessApp* app);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

@@ -49,7 +49,7 @@ static char* read_text(const char* path) {
     size_t size = 0;
     char* text;
     if (!secure_io_read_file(path, &data, &size)) { CHECK(false); return NULL; }
-    text = malloc(size + 1);
+    text = static_cast<char*>(malloc(size + 1));
     if (text != NULL) { memcpy(text, data, size); text[size] = '\0'; }
     else CHECK(false);
     secure_io_free(data);

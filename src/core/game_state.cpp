@@ -495,7 +495,7 @@ void app_start_game(ChessApp* app, GameMode mode) {
     app->timeout_game_over = false;
     app->timeout_loser = SIDE_WHITE;
     app->ai_thinking = false;
-    app->last_ai_result = (SearchResult){0};
+    app->last_ai_result = SearchResult{};
     app->move_animating = false;
     app->move_anim_progress = 1.0f;
     app->delayed_sfx_pending = false;

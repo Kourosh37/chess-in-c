@@ -53,9 +53,9 @@ set(CHESS_ENGINE_CORE_SOURCES
     src/engine/search.cpp
 )
 set(CHESS_STORAGE_SOURCES
-    src/data/app_storage.c
-    src/data/file_io.c
-    src/data/secure_io.c
+    src/data/app_storage.cpp
+    src/data/file_io.cpp
+    src/data/secure_io.cpp
 )
 
 # ------------------------------------------------------------
@@ -88,7 +88,7 @@ if(CHESS_BUILD_APP)
     set(CHESS_SOURCES
         src/main.c
         src/core/audio.c
-        src/core/game_state.c
+        src/core/game_state.cpp
         src/core/main_loop.c
         src/core/platform_dialog.c
         src/core/threading.c
@@ -284,8 +284,8 @@ endif()
 
 if(BUILD_TESTING AND CHESS_BUILD_STORAGE_TESTS)
     add_executable(chess_storage_tests
-        tools/storage_tests.c
-        src/core/game_state.c
+        tools/storage_tests.cpp
+        src/core/game_state.cpp
         ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES}
     )
