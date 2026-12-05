@@ -6,6 +6,20 @@ Item {
     required property var paletteColors
     required property var cells
     property bool playable: true
+    property var lastMove: ({})
+    property string moveKey: ""
+    property real moveProgress: 1
+
+    onLastMoveChanged: {
+        const key = lastMove.source ? lastMove.from + ":" + lastMove.to + ":" + lastMove.source : ""
+        if (key === moveKey)
+            return
+        moveKey = key
+        travel.stop()
+        moveProgress = 1
+        if (key)
+            travel.start()
+    }
     signal squareChosen(int square)
 
     Grid {
@@ -53,6 +67,7 @@ Item {
                     height: width
                     fillMode: Image.PreserveAspectFit
                     source: tile.cell ? tile.cell.source : ""
+                    opacity: travel.running && tile.index === root.lastMove.to ? 0 : 1
                     mipmap: true
                 }
 
@@ -87,5 +102,31 @@ Item {
                 }
             }
         }
+    }
+
+    Image {
+        visible: travel.running
+        readonly property real squareSize: root.width / 8
+        readonly property int from: root.lastMove.from ?? 0
+        readonly property int to: root.lastMove.to ?? 0
+        width: squareSize * 0.85
+        height: width
+        x: ((from % 8) * (1 - root.moveProgress) + (to % 8) * root.moveProgress) * squareSize
+            + (squareSize - width) / 2
+        y: (Math.floor(from / 8) * (1 - root.moveProgress) + Math.floor(to / 8) * root.moveProgress) * squareSize
+            + (squareSize - height) / 2
+        source: root.lastMove.source ?? ""
+        fillMode: Image.PreserveAspectFit
+        mipmap: true
+    }
+
+    NumberAnimation {
+        id: travel
+        target: root
+        property: "moveProgress"
+        from: 0
+        to: 1
+        duration: 150
+        easing.type: Easing.OutCubic
     }
 }

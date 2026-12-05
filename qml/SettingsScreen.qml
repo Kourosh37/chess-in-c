@@ -68,6 +68,30 @@ ScrollView {
             stepSize: setting.step
             value: page.game.settings[setting.key]
             Accessible.name: setting.label
+            background: Rectangle {
+                x: slider.leftPadding
+                y: (slider.height - height) / 2
+                width: slider.availableWidth
+                height: 6
+                radius: 3
+                color: page.colors.rule
+                Rectangle {
+                    width: parent.width * slider.visualPosition
+                    height: parent.height
+                    radius: parent.radius
+                    color: slider.enabled ? page.colors.accent : page.colors.muted
+                }
+            }
+            handle: Rectangle {
+                x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
+                y: (slider.height - height) / 2
+                width: 21
+                height: width
+                radius: width / 2
+                color: slider.enabled ? page.colors.accent : page.colors.muted
+                border.width: slider.visualFocus ? 3 : 1
+                border.color: page.colors.ink
+            }
             onMoved: page.game.setSetting(setting.key, value)
         }
     }

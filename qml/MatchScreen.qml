@@ -101,6 +101,7 @@ ScrollView {
                 Layout.preferredHeight: page.boardSize
                 paletteColors: page.colors
                 cells: page.game.squares
+                lastMove: page.game.lastMove
                 playable: !page.game.thinking && !page.game.finished && !page.game.promotionPending
                 onSquareChosen: function(square) { page.game.selectSquare(square) }
             }

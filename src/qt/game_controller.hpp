@@ -13,6 +13,7 @@
 class GameController : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList squares READ squares NOTIFY boardChanged)
+    Q_PROPERTY(QVariantMap lastMove READ lastMove NOTIFY boardChanged)
     Q_PROPERTY(QStringList history READ history NOTIFY boardChanged)
     Q_PROPERTY(QStringList whiteCaptures READ whiteCaptures NOTIFY boardChanged)
     Q_PROPERTY(QStringList blackCaptures READ blackCaptures NOTIFY boardChanged)
@@ -35,6 +36,7 @@ public:
     ~GameController() override;
 
     QVariantList squares() const;
+    QVariantMap lastMove() const;
     QStringList history() const;
     QStringList whiteCaptures() const { return captures_[SIDE_WHITE]; }
     QStringList blackCaptures() const { return captures_[SIDE_BLACK]; }

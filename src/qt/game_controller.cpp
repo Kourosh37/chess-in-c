@@ -85,6 +85,20 @@ QVariantList GameController::squares() const
     return cells;
 }
 
+QVariantMap GameController::lastMove() const
+{
+    if (app_.last_move_from < 0 || !active())
+        return {};
+    const auto index = [&](int square) {
+        const int file = square % 8;
+        const int rank = square / 8;
+        return flipped() ? rank * 8 + 7 - file : (7 - rank) * 8 + file;
+    };
+    return {{QStringLiteral("from"), index(app_.last_move_from)},
+            {QStringLiteral("to"), index(app_.last_move_to)},
+            {QStringLiteral("source"), pieceImage(app_.move_anim_side, app_.move_anim_piece)}};
+}
+
 QStringList GameController::history() const
 {
     QStringList lines;
@@ -164,6 +178,7 @@ void GameController::leave()
 
 void GameController::selectSquare(int square)
 {
+    tick();
     if (!active() || finished() || thinking() || promotionPending() || square < 0 || square >= 64)
         return;
     const auto* begin = app_.legal_moves.moves;
@@ -192,6 +207,7 @@ void GameController::selectSquare(int square)
 
 void GameController::promote(int piece)
 {
+    tick();
     if (!active() || finished() || !promotionPending())
         return;
     for (int i = 0; i < app_.legal_moves.count; ++i) {
