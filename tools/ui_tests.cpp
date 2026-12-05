@@ -220,13 +220,13 @@ private slots:
             click(window, QStringLiteral("settingsButton"));
             auto* picker = item(window, QStringLiteral("pieceStyleSetting"));
             QVERIFY(picker && picker->isVisible());
-            QCOMPARE(picker->property("count").toInt(), 3);
+            QCOMPARE(picker->property("count").toInt(), 4);
             picker->forceActiveFocus();
             QTest::keyClick(&window, Qt::Key_End);
-            QTRY_COMPARE(game.settings().value(QStringLiteral("pieceSet")).toInt(), 2);
+            QTRY_COMPARE(game.settings().value(QStringLiteral("pieceSet")).toInt(), 3);
             click(window, QStringLiteral("doneOrLeaveButton"));
-            QCOMPARE(piece->property("source").toUrl().path(), QStringLiteral("/assets/pieces/medallion/wp.png"));
-            QCOMPARE(capture->property("source").toUrl().path(), QStringLiteral("/assets/pieces/medallion/bp.png"));
+            QCOMPARE(piece->property("source").toUrl().path(), QStringLiteral("/assets/pieces/legacy/wp.png"));
+            QCOMPARE(capture->property("source").toUrl().path(), QStringLiteral("/assets/pieces/legacy/bp.png"));
             QTRY_COMPARE(piece->property("status").toInt(), 1);
             QTRY_COMPARE(capture->property("status").toInt(), 1);
             game.setSetting(QStringLiteral("pieceSet"), 1);

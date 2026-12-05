@@ -137,7 +137,7 @@ if(CHESS_BUILD_APP)
     qt_add_qml_module(chess_app URI Chess QML_FILES ${chess_qml})
 
     set(chess_assets assets/icons/app_icon.png)
-    foreach(piece_set IN ITEMS staunton studio medallion)
+    foreach(piece_set IN ITEMS staunton studio medallion legacy)
         foreach(piece IN ITEMS bp bn bb br bq bk wp wn wb wr wq wk)
             list(APPEND chess_assets "assets/pieces/${piece_set}/${piece}.png")
         endforeach()

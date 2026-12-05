@@ -249,7 +249,7 @@ ScrollView {
                 objectName: "pieceStyleSetting"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
-                model: [qsTr("Staunton"), qsTr("Studio"), qsTr("Medallion")]
+                model: [qsTr("Staunton"), qsTr("Studio"), qsTr("Medallion"), qsTr("Legacy")]
                 currentIndex: page.game.settings.pieceSet
                 Accessible.name: qsTr("Piece style")
                 onActivated: function(index) { page.game.setSetting("pieceSet", index) }
