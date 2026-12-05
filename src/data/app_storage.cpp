@@ -50,7 +50,7 @@ static bool initialize(void) {
     } else {
 #ifdef _WIN32
         PWSTR wide = NULL;
-        HRESULT result = SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_CREATE, NULL, &wide);
+        HRESULT result = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &wide);
         if (FAILED(result)) return error("Could not locate your local application data folder.");
         int converted = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, -1, base, sizeof(base), NULL, NULL);
         CoTaskMemFree(wide);
