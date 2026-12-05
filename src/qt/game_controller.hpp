@@ -8,6 +8,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <vector>
+
 #include "game_state.h"
 
 class GameController : public QObject {
@@ -29,6 +31,8 @@ class GameController : public QObject {
     Q_PROPERTY(bool blackTurn READ blackTurn NOTIFY boardChanged)
     Q_PROPERTY(bool flipped READ flipped NOTIFY boardChanged)
     Q_PROPERTY(bool local READ local NOTIFY boardChanged)
+    Q_PROPERTY(bool canUndo READ canUndo NOTIFY boardChanged)
+    Q_PROPERTY(bool canRedo READ canRedo NOTIFY boardChanged)
     Q_PROPERTY(bool promotionPending READ promotionPending NOTIFY boardChanged)
 
 public:
@@ -54,6 +58,11 @@ public:
     bool local() const { return app_.mode == MODE_LOCAL; }
     bool promotionPending() const { return promotionTarget_ >= 0; }
 
+    bool canUndo() const;
+    bool canRedo() const;
+
+    Q_INVOKABLE void undo();
+    Q_INVOKABLE void redo();
     Q_INVOKABLE void start(bool localPlay, bool humanBlack = false);
     Q_INVOKABLE void leave();
     Q_INVOKABLE void selectSquare(int square);
@@ -68,6 +77,21 @@ signals:
     void settingsChanged();
 
 private:
+    struct MatchState {
+        Position position;
+        QString moveText;
+        QStringList captures[2];
+        float clock;
+        quint32 wins;
+        quint32 losses;
+        int from;
+        int to;
+        bool timedOut;
+        Side timeoutLoser;
+    };
+
+    MatchState checkpoint(const QString& moveText) const;
+    void restoreCheckpoint();
     void tick();
     void requestAiMove();
     void apply(Move move);
@@ -75,6 +99,9 @@ private:
 
     ChessApp app_{};
     QStringList captures_[2];
+    std::vector<MatchState> timeline_;
+    std::size_t cursor_ = 0;
+    bool animateLastMove_ = false;
     int promotionTarget_ = -1;
     QTimer timer_;
     QElapsedTimer elapsed_;

@@ -173,15 +173,88 @@ private slots:
         });
     }
 
+    void undoAndRedoComputerTurns()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            game.setSetting(QStringLiteral("turnTime"), 0);
+            game.setSetting(QStringLiteral("difficulty"), 0);
+            game.start(false);
+            const auto startingSquares = game.squares();
+            QVERIFY(!game.canUndo());
+            QVERIFY(!game.canRedo());
+
+            // Exercise a takeback before the in-flight response is delivered.
+            game.selectSquare(12);
+            game.selectSquare(28);
+            QVERIFY(game.thinking());
+            QCOMPARE(game.history().size(), 1);
+            game.undo();
+            QCOMPARE(game.squares(), startingSquares);
+            QVERIFY(!game.thinking());
+            QVERIFY(game.canRedo());
+            game.redo();
+            QTRY_COMPARE(game.history().size(), 2);
+
+            const auto played = game.history();
+            const auto playedSquares = game.squares();
+            click(window, QStringLiteral("undoButton"));
+            QCOMPARE(game.squares(), startingSquares);
+            QVERIFY(game.history().isEmpty());
+            click(window, QStringLiteral("redoButton"));
+            QCOMPARE(game.history(), played);
+            QCOMPARE(game.squares(), playedSquares);
+            QVERIFY(!game.thinking());
+
+            click(window, QStringLiteral("undoButton"));
+            move(window, "d2d4");
+            QTRY_COMPARE(game.history().size(), 2);
+            QVERIFY(!game.canRedo());
+            QVERIFY(game.history().first().contains(QStringLiteral("d2 -> d4")));
+
+            game.start(false, true);
+            QTRY_COMPARE(game.history().size(), 1);
+            const auto opening = game.history();
+            QVERIFY(!game.canUndo());
+            move(window, "g8f6");
+            QTRY_COMPARE(game.history().size(), 3);
+            game.undo();
+            QCOMPARE(game.history(), opening);
+            QVERIFY(game.flipped());
+            QVERIFY(!game.canUndo());
+            game.redo();
+            QCOMPARE(game.history().size(), 3);
+
+            game.start(true);
+            move(window, "e2e4");
+            QVERIFY(!game.canUndo());
+            QVERIFY(!game.canRedo());
+        });
+    }
+
     void moveTimeout()
     {
-        withWindow([&](QQuickWindow&, GameController& game) {
+        withWindow([&](QQuickWindow& window, GameController& game) {
             game.setSetting(QStringLiteral("turnTime"), 10);
-            game.start(true);
+            game.start(false);
+            const auto priorLosses = game.losses();
             QCOMPARE(game.clock(), QStringLiteral("0:10"));
+            move(window, "e2e4");
+            QTRY_COMPARE(game.history().size(), 2);
             QTRY_VERIFY_WITH_TIMEOUT(game.finished(), 12000);
             QCOMPARE(game.status(), QStringLiteral("Black wins on time"));
             QCOMPARE(game.clock(), QStringLiteral("0:00"));
+            QCOMPARE(game.losses(), priorLosses + 1);
+
+            game.undo();
+            QVERIFY(!game.finished());
+            QCOMPARE(game.clock(), QStringLiteral("0:10"));
+            QCOMPARE(game.losses(), priorLosses);
+            game.redo();
+            QVERIFY(game.finished());
+            QCOMPARE(game.clock(), QStringLiteral("0:00"));
+            QCOMPARE(game.losses(), priorLosses + 1);
+            game.undo();
+            QCOMPARE(game.losses(), priorLosses);
         });
     }
 

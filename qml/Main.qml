@@ -97,6 +97,18 @@ ApplicationWindow {
         }
     }
 
+    Shortcut {
+        sequences: [StandardKey.Undo]
+        enabled: window.game.canUndo && !leaveDialog.visible && !exitDialog.visible
+        onActivated: window.game.undo()
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Redo]
+        enabled: window.game.canRedo && !leaveDialog.visible && !exitDialog.visible
+        onActivated: window.game.redo()
+    }
+
     Loader {
         id: screen
         anchors.fill: parent

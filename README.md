@@ -2,6 +2,8 @@
 
 Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black, or pass one device between two local players. The board and move history sit side by side in wide windows and stack in narrow ones. Play with a mouse, touch, or the keyboard. Use Tab to focus the board, arrow keys to navigate, and Enter or Space to select a square.
 
+Against the computer, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
+
 Choose a board theme, computer difficulty, optional per-turn clock, and independent sound and music volumes in Settings. Touch-move is optional. The game supports castling, en passant, and all four promotion choices. Automatic draws for repetition, the fifty-move rule, and insufficient material are still unimplemented.
 
 ## Build and run

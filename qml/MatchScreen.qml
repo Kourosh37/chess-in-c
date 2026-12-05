@@ -144,6 +144,29 @@ ScrollView {
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
                 }
+                RowLayout {
+                    visible: !page.game.local
+                    Layout.fillWidth: true
+                    spacing: 6
+                    ActionButton {
+                        objectName: "undoButton"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        paletteColors: page.colors
+                        enabled: page.game.canUndo
+                        text: qsTr("Undo")
+                        onClicked: page.game.undo()
+                    }
+                    ActionButton {
+                        objectName: "redoButton"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        paletteColors: page.colors
+                        enabled: page.game.canRedo
+                        text: qsTr("Redo")
+                        onClicked: page.game.redo()
+                    }
+                }
                 Label {
                     text: qsTr("Move history")
                     font.pixelSize: 17

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace {
 QString pieceImage(Side side, PieceType piece)
@@ -87,7 +88,7 @@ QVariantList GameController::squares() const
 
 QVariantMap GameController::lastMove() const
 {
-    if (app_.last_move_from < 0 || !active())
+    if (!animateLastMove_ || app_.last_move_from < 0 || !active())
         return {};
     const auto index = [&](int square) {
         const int file = square % 8;
@@ -150,6 +151,87 @@ QString GameController::playerName() const
     return QString::fromUtf8(app_.profile.username);
 }
 
+bool GameController::canUndo() const
+{
+    // When playing Black, keep the computer's opening move as the first playable position.
+    const std::size_t opening = app_.human_side == SIDE_BLACK ? 1 : 0;
+    return active() && !local() && !promotionPending() && cursor_ > opening;
+}
+
+bool GameController::canRedo() const
+{
+    return active() && !local() && !promotionPending() && cursor_ + 1 < timeline_.size();
+}
+
+GameController::MatchState GameController::checkpoint(const QString& moveText) const
+{
+    return {app_.position, moveText, {captures_[SIDE_WHITE], captures_[SIDE_BLACK]},
+            app_.turn_time_remaining, app_.profile.wins, app_.profile.losses,
+            app_.last_move_from, app_.last_move_to, app_.timeout_game_over, app_.timeout_loser};
+}
+
+void GameController::restoreCheckpoint()
+{
+    canceled_ = true;
+    animateLastMove_ = false;
+    const auto& state = timeline_[cursor_];
+    app_.position = state.position;
+    app_refresh_legal_moves(&app_);
+    app_.game_over = app_.game_over || state.timedOut;
+    app_.timeout_game_over = state.timedOut;
+    app_.timeout_loser = state.timeoutLoser;
+    app_.turn_time_remaining = state.clock;
+    app_.last_move_from = state.from;
+    app_.last_move_to = state.to;
+    app_.has_selection = false;
+    app_.selected_square = -1;
+    app_.move_animating = false;
+    app_.delayed_sfx_pending = false;
+    captures_[SIDE_WHITE] = state.captures[SIDE_WHITE];
+    captures_[SIDE_BLACK] = state.captures[SIDE_BLACK];
+
+    const std::size_t start = cursor_ > MOVE_LOG_MAX ? cursor_ - MOVE_LOG_MAX : 0;
+    app_.move_log_count = static_cast<int>(cursor_ - start);
+    app_.move_log_scroll = app_.move_log_count;
+    for (std::size_t i = start; i < cursor_; ++i) {
+        auto& line = app_.move_log[i - start];
+        const auto text = timeline_[i + 1].moveText.toUtf8();
+        std::snprintf(line, sizeof(line), "%s", text.constData());
+    }
+
+    if (app_.profile.wins != state.wins || app_.profile.losses != state.losses) {
+        app_.profile.wins = state.wins;
+        app_.profile.losses = state.losses;
+        app_save_settings(&app_);
+        emit settingsChanged();
+    }
+
+    elapsed_.restart();
+    emit boardChanged();
+    emit clockChanged();
+    requestAiMove();
+}
+
+void GameController::undo()
+{
+    if (!canUndo())
+        return;
+    do {
+        --cursor_;
+    } while (cursor_ > 0 && timeline_[cursor_].position.side_to_move != app_.human_side);
+    restoreCheckpoint();
+}
+
+void GameController::redo()
+{
+    if (!canRedo())
+        return;
+    do {
+        ++cursor_;
+    } while (cursor_ + 1 < timeline_.size() && timeline_[cursor_].position.side_to_move != app_.human_side);
+    restoreCheckpoint();
+}
+
 void GameController::start(bool localPlay, bool humanBlack)
 {
     canceled_ = true;
@@ -158,6 +240,11 @@ void GameController::start(bool localPlay, bool humanBlack)
     promotionTarget_ = -1;
     app_.human_side = humanBlack ? SIDE_BLACK : SIDE_WHITE;
     app_start_game(&app_, localPlay ? MODE_LOCAL : MODE_SINGLE);
+    timeline_.clear();
+    cursor_ = 0;
+    animateLastMove_ = false;
+    if (!localPlay)
+        timeline_.push_back(checkpoint({}));
     elapsed_.restart();
     updateAudio();
     emit boardChanged();
@@ -242,6 +329,12 @@ void GameController::apply(Move move)
         return;
     if (capture)
         captures_[capturer].append(pieceImage(capturedSide, capturedPiece));
+    animateLastMove_ = true;
+    if (!local()) {
+        timeline_.resize(cursor_ + 1);
+        timeline_.push_back(checkpoint(QString::fromUtf8(app_.move_log[app_.move_log_count - 1])));
+        ++cursor_;
+    }
     elapsed_.restart();
     emit boardChanged();
     emit clockChanged();
@@ -259,6 +352,10 @@ void GameController::tick()
     if (clock() != previousClock)
         emit clockChanged();
     if (!gameWasOver && finished()) {
+        if (!local()) {
+            timeline_.resize(cursor_ + 1);
+            timeline_[cursor_] = checkpoint(timeline_[cursor_].moveText);
+        }
         canceled_ = true;
         promotionTarget_ = -1;
         emit boardChanged();
