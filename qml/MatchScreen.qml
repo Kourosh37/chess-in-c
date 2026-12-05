@@ -2,26 +2,31 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-ScrollView {
+Item {
     id: page
     required property var game
     required property var colors
     required property int gutter
     signal playAgain()
+    objectName: "matchViewport"
     readonly property bool shortLandscape: width >= 620 && height < 490
     readonly property bool wide: width >= 800 || shortLandscape
     readonly property int columnGap: 16
-    readonly property real contentArea: Math.max(0, availableWidth - 2 * gutter)
-    readonly property int stripHeight: shortLandscape ? 34 : wide ? 38 : 48
+    readonly property int rowGap: 8
+    readonly property int stripGap: 6
+    readonly property int stripHeight: height < 490 ? 34 : wide ? 38 : 44
+    readonly property int statusHeight: wide ? 0 : 24
+    readonly property int boardExtras: 2 * stripHeight + 2 * stripGap + (wide ? 0 : statusHeight + stripGap)
+    readonly property int matchHeight: Math.max(0, height - 2 * rowGap)
+    readonly property real contentArea: Math.max(0, width - 2 * gutter)
     readonly property real detailsWidth: Math.max(182, Math.min(256, Math.round(contentArea * 0.22)))
-    readonly property real boardSize: Math.floor(wide
-        ? Math.min(contentArea - detailsWidth - columnGap,
-                   Math.max(224, height - 2 * stripHeight - 34))
-        : Math.min(contentArea, height < 520 ? 420 : 740))
-
-    contentWidth: availableWidth
+    readonly property real boardSize: Math.floor(Math.max(0, Math.min(
+        wide ? contentArea - detailsWidth - columnGap : contentArea,
+        matchHeight - boardExtras - (wide ? 0 : 108 + rowGap))))
+    readonly property real panelWidth: wide ? detailsWidth : Math.min(contentArea, Math.max(boardSize, 288))
+    readonly property real panelHeight: wide ? boardSize + boardExtras
+        : Math.min(230, Math.max(0, matchHeight - boardSize - boardExtras - rowGap))
     clip: true
-    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
     component PlayerStrip: Rectangle {
         id: bar
@@ -77,35 +82,37 @@ ScrollView {
 
     GridLayout {
         id: match
-        width: page.boardSize + (page.wide ? page.columnGap + page.detailsWidth : 0)
-        x: (page.availableWidth - width) / 2
+        width: page.wide ? page.boardSize + page.columnGap + page.panelWidth : page.panelWidth
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: page.rowGap
         columns: page.wide ? 2 : 1
         columnSpacing: page.columnGap
-        rowSpacing: 8
-
-        Item { Layout.columnSpan: match.columns; Layout.preferredHeight: 4 }
+        rowSpacing: page.rowGap
 
         ColumnLayout {
-            Layout.alignment: Qt.AlignTop
-            Layout.minimumWidth: page.boardSize
-            Layout.preferredWidth: page.boardSize
-            Layout.maximumWidth: page.boardSize
-            spacing: 7
+            Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
+            Layout.preferredWidth: page.wide ? page.boardSize : page.panelWidth
+            spacing: page.stripGap
 
             Label {
                 Layout.fillWidth: true
                 visible: !page.wide
                 text: page.game.status
                 color: page.colors.accent
-                font.pixelSize: 17
+                Layout.preferredHeight: page.statusHeight
+                font.pixelSize: 15
                 font.weight: Font.DemiBold
-                wrapMode: Text.WordWrap
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
             }
             PlayerStrip { Layout.fillWidth: true; black: !page.game.flipped; opponent: true }
             ChessBoard {
                 pieceSet: page.game.settings.pieceSet
                 objectName: "matchBoard"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.minimumWidth: page.boardSize
                 Layout.preferredWidth: page.boardSize
+                Layout.maximumWidth: page.boardSize
                 Layout.minimumHeight: page.boardSize
                 Layout.preferredHeight: page.boardSize
                 Layout.maximumHeight: page.boardSize
@@ -120,20 +127,17 @@ ScrollView {
 
         Rectangle {
             objectName: "matchDetails"
-            Layout.alignment: Qt.AlignTop
-            Layout.fillWidth: true
-            Layout.preferredWidth: page.wide ? page.detailsWidth : page.boardSize
-            Layout.maximumWidth: Layout.preferredWidth
-            Layout.preferredHeight: page.wide ? page.boardSize + 2 * page.stripHeight + 14
-                : page.game.finished ? 290 : 220
+            Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
+            Layout.preferredWidth: page.panelWidth
+            Layout.preferredHeight: page.panelHeight
             radius: 15
             color: page.colors.panel
             border.color: page.colors.rule
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 16
-                spacing: 12
+                anchors.margins: page.wide && !page.shortLandscape ? 14 : 8
+                spacing: page.wide && !page.shortLandscape ? 9 : 5
 
                 Label {
                     visible: page.wide
@@ -144,14 +148,20 @@ ScrollView {
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
                 }
-                RowLayout {
-                    visible: !page.game.local
+                GridLayout {
+                    visible: !page.game.local || page.game.canClaimDraw || page.game.finished
                     Layout.fillWidth: true
-                    spacing: 6
+                    columns: page.wide ? 2 : 3
+                    columnSpacing: 5
+                    rowSpacing: 5
                     ActionButton {
                         objectName: "undoButton"
+                        visible: !page.game.local
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
+                        implicitHeight: page.wide ? 42 : 34
+                        leftPadding: 6
+                        rightPadding: 6
                         paletteColors: page.colors
                         enabled: page.game.canUndo
                         text: qsTr("Undo")
@@ -159,47 +169,74 @@ ScrollView {
                     }
                     ActionButton {
                         objectName: "redoButton"
+                        visible: !page.game.local
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
+                        implicitHeight: page.wide ? 42 : 34
+                        leftPadding: 6
+                        rightPadding: 6
                         paletteColors: page.colors
                         enabled: page.game.canRedo
                         text: qsTr("Redo")
                         onClicked: page.game.redo()
                     }
-                }
-                ActionButton {
-                    objectName: "claimDrawButton"
-                    visible: page.game.canClaimDraw
-                    Layout.fillWidth: true
-                    paletteColors: page.colors
-                    text: qsTr("Claim draw")
-                    onClicked: page.game.claimDraw()
+                    ActionButton {
+                        objectName: "claimDrawButton"
+                        visible: page.game.canClaimDraw
+                        Layout.columnSpan: page.wide || page.game.local ? parent.columns : 1
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        implicitHeight: page.wide ? 42 : 34
+                        leftPadding: 6
+                        rightPadding: 6
+                        paletteColors: page.colors
+                        text: qsTr("Claim draw")
+                        onClicked: page.game.claimDraw()
+                    }
+                    ActionButton {
+                        visible: page.game.finished
+                        Layout.columnSpan: page.wide || page.game.local ? parent.columns : 1
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        implicitHeight: page.wide ? 42 : 34
+                        leftPadding: 6
+                        rightPadding: 6
+                        paletteColors: page.colors
+                        primary: true
+                        text: qsTr("New game")
+                        onClicked: page.playAgain()
+                    }
                 }
                 Label {
                     text: qsTr("Move history")
-                    font.pixelSize: 17
+                    font.pixelSize: page.wide ? 17 : 14
                     font.weight: Font.DemiBold
                 }
-                Label {
-                    visible: page.game.history.length === 0
-                    Layout.fillWidth: true
-                    text: qsTr("Moves appear here as you play.")
-                    color: page.colors.muted
-                    wrapMode: Text.WordWrap
-                }
                 ListView {
+                    objectName: "moveHistory"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: 0
                     clip: true
+                    boundsBehavior: Flickable.StopAtBounds
                     model: page.game.history
                     onCountChanged: positionViewAtEnd()
                     ScrollBar.vertical: ScrollBar {}
+                    Label {
+                        anchors.fill: parent
+                        visible: page.game.history.length === 0
+                        text: qsTr("Moves appear here as you play.")
+                        color: page.colors.muted
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideRight
+                    }
                     delegate: Rectangle {
                         id: entry
                         required property int index
                         required property string modelData
                         width: ListView.view.width
-                        height: 34
+                        height: page.wide ? 34 : 29
                         radius: 6
                         color: index % 2 === 0 ? page.colors.raised : "transparent"
                         Label {
@@ -212,17 +249,7 @@ ScrollView {
                         }
                     }
                 }
-                ActionButton {
-                    visible: page.game.finished
-                    Layout.fillWidth: true
-                    paletteColors: page.colors
-                    primary: true
-                    text: qsTr("New game")
-                    onClicked: page.playAgain()
-                }
             }
         }
-
-        Item { Layout.columnSpan: match.columns; Layout.preferredHeight: 12 }
     }
 }

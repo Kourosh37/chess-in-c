@@ -102,6 +102,14 @@ private slots:
             window.resize(680, 430);
             QTRY_VERIFY(details->mapToScene({0, 0}).x() > board->mapToScene({board->width(), 0}).x());
             QTRY_VERIFY(board->mapToScene({0, board->height()}).y() < window.height());
+            auto* viewport = item(window, QStringLiteral("matchViewport"));
+            QVERIFY(viewport && !viewport->property("contentY").isValid());
+            window.resize(320, 420);
+            QTRY_COMPARE(window.size(), QSize(320, 420));
+            QTRY_VERIFY(details->mapToScene({0, details->height()}).y() <= window.height());
+            QTRY_VERIFY(board->width() > 0 && board->width() == board->height());
+            auto* history = item(window, QStringLiteral("moveHistory"));
+            QVERIFY(history && history->height() > 0);
 
             window.resize(390, 844);
             QTRY_COMPARE(board->width(), 362.0);
@@ -115,6 +123,17 @@ private slots:
             QCOMPARE(game.history().size(), 3);
             QCOMPARE(game.whiteCaptures().size(), 1);
             QVERIFY(game.blackCaptures().isEmpty());
+
+            for (const auto* uci : {"g8f6", "g1f3", "e7e6", "d2d4"})
+                move(window, uci);
+            window.resize(320, 420);
+            QTRY_VERIFY(history->property("contentHeight").toReal() > history->height());
+            const auto boardPosition = board->mapToScene({0, 0});
+            QVERIFY(QMetaObject::invokeMethod(history, "positionViewAtBeginning"));
+            const auto firstMove = history->property("contentY").toReal();
+            QVERIFY(QMetaObject::invokeMethod(history, "positionViewAtEnd"));
+            QTRY_VERIFY(history->property("contentY").toReal() > firstMove);
+            QCOMPARE(board->mapToScene({0, 0}), boardPosition);
 
             click(window, QStringLiteral("homeButton"));
             QTest::keyClick(&window, Qt::Key_Escape);
