@@ -17,6 +17,7 @@ Button {
 
     contentItem: Text {
         text: control.text
+        opacity: control.enabled ? 1 : 0.48
         font: control.font
         color: control.primary ? control.paletteColors.ink : control.paletteColors.text
         horizontalAlignment: Text.AlignHCenter

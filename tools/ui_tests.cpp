@@ -84,6 +84,7 @@ private slots:
             QTRY_VERIFY(board->width() >= 680);
             QCOMPARE(board->width(), board->height());
             QVERIFY(board->width() >= 2.5 * details->width());
+            QTRY_VERIFY(details->mapToScene({0, details->height()}).y() <= window.height());
             QTRY_VERIFY(board->mapToScene({0, board->height()}).y() < window.height());
 
             QTRY_VERIFY(details->mapToScene({0, 0}).x() > board->mapToScene({board->width(), 0}).x());

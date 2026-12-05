@@ -16,7 +16,7 @@ ScrollView {
     readonly property real detailsWidth: Math.max(182, Math.min(256, Math.round(contentArea * 0.22)))
     readonly property real boardSize: Math.floor(wide
         ? Math.min(contentArea - detailsWidth - columnGap,
-                   Math.max(224, height - 2 * stripHeight - 22))
+                   Math.max(224, height - 2 * stripHeight - 34))
         : Math.min(contentArea, height < 520 ? 420 : 740))
 
     contentWidth: availableWidth
