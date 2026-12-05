@@ -76,6 +76,21 @@ static const PerftCase g_perft_cases_quick[] = {
 
 static const TacticalCase g_tactical_cases[] = {
     {
+        "Rook pawn: only the king's approach preserves the win",
+        "3k4/8/1K6/8/8/8/P7/8 w - - 0 50",
+        2, 800, "b6b7"
+    },
+    {
+        "King opposition: premature pawn push draws",
+        "4k3/8/8/3P1K2/8/8/8/8 w - - 0 50",
+        2, 800, "f5e6"
+    },
+    {
+        "Mirrored black pawn race",
+        "8/8/3K4/p4k2/8/8/8/8 b - - 0 50",
+        2, 800, "a5a4"
+    },
+    {
         "Mate takes precedence at halfmove 100",
         "7k/8/5KQ1/8/8/8/8/8 w - - 99 50",
         3,

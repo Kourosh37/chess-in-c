@@ -46,6 +46,7 @@ include(CTest)
 set(CHESS_ENGINE_CORE_SOURCES
     src/engine/bitboard.cpp
     src/engine/movegen.cpp
+    src/engine/kpk.cpp
     src/engine/search.cpp
 )
 set(CHESS_STORAGE_SOURCES

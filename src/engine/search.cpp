@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "kpk.hpp"
 
 #include <stdlib.h>
 #include <string.h>
@@ -1081,6 +1082,35 @@ static int opening_development_score(const Position* pos, Side side, int phase) 
     return score;
 }
 
+static bool exact_kpk_score(const Position* pos, int& score) {
+    Side pawn_side;
+    const int distance = kpk::distance(*pos, pawn_side);
+    if (distance < 0 || (distance > 0 && pos->halfmove_clock + distance >= 100)) return false;
+    score = distance == 0 ? 0 : (pos->side_to_move == pawn_side ? 1 : -1) * (10000 - distance);
+    return true;
+}
+
+static int king_distance(int a, int b) {
+    const int files = abs((a % 8) - (b % 8));
+    const int ranks = abs((a / 8) - (b / 8));
+    return files > ranks ? files : ranks;
+}
+
+static int conversion_bonus(const Position* pos, Side side) {
+    const Side defender = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    if (pos->occupied[defender] != pos->pieces[defender][PIECE_KING] ||
+        !(pos->pieces[side][PIECE_ROOK] | pos->pieces[side][PIECE_QUEEN])) return 0;
+    const int king = engine_find_king_square(pos, side);
+    const int target = engine_find_king_square(pos, defender);
+    if (king < 0 || target < 0) return 0;
+    const int file = target % 8;
+    const int rank = target / 8;
+    const int file_edge = file < 4 ? file : 7 - file;
+    const int rank_edge = rank < 4 ? rank : 7 - rank;
+    const int edge = file_edge < rank_edge ? file_edge : rank_edge;
+    return (3 - edge) * 28 + (7 - king_distance(king, target)) * 14;
+}
+
 /* Blend MG/EG PST-evaluation and convert to side-to-move perspective. */
 static int evaluate_for_side(const Position* pos) {
     int mg = 0;
@@ -1124,7 +1154,8 @@ static int evaluate_for_side(const Position* pos) {
             int development = opening_development_score(pos, (Side)side, phase);
 
             mg += sign * (pawn + mobility + king + safety + development);
-            eg += sign * (pawn + mobility + (king / 2) + safety);
+            eg += sign * (pawn + mobility + (phase >= 6 ? king / 2 : 0) + safety +
+                          conversion_bonus(pos, static_cast<Side>(side)));
         }
     }
 
@@ -1236,6 +1267,8 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
     if (may_claim && beta <= 0) return 0;
     if (may_claim && alpha < 0) alpha = 0;
+    int exact;
+    if (exact_kpk_score(pos, exact)) return may_claim && exact < 0 ? 0 : exact;
 
     alpha_orig = alpha;
     beta_orig = beta;
@@ -1439,6 +1472,8 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
     const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
     if (may_claim && beta <= 0) return 0;
     if (may_claim && alpha < 0) alpha = 0;
+    int exact;
+    if (exact_kpk_score(pos, exact)) return may_claim && exact < 0 ? 0 : exact;
     if (ply >= MAX_SEARCH_PLY - 1) return evaluate_for_side(pos);
 
     ctx->nodes++;
@@ -1598,6 +1633,11 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
     if (engine_dead_material(pos) || pos->halfmove_clock >= 150 || root_repeats >= 5) {
         result.best_move = root_moves.moves[0];
+        *out_result = result;
+        return;
+    }
+
+    if (kpk::bestMove(*pos, root_moves, result)) {
         *out_result = result;
         return;
     }
