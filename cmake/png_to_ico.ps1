@@ -16,8 +16,14 @@ if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
     New-Item -ItemType Directory -Path $outDir | Out-Null
 }
 
-$bitmap = [System.Drawing.Bitmap]::FromFile($InputPng)
+$source = [System.Drawing.Bitmap]::FromFile($InputPng)
+$bitmap = $source
 try {
+    if ($source.Width -gt 256 -or $source.Height -gt 256) {
+        $scale = [Math]::Min(256.0 / $source.Width, 256.0 / $source.Height)
+        $size = [System.Drawing.Size]::new([int]($source.Width * $scale), [int]($source.Height * $scale))
+        $bitmap = [System.Drawing.Bitmap]::new($source, $size)
+    }
     $hIcon = $bitmap.GetHicon()
     try {
         $icon = [System.Drawing.Icon]::FromHandle($hIcon)
@@ -42,5 +48,6 @@ try {
     }
 }
 finally {
-    $bitmap.Dispose()
+    if ($bitmap -ne $source) { $bitmap.Dispose() }
+    $source.Dispose()
 }
