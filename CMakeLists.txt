@@ -1,13 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(ChessProject VERSION 1.4.0 LANGUAGES C CXX)
+project(ChessProject VERSION 1.4.0 LANGUAGES CXX)
 
 # ------------------------------------------------------------
 # Global toolchain settings
 # ------------------------------------------------------------
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -263,7 +260,7 @@ if(CHESS_BUILD_ENGINE_BENCH)
 
     if(CHESS_ENABLE_WARNINGS)
         if(MSVC)
-            target_compile_options(chess_engine_bench PRIVATE /W4 /experimental:c11atomics)
+            target_compile_options(chess_engine_bench PRIVATE /W4)
         else()
             target_compile_options(chess_engine_bench PRIVATE -Wall -Wextra -Wpedantic)
         endif()
@@ -310,14 +307,14 @@ endif()
 
 if(BUILD_TESTING AND WIN32)
     foreach(_fixture IN ITEMS optional system app)
-        add_library(chess_runtime_${_fixture} SHARED tools/runtime_fixture.c)
+        add_library(chess_runtime_${_fixture} SHARED tools/runtime_fixture.cpp)
         string(TOUPPER "${_fixture}" _fixture_kind)
         target_compile_definitions(chess_runtime_${_fixture} PRIVATE CHESS_RUNTIME_${_fixture_kind})
         set_target_properties(chess_runtime_${_fixture} PROPERTIES
             PREFIX "" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/runtime-fixture")
     endforeach()
     target_link_libraries(chess_runtime_system PRIVATE chess_runtime_optional)
-    add_executable(chess_runtime_probe tools/runtime_fixture.c)
+    add_executable(chess_runtime_probe tools/runtime_fixture.cpp)
     target_link_libraries(chess_runtime_probe PRIVATE chess_runtime_system chess_runtime_app)
     set_target_properties(chess_runtime_probe PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/runtime-fixture")
