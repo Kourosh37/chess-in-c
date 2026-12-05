@@ -12,6 +12,12 @@
 #include "types.h"
 
 #ifdef __cplusplus
+#include <atomic>
+void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
+                                 SearchResult* result, const std::atomic_bool* canceled);
+#endif
+
+#ifdef __cplusplus
 extern "C" {
 #endif
 

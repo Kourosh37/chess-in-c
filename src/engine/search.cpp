@@ -6,11 +6,7 @@
 #include <intrin.h>
 #endif
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <sys/time.h>
-#endif
+#include <chrono>
 
 /* Transposition-table size (must be power-of-two for mask indexing). */
 #define TT_SIZE (1U << 21)
@@ -60,6 +56,7 @@ typedef struct SearchContext {
     uint64_t start_ms;
     uint64_t nodes;
     bool stop;
+    const std::atomic_bool* canceled;
     uint8_t generation;
 
     uint64_t path_keys[MAX_HISTORY_PLY];
@@ -576,13 +573,8 @@ static int mirror_square(int square) {
 
 /* Monotonic-ish millisecond timestamp for search time control. */
 static uint64_t now_ms(void) {
-#ifdef _WIN32
-    return (uint64_t)GetTickCount64();
-#else
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    return (uint64_t)tv.tv_sec * 1000ULL + (uint64_t)(tv.tv_usec / 1000ULL);
-#endif
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
 /* Converts mate score for TT storage so distance-to-mate remains stable by ply. */
@@ -619,7 +611,8 @@ static bool is_repetition(const SearchContext* ctx, uint64_t key) {
 
 /* Periodic timeout check (amortized to avoid expensive clock calls every node). */
 static bool search_should_stop(SearchContext* ctx) {
-    if (ctx->stop) {
+    if (ctx->stop || (ctx->canceled && ctx->canceled->load(std::memory_order_relaxed))) {
+        ctx->stop = true;
         return true;
     }
     if (ctx->limits.max_time_ms <= 0) {
@@ -1576,6 +1569,11 @@ void engine_reset_transposition_table(void) {
 
 /* Iterative deepening root search with optional move-randomness window. */
 void search_best_move(const Position* pos, const SearchLimits* limits, SearchResult* out_result) {
+    search_best_move_cancelable(pos, limits, out_result, nullptr);
+}
+
+void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
+                                 SearchResult* out_result, const std::atomic_bool* canceled) {
     SearchLimits local_limits;
     SearchContext ctx;
     MoveList root_moves;
@@ -1601,6 +1599,7 @@ void search_best_move(const Position* pos, const SearchLimits* limits, SearchRes
 
     memset(&ctx, 0, sizeof(ctx));
     ctx.limits = local_limits;
+    ctx.canceled = canceled;
     ctx.start_ms = now_ms();
     g_tt_generation++;
     if (g_tt_generation == 0U) {
@@ -1612,6 +1611,10 @@ void search_best_move(const Position* pos, const SearchLimits* limits, SearchRes
 
     memset(&result, 0, sizeof(result));
     result.best_move.promotion = PIECE_NONE;
+    if (search_should_stop(&ctx)) {
+        *out_result = result;
+        return;
+    }
 
     if (opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
                                &result.best_move)) {
