@@ -9,8 +9,8 @@ namespace {
 QString pieceImage(Side side, PieceType piece)
 {
     return QStringLiteral("qrc:/assets/pieces/staunton/%1%2.png")
-        .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'),
-             QLatin1Char("pnbrqk"[piece]));
+        .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'))
+        .arg(QLatin1Char("pnbrqk"[piece]));
 }
 
 QString sideName(Side side)
