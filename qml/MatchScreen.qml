@@ -38,12 +38,11 @@ ScrollView {
             anchors.rightMargin: 10
             spacing: 8
 
-            Image {
+            PieceImage {
                 Layout.preferredWidth: 27
                 Layout.preferredHeight: 27
-                source: "qrc:/assets/pieces/staunton/" + (bar.black ? "bk.png" : "wk.png")
-                fillMode: Image.PreserveAspectFit
-                mipmap: true
+                pieceSet: page.game.settings.pieceSet
+                piece: bar.black ? "bk" : "wk"
             }
             Label {
                 text: page.game.local ? (bar.black ? qsTr("Black") : qsTr("White"))
@@ -56,13 +55,13 @@ ScrollView {
                 clip: true
                 Repeater {
                     model: bar.black ? page.game.blackCaptures : page.game.whiteCaptures
-                    Image {
+                    PieceImage {
+                        objectName: "capturedPiece"
                         required property string modelData
                         width: 14
                         height: 14
-                        source: modelData
-                        fillMode: Image.PreserveAspectFit
-                        mipmap: true
+                        pieceSet: page.game.settings.pieceSet
+                        piece: modelData
                     }
                 }
             }
@@ -104,6 +103,7 @@ ScrollView {
             }
             PlayerStrip { Layout.fillWidth: true; black: !page.game.flipped; opponent: true }
             ChessBoard {
+                pieceSet: page.game.settings.pieceSet
                 objectName: "matchBoard"
                 Layout.preferredWidth: page.boardSize
                 Layout.minimumHeight: page.boardSize

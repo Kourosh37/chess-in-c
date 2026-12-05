@@ -10,11 +10,19 @@
 #include "engine.h"
 #include "audio.h"
 
+enum PieceSet {
+    PIECE_SET_STAUNTON,
+    PIECE_SET_STUDIO,
+    PIECE_SET_MEDALLION,
+    PIECE_SET_COUNT
+};
+
 /* Runtime state shared by screens and the main loop. */
 typedef struct ChessApp {
     GameMode mode;
     AppScreen screen;
     ColorTheme theme;
+    PieceSet piece_set;
 
     Position position;
     MoveList legal_moves;

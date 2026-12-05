@@ -5,13 +5,14 @@ Item {
     id: root
     required property var paletteColors
     required property var cells
+    required property int pieceSet
     property bool playable: true
     property var lastMove: ({})
     property string moveKey: ""
     property real moveProgress: 1
 
     onLastMoveChanged: {
-        const key = lastMove.source ? lastMove.from + ":" + lastMove.to + ":" + lastMove.source : ""
+        const key = lastMove.piece ? lastMove.from + ":" + lastMove.to + ":" + lastMove.piece : ""
         if (key === moveKey)
             return
         moveKey = key
@@ -61,24 +62,24 @@ Item {
                     border.color: root.paletteColors.ink
                 }
 
-                Image {
+                PieceImage {
+                    objectName: "boardPiece"
                     anchors.centerIn: parent
                     width: parent.width * 0.85
                     height: width
-                    fillMode: Image.PreserveAspectFit
-                    source: tile.cell ? tile.cell.source : ""
+                    pieceSet: root.pieceSet
+                    piece: tile.cell ? tile.cell.piece : ""
                     opacity: travel.running && tile.index === root.lastMove.to ? 0 : 1
-                    mipmap: true
                 }
 
                 Rectangle {
                     visible: !!tile.cell && tile.cell.legal
                     anchors.centerIn: parent
-                    width: tile.cell && tile.cell.source ? parent.width * 0.88 : parent.width * 0.23
+                    width: tile.cell && tile.cell.piece ? parent.width * 0.88 : parent.width * 0.23
                     height: width
                     radius: width / 2
-                    color: tile.cell && tile.cell.source ? "transparent" : "#660a2320"
-                    border.width: tile.cell && tile.cell.source ? Math.max(2, parent.width * 0.055) : 0
+                    color: tile.cell && tile.cell.piece ? "transparent" : "#660a2320"
+                    border.width: tile.cell && tile.cell.piece ? Math.max(2, parent.width * 0.055) : 0
                     border.color: "#660a2320"
                 }
 
@@ -104,7 +105,7 @@ Item {
         }
     }
 
-    Image {
+    PieceImage {
         visible: travel.running
         readonly property real squareSize: root.width / 8
         readonly property int from: root.lastMove.from ?? 0
@@ -115,9 +116,8 @@ Item {
             + (squareSize - width) / 2
         y: (Math.floor(from / 8) * (1 - root.moveProgress) + Math.floor(to / 8) * root.moveProgress) * squareSize
             + (squareSize - height) / 2
-        source: root.lastMove.source ?? ""
-        fillMode: Image.PreserveAspectFit
-        mipmap: true
+        pieceSet: root.pieceSet
+        piece: root.lastMove.piece ?? ""
     }
 
     NumberAnimation {

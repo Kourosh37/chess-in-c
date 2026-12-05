@@ -205,6 +205,36 @@ private slots:
         });
     }
 
+    void pieceStyleUpdatesBoardAndCaptures()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            game.start(true, false, false);
+            for (const auto* uci : {"e2e4", "d7d5", "e4d5"})
+                move(window, uci);
+            auto* square = item(window, QStringLiteral("square35"));
+            QVERIFY(square);
+            auto* piece = findItem(square, QStringLiteral("boardPiece"));
+            auto* capture = item(window, QStringLiteral("capturedPiece"));
+            QVERIFY(piece && capture);
+            click(window, QStringLiteral("settingsButton"));
+            auto* picker = item(window, QStringLiteral("pieceStyleSetting"));
+            QVERIFY(picker && picker->isVisible());
+            QCOMPARE(picker->property("count").toInt(), 3);
+            picker->forceActiveFocus();
+            QTest::keyClick(&window, Qt::Key_End);
+            QTRY_COMPARE(game.settings().value(QStringLiteral("pieceSet")).toInt(), 2);
+            click(window, QStringLiteral("doneOrLeaveButton"));
+            QCOMPARE(piece->property("source").toUrl().path(), QStringLiteral("/assets/pieces/medallion/wp.png"));
+            QCOMPARE(capture->property("source").toUrl().path(), QStringLiteral("/assets/pieces/medallion/bp.png"));
+            QTRY_COMPARE(piece->property("status").toInt(), 1);
+            QTRY_COMPARE(capture->property("status").toInt(), 1);
+            game.setSetting(QStringLiteral("pieceSet"), 1);
+            QTRY_COMPARE(piece->property("source").toUrl().path(), QStringLiteral("/assets/pieces/studio/wp.png"));
+            QTRY_COMPARE(piece->property("status").toInt(), 1);
+            game.setSetting(QStringLiteral("pieceSet"), 0);
+        });
+    }
+
     void settingsAndComputer()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {

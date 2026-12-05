@@ -234,8 +234,25 @@ ScrollView {
                         width: 42
                         height: 36
                         color: index % 2 ? page.colors.dark : page.colors.light
+                        PieceImage {
+                            anchors.centerIn: parent
+                            width: 31
+                            height: width
+                            pieceSet: page.game.settings.pieceSet
+                            piece: ["wn", "bq", "wb", "bk"][parent.index]
+                        }
                     }
                 }
+            }
+            Label { text: qsTr("Piece style"); color: page.colors.muted }
+            ComboBox {
+                objectName: "pieceStyleSetting"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 46
+                model: [qsTr("Staunton"), qsTr("Studio"), qsTr("Medallion")]
+                currentIndex: page.game.settings.pieceSet
+                Accessible.name: qsTr("Piece style")
+                onActivated: function(index) { page.game.setSetting("pieceSet", index) }
             }
         }
         Item { Layout.columnSpan: cards.columns; Layout.preferredHeight: 12 }

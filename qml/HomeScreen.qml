@@ -102,6 +102,7 @@ ScrollView {
                             border.color: "#587069"
                         }
                         ChessBoard {
+                            pieceSet: page.game.settings.pieceSet
                             anchors.fill: parent
                             paletteColors: page.colors
                             playable: false

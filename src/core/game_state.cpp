@@ -279,6 +279,10 @@ static void load_settings(ChessApp* app) {
                     value = THEME_OCEAN;
                 }
                 app->theme = (ColorTheme)value;
+            } else if (strncmp(line, "piece_set=", 10) == 0) {
+                const int value = setting_int(line + 10, PIECE_SET_STAUNTON);
+                if (value >= 0 && value < PIECE_SET_COUNT)
+                    app->piece_set = static_cast<PieceSet>(value);
             } else if (strncmp(line, "ai_difficulty=", 14) == 0) {
                 int difficulty = setting_int(line + 14, app->ai_difficulty);
                 app_set_ai_difficulty(app, difficulty);
@@ -748,6 +752,7 @@ bool app_save_settings(ChessApp* app) {
     written = snprintf(payload,
                        sizeof(payload),
                        "theme=%d\n"
+                       "piece_set=%d\n"
                        "ai_difficulty=%d\n"
                        "touch_move_enabled=%d\n"
                        "turn_timer_enabled=%d\n"
@@ -760,6 +765,7 @@ bool app_save_settings(ChessApp* app) {
                        "wins=%u\n"
                        "losses=%u\n",
                        (int)app->theme,
+                       (int)app->piece_set,
                        app->ai_difficulty,
                        app->touch_move_enabled ? 1 : 0,
                        app->turn_timer_enabled ? 1 : 0,

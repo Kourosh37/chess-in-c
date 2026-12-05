@@ -88,7 +88,7 @@ const char* app_storage_settings_path(void) {
 /* Reject encrypted garbage or truncated containers masquerading as legacy text. */
 static bool valid_payload(const void* data, size_t size) {
     static const char* keys[] = {
-        "theme=", "ai_difficulty=", "ai_depth=", "ai_randomness=", "sound_enabled=",
+        "theme=", "piece_set=", "ai_difficulty=", "ai_depth=", "ai_randomness=", "sound_enabled=",
         "sfx_volume=", "menu_music_volume=", "game_music_volume=", "sound_volume=",
         "touch_move_enabled=", "turn_timer_enabled=", "turn_time_seconds=",
         "player_name=", "profile_username=", "username=", "wins=", "losses="

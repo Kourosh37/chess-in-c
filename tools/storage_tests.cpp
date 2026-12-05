@@ -17,6 +17,7 @@ bool audio_is_loaded(AudioSfx sound) { (void)sound; return false; }
 
 static void customize(ChessApp* app) {
     app->theme = THEME_OCEAN;
+    app->piece_set = PIECE_SET_MEDALLION;
     app_set_ai_difficulty(app, 73);
     app->touch_move_enabled = true;
     app->turn_timer_enabled = true;
@@ -32,6 +33,7 @@ static void customize(ChessApp* app) {
 
 static void check_custom(const ChessApp* app, int theme) {
     CHECK((int)app->theme == theme);
+    CHECK(app->piece_set == PIECE_SET_MEDALLION);
     CHECK(app->ai_difficulty == 73);
     CHECK(app->touch_move_enabled);
     CHECK(app->turn_timer_enabled && app->turn_time_seconds == 120);
@@ -96,6 +98,7 @@ int main(int argc, char** argv) {
         }
         app_init(&app);
         CHECK(app.theme == THEME_OCEAN && app.ai_difficulty == 73);
+        CHECK(app.piece_set == PIECE_SET_STAUNTON);
         CHECK(!app.settings_load_failed);
         CHECK(file_io_path_status(app_storage_settings_path()) == 1);
         char* migrated = read_text(app_storage_settings_path());

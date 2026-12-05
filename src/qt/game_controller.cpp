@@ -7,9 +7,9 @@
 #include <cstdio>
 
 namespace {
-QString pieceImage(Side side, PieceType piece)
+QString pieceCode(Side side, PieceType piece)
 {
-    return QStringLiteral("qrc:/assets/pieces/staunton/%1%2.png")
+    return QStringLiteral("%1%2")
         .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'))
         .arg(QLatin1Char("pnbrqk"[piece]));
 }
@@ -81,7 +81,7 @@ QVariantList GameController::squares() const
             [&](Move move) { return move.from == app_.selected_square && move.to == square; });
         cells.append(QVariantMap{
             {QStringLiteral("square"), square},
-            {QStringLiteral("source"), occupied ? pieceImage(side, piece) : QString()},
+            {QStringLiteral("piece"), occupied ? pieceCode(side, piece) : QString()},
             {QStringLiteral("label"), label},
             {QStringLiteral("selected"), square == app_.selected_square},
             {QStringLiteral("legal"), legal},
@@ -105,7 +105,7 @@ QVariantMap GameController::lastMove() const
     };
     return {{QStringLiteral("from"), index(app_.last_move_from)},
             {QStringLiteral("to"), index(app_.last_move_to)},
-            {QStringLiteral("source"), pieceImage(app_.move_anim_side, app_.move_anim_piece)}};
+            {QStringLiteral("piece"), pieceCode(app_.move_anim_side, app_.move_anim_piece)}};
 }
 
 QStringList GameController::history() const
@@ -120,6 +120,7 @@ QVariantMap GameController::settings() const
 {
     return {
         {QStringLiteral("theme"), app_.theme},
+        {QStringLiteral("pieceSet"), app_.piece_set},
         {QStringLiteral("difficulty"), app_.ai_difficulty},
         {QStringLiteral("difficultyLevel"), app_ai_level(&app_)},
         {QStringLiteral("touchMove"), app_.touch_move_enabled},
@@ -365,7 +366,7 @@ void GameController::apply(Move move)
     if (!app_apply_move(&app_, move))
         return;
     if (capture)
-        captures_[capturer].append(pieceImage(capturedSide, capturedPiece));
+        captures_[capturer].append(pieceCode(capturedSide, capturedPiece));
     animateLastMove_ = true;
     if (!local()) {
         timeline_.resize(cursor_ + 1);
@@ -432,7 +433,12 @@ void GameController::setSetting(const QString& name, const QVariant& value)
     };
     if (name == QStringLiteral("theme"))
         app_.theme = static_cast<ColorTheme>(std::clamp(value.toInt(), 0, 2));
-    else if (name == QStringLiteral("difficultyLevel")) {
+    else if (name == QStringLiteral("pieceSet")) {
+        const int set = value.toInt();
+        if (set < 0 || set >= PIECE_SET_COUNT)
+            return;
+        app_.piece_set = static_cast<PieceSet>(set);
+    } else if (name == QStringLiteral("difficultyLevel")) {
         const int level = value.toInt();
         if ((active() && local()) || level == app_ai_level(&app_) || !app_set_ai_level(&app_, level))
             return;

@@ -96,7 +96,7 @@ if(CHESS_BUILD_APP)
     endif()
 
     set(chess_qml
-        qml/Main.qml qml/ActionButton.qml qml/ChessBoard.qml
+        qml/Main.qml qml/ActionButton.qml qml/ChessBoard.qml qml/PieceImage.qml
         qml/HomeScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml)
     foreach(qml_file IN LISTS chess_qml)
         get_filename_component(qml_name "${qml_file}" NAME)
@@ -105,8 +105,10 @@ if(CHESS_BUILD_APP)
     qt_add_qml_module(chess_app URI Chess QML_FILES ${chess_qml})
 
     set(chess_assets assets/icons/app_icon.png)
-    foreach(piece IN ITEMS bp bn bb br bq bk wp wn wb wr wq wk)
-        list(APPEND chess_assets "assets/pieces/staunton/${piece}.png")
+    foreach(piece_set IN ITEMS staunton studio medallion)
+        foreach(piece IN ITEMS bp bn bb br bq bk wp wn wb wr wq wk)
+            list(APPEND chess_assets "assets/pieces/${piece_set}/${piece}.png")
+        endforeach()
     endforeach()
     foreach(sound IN ITEMS ui_click piece_move piece_capture piece_promotion king_check
                            game_over game_victory piece_select)
