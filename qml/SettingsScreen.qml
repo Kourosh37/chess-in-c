@@ -1,0 +1,183 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ScrollView {
+    id: page
+    required property var game
+    required property var colors
+    required property int gutter
+    readonly property bool wide: width >= 820
+    readonly property var timerOptions: [0, 10, 30, 60, 120].includes(game.settings.turnTime)
+        ? [0, 10, 30, 60, 120] : [0, 10, 30, 60, 120, game.settings.turnTime]
+
+    contentWidth: availableWidth
+    clip: true
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+    component SettingsCard: Rectangle {
+        id: card
+        default property alias entries: contents.data
+        required property string heading
+        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignTop
+        implicitHeight: contents.implicitHeight + 36
+        radius: 16
+        color: page.colors.panel
+        border.color: page.colors.rule
+        ColumnLayout {
+            id: contents
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 12
+            Label {
+                text: card.heading
+                font.pixelSize: 21
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    component SettingSlider: ColumnLayout {
+        id: setting
+        required property string label
+        required property string key
+        property int limit: 1
+        property real step: limit === 1 ? 0.01 : 1
+        Layout.fillWidth: true
+        spacing: 3
+        RowLayout {
+            Layout.fillWidth: true
+            Label {
+                Layout.fillWidth: true
+                text: setting.label
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                text: Math.round(slider.value / setting.limit * 100) + "%"
+                color: page.colors.accent
+            }
+        }
+        Slider {
+            id: slider
+            objectName: setting.key + "Slider"
+            Layout.fillWidth: true
+            Layout.preferredHeight: 44
+            from: 0
+            to: setting.limit
+            stepSize: setting.step
+            value: page.game.settings[setting.key]
+            Accessible.name: setting.label
+            onMoved: page.game.setSetting(setting.key, value)
+        }
+    }
+
+    GridLayout {
+        id: cards
+        width: Math.min(1050, page.availableWidth - 2 * page.gutter)
+        x: (page.availableWidth - width) / 2
+        columns: page.wide ? 2 : 1
+        columnSpacing: 16
+        rowSpacing: 16
+
+        Item { Layout.columnSpan: cards.columns; Layout.preferredHeight: 8 }
+
+        Label {
+            Layout.columnSpan: cards.columns
+            Layout.fillWidth: true
+            text: qsTr("Settings")
+            font.pixelSize: page.wide ? 44 : 34
+            font.weight: Font.DemiBold
+        }
+
+        Label {
+            visible: text.length > 0
+            Layout.columnSpan: cards.columns
+            Layout.fillWidth: true
+            text: page.game.settings.message
+            color: "#ffb8a4"
+            wrapMode: Text.WordWrap
+        }
+
+        SettingsCard {
+            heading: qsTr("Gameplay")
+            SettingSlider { label: qsTr("Computer difficulty"); key: "difficulty"; limit: 100 }
+            Label { text: qsTr("Time per turn"); color: page.colors.muted }
+            ComboBox {
+                objectName: "timerSetting"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 46
+                model: page.timerOptions.map(function(seconds) {
+                    return seconds ? qsTr("%1 seconds").arg(seconds) : qsTr("Off")
+                })
+                currentIndex: page.timerOptions.indexOf(page.game.settings.turnTime)
+                Accessible.name: qsTr("Time per turn")
+                onActivated: function(index) { page.game.setSetting("turnTime", page.timerOptions[index]) }
+            }
+            Switch {
+                objectName: "touchMoveSetting"
+                Layout.fillWidth: true
+                Layout.minimumHeight: 44
+                text: qsTr("Touch-move")
+                checked: page.game.settings.touchMove
+                onToggled: page.game.setSetting("touchMove", checked)
+            }
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Selecting a movable piece commits you to moving it.")
+                color: page.colors.muted
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        SettingsCard {
+            heading: qsTr("Sound")
+            Switch {
+                objectName: "soundSetting"
+                Layout.fillWidth: true
+                Layout.minimumHeight: 44
+                text: qsTr("Enable sound")
+                checked: page.game.settings.sound
+                onToggled: page.game.setSetting("sound", checked)
+            }
+            SettingSlider { label: qsTr("Sound effects"); key: "effects"; enabled: page.game.settings.sound }
+            SettingSlider { label: qsTr("Menu music"); key: "menuMusic"; enabled: page.game.settings.sound }
+            SettingSlider { label: qsTr("Game music"); key: "gameMusic"; enabled: page.game.settings.sound }
+        }
+
+        SettingsCard {
+            heading: qsTr("Board appearance")
+            RadioButton {
+                Layout.minimumHeight: 44
+                text: qsTr("Classic")
+                checked: page.game.settings.theme === 0
+                onClicked: page.game.setSetting("theme", 0)
+            }
+            RadioButton {
+                Layout.minimumHeight: 44
+                text: qsTr("Emerald")
+                checked: page.game.settings.theme === 1
+                onClicked: page.game.setSetting("theme", 1)
+            }
+            RadioButton {
+                Layout.minimumHeight: 44
+                text: qsTr("Ocean")
+                checked: page.game.settings.theme === 2
+                onClicked: page.game.setSetting("theme", 2)
+            }
+            RowLayout {
+                spacing: 0
+                Repeater {
+                    model: 4
+                    Rectangle {
+                        required property int index
+                        width: 42
+                        height: 36
+                        color: index % 2 ? page.colors.dark : page.colors.light
+                    }
+                }
+            }
+        }
+        Item { Layout.columnSpan: cards.columns; Layout.preferredHeight: 12 }
+    }
+}

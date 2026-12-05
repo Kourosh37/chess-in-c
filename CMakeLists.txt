@@ -12,13 +12,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(CHESS_FETCH_RAYLIB "Fetch raylib automatically when not installed" ON)
 option(CHESS_ENABLE_WARNINGS "Enable common warning flags" ON)
 option(CHESS_BUILD_APP "Build GUI application target" ON)
 option(CHESS_BUILD_ENGINE_BENCH "Build engine benchmark CLI target" ON)
 option(CHESS_ENABLE_ENGINE_TESTS "Register engine bench tests in CTest" ON)
 option(CHESS_BUILD_STORAGE_TESTS "Build settings persistence regression tests" ON)
-option(CHESS_WINDOWS_PORTABLE_RUNTIME "Prefer static runtime linkage on Windows for portable release artifacts" ON)
+option(CHESS_WINDOWS_PORTABLE_RUNTIME "Use the static MSVC runtime for a static Qt SDK" OFF)
 option(CHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME "Force fully static GNU runtime linkage on Windows (advanced)" OFF)
 set(CHESS_RELEASE_VERSION "${PROJECT_VERSION}" CACHE STRING "Version label used for release package naming")
 set(_chess_default_release_arch "x64")
@@ -59,56 +58,47 @@ set(CHESS_STORAGE_SOURCES
 )
 
 # ------------------------------------------------------------
-# Raylib dependency resolution
+# Qt Quick application (the engine and storage tests do not require Qt)
 # ------------------------------------------------------------
 if(CHESS_BUILD_APP)
-    find_package(raylib QUIET)
-    if(NOT raylib_FOUND)
-        if(CHESS_FETCH_RAYLIB)
-            include(FetchContent)
-            set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-            set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
-
-            FetchContent_Declare(
-                raylib
-                GIT_REPOSITORY https://github.com/raysan5/raylib.git
-                GIT_TAG 5.5
-            )
-            FetchContent_MakeAvailable(raylib)
-        else()
-            message(FATAL_ERROR "raylib not found. Install it or set CHESS_FETCH_RAYLIB=ON")
-        endif()
-    endif()
-endif()
-
-# ------------------------------------------------------------
-# Application target
-# ------------------------------------------------------------
-if(CHESS_BUILD_APP)
-    set(CHESS_SOURCES
-        src/main.c
-        src/core/audio.c
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Multimedia)
+    qt_standard_project_setup(REQUIRES 6.8)
+    qt_add_executable(chess_app
+        src/qt/main.cpp
+        src/qt/audio.cpp
+        src/qt/game_controller.cpp
+        src/qt/game_controller.hpp
         src/core/game_state.cpp
-        src/core/main_loop.c
-        src/core/platform_dialog.c
-        src/core/threading.c
         ${CHESS_ENGINE_CORE_SOURCES}
-        src/gui/font.c
-        src/gui/renderer.c
-        src/gui/ui_widgets.c
-        src/gui/screens/menu_screen.c
-        src/gui/screens/play_screen.c
-        src/gui/screens/settings_screen.c
-        ${CHESS_STORAGE_SOURCES}
-    )
-
-    add_executable(chess_app ${CHESS_SOURCES})
-
+        ${CHESS_STORAGE_SOURCES})
     target_include_directories(chess_app PRIVATE include)
-    target_link_libraries(chess_app PRIVATE raylib Threads::Threads)
-    if(MSVC)
-        target_compile_options(chess_app PRIVATE /experimental:c11atomics)
-    endif()
+    target_link_libraries(chess_app PRIVATE
+        Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Multimedia Threads::Threads)
+    set_target_properties(chess_app PROPERTIES
+        WIN32_EXECUTABLE TRUE
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_GUI_IDENTIFIER com.kourosh37.chess
+        QT_ANDROID_PACKAGE_NAME com.kourosh37.chess)
+
+    set(chess_qml
+        qml/Main.qml qml/ActionButton.qml qml/ChessBoard.qml
+        qml/HomeScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml)
+    foreach(qml_file IN LISTS chess_qml)
+        get_filename_component(qml_name "${qml_file}" NAME)
+        set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_name}")
+    endforeach()
+    qt_add_qml_module(chess_app URI Chess QML_FILES ${chess_qml})
+
+    set(chess_assets assets/icons/app_icon.png)
+    foreach(piece IN ITEMS bp bn bb br bq bk wp wn wb wr wq wk)
+        list(APPEND chess_assets "assets/pieces/staunton/${piece}.png")
+    endforeach()
+    foreach(sound IN ITEMS ui_click piece_move piece_capture piece_promotion king_check
+                           game_over game_victory piece_select)
+        list(APPEND chess_assets "assets/sfx/${sound}.wav")
+    endforeach()
+    list(APPEND chess_assets assets/sfx/menu_bgm.mp3 assets/sfx/game_bgm.mp3)
+    qt_add_resources(chess_app "chess_assets" PREFIX "/" FILES ${chess_assets})
 
     if(CHESS_ENABLE_WARNINGS)
         if(MSVC)
@@ -117,13 +107,9 @@ if(CHESS_BUILD_APP)
             target_compile_options(chess_app PRIVATE -Wall -Wextra -Wpedantic)
         endif()
     endif()
-
-    if(WIN32 AND CHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
-        # Advanced mode only; can reduce compatibility on some Windows systems.
-        target_link_options(chess_app PRIVATE -static -static-libgcc)
-    endif()
 endif()
 
+# ------------------------------------------------------------
 # Explicit Windows system libraries for MinGW/clang toolchains.
 if(WIN32 AND CHESS_BUILD_APP)
     # Embed icon in chess_app.exe so Explorer/Desktop shows custom file icon.
@@ -204,7 +190,7 @@ endif()
 # ------------------------------------------------------------
 # Linux release package target (.run + .tar.gz)
 # ------------------------------------------------------------
-if(UNIX AND NOT APPLE AND CHESS_BUILD_APP)
+if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP)
     add_custom_target(chess_linux_release
         COMMAND ${CMAKE_COMMAND}
             -DCHESS_APP_EXE=$<TARGET_FILE:chess_app>

@@ -1,0 +1,315 @@
+#include "game_controller.hpp"
+
+#include <QtConcurrentRun>
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+QString pieceImage(Side side, PieceType piece)
+{
+    return QStringLiteral("qrc:/assets/pieces/staunton/%1%2.png")
+        .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'),
+             QLatin1Char("pnbrqk"[piece]));
+}
+
+QString sideName(Side side)
+{
+    return side == SIDE_WHITE ? GameController::tr("White") : GameController::tr("Black");
+}
+
+Side opposite(Side side)
+{
+    return side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+}
+}
+
+GameController::GameController(QObject* parent) : QObject(parent)
+{
+    app_init(&app_);
+    updateAudio();
+    connect(&timer_, &QTimer::timeout, this, &GameController::tick);
+    connect(&search_, &QFutureWatcher<SearchResult>::finished, this, [this] {
+        searchActive_ = false;
+        tick();
+        if (!canceled_ && thinking())
+            apply(search_.result().best_move);
+        requestAiMove();
+    });
+    elapsed_.start();
+    timer_.start(25);
+}
+
+GameController::~GameController()
+{
+    canceled_ = true;
+    search_.waitForFinished();
+    if (app_.settings_dirty)
+        app_save_settings(&app_);
+}
+
+QVariantList GameController::squares() const
+{
+    QVariantList cells;
+    cells.reserve(64);
+    const auto turn = app_.position.side_to_move;
+    const int checkedKing = engine_in_check(&app_.position, turn)
+        ? engine_find_king_square(&app_.position, turn) : -1;
+    for (int index = 0; index < 64; ++index) {
+        const int row = index / 8;
+        const int column = index % 8;
+        const int square = flipped() ? row * 8 + 7 - column : (7 - row) * 8 + column;
+        Side side;
+        PieceType piece;
+        const bool occupied = position_piece_at(&app_.position, square, &side, &piece);
+        QString label = QStringLiteral("%1%2").arg(QLatin1Char('a' + square % 8)).arg(square / 8 + 1);
+        if (occupied) {
+            const QString names[] = {tr("pawn"), tr("knight"), tr("bishop"), tr("rook"), tr("queen"), tr("king")};
+            label = tr("%1, %2 %3").arg(label, sideName(side), names[piece]);
+        }
+        const auto* begin = app_.legal_moves.moves;
+        const bool legal = app_.has_selection && std::any_of(begin, begin + app_.legal_moves.count,
+            [&](Move move) { return move.from == app_.selected_square && move.to == square; });
+        cells.append(QVariantMap{
+            {QStringLiteral("square"), square},
+            {QStringLiteral("source"), occupied ? pieceImage(side, piece) : QString()},
+            {QStringLiteral("label"), label},
+            {QStringLiteral("selected"), square == app_.selected_square},
+            {QStringLiteral("legal"), legal},
+            {QStringLiteral("last"), square == app_.last_move_from || square == app_.last_move_to},
+            {QStringLiteral("check"), square == checkedKing},
+            {QStringLiteral("file"), row == 7 ? QString(QLatin1Char('a' + square % 8)) : QString()},
+            {QStringLiteral("rank"), column == 0 ? QString::number(square / 8 + 1) : QString()}
+        });
+    }
+    return cells;
+}
+
+QStringList GameController::history() const
+{
+    QStringList lines;
+    for (int i = 0; i < app_.move_log_count; ++i)
+        lines.append(QString::fromUtf8(app_.move_log[i]));
+    return lines;
+}
+
+QVariantMap GameController::settings() const
+{
+    return {
+        {QStringLiteral("theme"), app_.theme},
+        {QStringLiteral("difficulty"), app_.ai_difficulty},
+        {QStringLiteral("touchMove"), app_.touch_move_enabled},
+        {QStringLiteral("turnTime"), app_.turn_timer_enabled ? app_.turn_time_seconds : 0},
+        {QStringLiteral("sound"), app_.sound_enabled},
+        {QStringLiteral("effects"), app_.sfx_volume},
+        {QStringLiteral("menuMusic"), app_.menu_music_volume},
+        {QStringLiteral("gameMusic"), app_.game_music_volume},
+        {QStringLiteral("message"), QString::fromUtf8(app_.settings_status)}
+    };
+}
+
+QString GameController::status() const
+{
+    const auto turn = app_.position.side_to_move;
+    const bool check = engine_in_check(&app_.position, turn);
+    if (app_.timeout_game_over)
+        return tr("%1 wins on time").arg(sideName(opposite(app_.timeout_loser)));
+    if (finished())
+        return check ? tr("%1 wins by checkmate").arg(sideName(opposite(turn))) : tr("Draw by stalemate");
+    if (promotionPending())
+        return tr("Choose a promotion");
+    if (thinking())
+        return tr("Computer is thinking…");
+    return check ? tr("%1 is in check").arg(sideName(turn)) : tr("%1 to move").arg(sideName(turn));
+}
+
+QString GameController::clock() const
+{
+    if (!app_.turn_timer_enabled)
+        return {};
+    const int seconds = static_cast<int>(std::ceil(app_.turn_time_remaining));
+    return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
+}
+
+QString GameController::playerName() const
+{
+    return QString::fromUtf8(app_.profile.username);
+}
+
+void GameController::start(bool localPlay, bool humanBlack)
+{
+    canceled_ = true;
+    captures_[SIDE_WHITE].clear();
+    captures_[SIDE_BLACK].clear();
+    promotionTarget_ = -1;
+    app_.human_side = humanBlack ? SIDE_BLACK : SIDE_WHITE;
+    app_start_game(&app_, localPlay ? MODE_LOCAL : MODE_SINGLE);
+    elapsed_.restart();
+    updateAudio();
+    emit boardChanged();
+    emit clockChanged();
+    requestAiMove();
+}
+
+void GameController::leave()
+{
+    canceled_ = true;
+    promotionTarget_ = -1;
+    app_.screen = SCREEN_MENU;
+    app_.move_animating = false;
+    app_.delayed_sfx_pending = false;
+    updateAudio();
+    emit boardChanged();
+}
+
+void GameController::selectSquare(int square)
+{
+    if (!active() || finished() || thinking() || promotionPending() || square < 0 || square >= 64)
+        return;
+    const auto* begin = app_.legal_moves.moves;
+    const auto* end = begin + app_.legal_moves.count;
+    const auto* move = std::find_if(begin, end, [&](Move candidate) {
+        return app_.has_selection && candidate.from == app_.selected_square && candidate.to == square;
+    });
+    if (move != end) {
+        if (move->flags & MOVE_FLAG_PROMOTION) {
+            promotionTarget_ = square;
+            emit boardChanged();
+        } else {
+            apply(*move);
+        }
+        return;
+    }
+    if (app_.has_selection && app_.touch_move_enabled)
+        return;
+    app_.has_selection = square != app_.selected_square &&
+        std::any_of(begin, end, [&](Move candidate) { return candidate.from == square; });
+    app_.selected_square = app_.has_selection ? square : -1;
+    if (app_.has_selection)
+        audio_play(AUDIO_SFX_PIECE_SELECT);
+    emit boardChanged();
+}
+
+void GameController::promote(int piece)
+{
+    if (!active() || finished() || !promotionPending())
+        return;
+    for (int i = 0; i < app_.legal_moves.count; ++i) {
+        const auto move = app_.legal_moves.moves[i];
+        if (move.from == app_.selected_square && move.to == promotionTarget_ && move.promotion == piece) {
+            promotionTarget_ = -1;
+            apply(move);
+            return;
+        }
+    }
+}
+
+void GameController::cancelPromotion()
+{
+    if (!promotionPending())
+        return;
+    promotionTarget_ = -1;
+    emit boardChanged();
+}
+
+void GameController::apply(Move move)
+{
+    const auto capturer = app_.position.side_to_move;
+    Side capturedSide;
+    PieceType capturedPiece;
+    int captureSquare = move.to;
+    if (move.flags & MOVE_FLAG_EN_PASSANT)
+        captureSquare += capturer == SIDE_WHITE ? -8 : 8;
+    const bool capture = (move.flags & MOVE_FLAG_CAPTURE) &&
+        position_piece_at(&app_.position, captureSquare, &capturedSide, &capturedPiece);
+    if (!app_apply_move(&app_, move))
+        return;
+    if (capture)
+        captures_[capturer].append(pieceImage(capturedSide, capturedPiece));
+    elapsed_.restart();
+    emit boardChanged();
+    emit clockChanged();
+    if (finished())
+        emit settingsChanged();
+    requestAiMove();
+}
+
+void GameController::tick()
+{
+    const auto previousClock = clock();
+    const bool gameWasOver = finished();
+    const bool saveWasPending = app_.settings_save_pending;
+    app_tick(&app_, elapsed_.restart() / 1000.0f);
+    if (clock() != previousClock)
+        emit clockChanged();
+    if (!gameWasOver && finished()) {
+        canceled_ = true;
+        promotionTarget_ = -1;
+        emit boardChanged();
+        emit settingsChanged();
+    } else if (saveWasPending && !app_.settings_save_pending) {
+        emit settingsChanged();
+    }
+}
+
+void GameController::requestAiMove()
+{
+    if (!thinking() || searchActive_)
+        return;
+    canceled_ = false;
+    searchActive_ = true;
+    search_.setFuture(QtConcurrent::run([position = app_.position, limits = app_.ai_limits, this] {
+        SearchResult result{};
+        search_best_move_cancelable(&position, &limits, &result, &canceled_);
+        return result;
+    }));
+}
+
+void GameController::setSetting(const QString& name, const QVariant& value)
+{
+    const auto volume = [&] {
+        const float candidate = value.toFloat();
+        return std::isfinite(candidate) ? std::clamp(candidate, 0.0f, 1.0f) : 0.0f;
+    };
+    if (name == QStringLiteral("theme"))
+        app_.theme = static_cast<ColorTheme>(std::clamp(value.toInt(), 0, 2));
+    else if (name == QStringLiteral("difficulty"))
+        app_set_ai_difficulty(&app_, value.toInt());
+    else if (name == QStringLiteral("touchMove"))
+        app_.touch_move_enabled = value.toBool();
+    else if (name == QStringLiteral("turnTime") && !active()) {
+        app_.turn_time_seconds = value.toInt() >= 10 ? std::clamp(value.toInt(), 10, 600) : 0;
+        app_.turn_timer_enabled = app_.turn_time_seconds != 0;
+    } else if (name == QStringLiteral("sound"))
+        app_.sound_enabled = value.toBool();
+    else if (name == QStringLiteral("effects"))
+        app_.sfx_volume = volume();
+    else if (name == QStringLiteral("menuMusic"))
+        app_.menu_music_volume = volume();
+    else if (name == QStringLiteral("gameMusic"))
+        app_.game_music_volume = volume();
+    else
+        return;
+
+    app_settings_changed(&app_);
+    updateAudio();
+    emit settingsChanged();
+    emit clockChanged();
+}
+
+void GameController::saveSettings()
+{
+    if (app_.settings_dirty)
+        app_save_settings(&app_);
+    emit settingsChanged();
+}
+
+void GameController::updateAudio()
+{
+    audio_set_sfx_volume(app_.sfx_volume);
+    audio_set_menu_music_volume(app_.menu_music_volume);
+    audio_set_game_music_volume(app_.game_music_volume);
+    audio_set_enabled(app_.sound_enabled);
+    audio_set_game_music_active(active());
+    audio_set_menu_music_active(!active());
+}

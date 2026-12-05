@@ -271,7 +271,7 @@ bool file_io_write_atomic(const char* path, const void* data, size_t size) {
     HANDLE handle = INVALID_HANDLE_VALUE;
     static LONG counter;
     if (target == NULL) return false;
-    temporary = malloc((wcslen(target) + 64) * sizeof(*temporary));
+    temporary = static_cast<wchar_t*>(malloc((wcslen(target) + 64) * sizeof(*temporary)));
     if (temporary == NULL) { free(target); SetLastError(ERROR_NOT_ENOUGH_MEMORY); return fail("Could not allocate settings path"); }
     for (int attempt = 0; attempt < 32; ++attempt) {
         swprintf(temporary, wcslen(target) + 64, L"%ls.tmp-%lu-%ld", target,

@@ -1,0 +1,82 @@
+#pragma once
+
+#include <QElapsedTimer>
+#include <QFutureWatcher>
+#include <QObject>
+#include <QStringList>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include "game_state.h"
+
+class GameController : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QVariantList squares READ squares NOTIFY boardChanged)
+    Q_PROPERTY(QStringList history READ history NOTIFY boardChanged)
+    Q_PROPERTY(QStringList whiteCaptures READ whiteCaptures NOTIFY boardChanged)
+    Q_PROPERTY(QStringList blackCaptures READ blackCaptures NOTIFY boardChanged)
+    Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
+    Q_PROPERTY(QString status READ status NOTIFY boardChanged)
+    Q_PROPERTY(QString clock READ clock NOTIFY clockChanged)
+    Q_PROPERTY(QString playerName READ playerName NOTIFY settingsChanged)
+    Q_PROPERTY(quint32 wins READ wins NOTIFY settingsChanged)
+    Q_PROPERTY(quint32 losses READ losses NOTIFY settingsChanged)
+    Q_PROPERTY(bool active READ active NOTIFY boardChanged)
+    Q_PROPERTY(bool finished READ finished NOTIFY boardChanged)
+    Q_PROPERTY(bool thinking READ thinking NOTIFY boardChanged)
+    Q_PROPERTY(bool blackTurn READ blackTurn NOTIFY boardChanged)
+    Q_PROPERTY(bool flipped READ flipped NOTIFY boardChanged)
+    Q_PROPERTY(bool local READ local NOTIFY boardChanged)
+    Q_PROPERTY(bool promotionPending READ promotionPending NOTIFY boardChanged)
+
+public:
+    explicit GameController(QObject* parent = nullptr);
+    ~GameController() override;
+
+    QVariantList squares() const;
+    QStringList history() const;
+    QStringList whiteCaptures() const { return captures_[SIDE_WHITE]; }
+    QStringList blackCaptures() const { return captures_[SIDE_BLACK]; }
+    QVariantMap settings() const;
+    QString status() const;
+    QString clock() const;
+    QString playerName() const;
+    quint32 wins() const { return app_.profile.wins; }
+    quint32 losses() const { return app_.profile.losses; }
+    bool active() const { return app_.screen == SCREEN_PLAY; }
+    bool finished() const { return app_.game_over; }
+    bool thinking() const { return active() && !finished() && !app_is_human_turn(&app_); }
+    bool blackTurn() const { return app_.position.side_to_move == SIDE_BLACK; }
+    bool flipped() const { return local() ? blackTurn() : app_.human_side == SIDE_BLACK; }
+    bool local() const { return app_.mode == MODE_LOCAL; }
+    bool promotionPending() const { return promotionTarget_ >= 0; }
+
+    Q_INVOKABLE void start(bool localPlay, bool humanBlack = false);
+    Q_INVOKABLE void leave();
+    Q_INVOKABLE void selectSquare(int square);
+    Q_INVOKABLE void promote(int piece);
+    Q_INVOKABLE void cancelPromotion();
+    Q_INVOKABLE void setSetting(const QString& name, const QVariant& value);
+    Q_INVOKABLE void saveSettings();
+
+signals:
+    void boardChanged();
+    void clockChanged();
+    void settingsChanged();
+
+private:
+    void tick();
+    void requestAiMove();
+    void apply(Move move);
+    void updateAudio();
+
+    ChessApp app_{};
+    QStringList captures_[2];
+    int promotionTarget_ = -1;
+    QTimer timer_;
+    QElapsedTimer elapsed_;
+    QFutureWatcher<SearchResult> search_;
+    std::atomic_bool canceled_{false};
+    bool searchActive_ = false;
+};

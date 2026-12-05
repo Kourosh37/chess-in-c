@@ -1,0 +1,238 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: window
+    objectName: "chessWindow"
+    required property var game
+    width: 1240
+    height: 860
+    minimumWidth: 320
+    minimumHeight: 420
+    visible: true
+    title: qsTr("Chess")
+    color: colors.background
+
+    property bool settingsOpen: false
+    property bool exitConfirmed: false
+    readonly property bool compact: width < 720
+    readonly property int gutter: width < 500 ? 14 : compact ? 24 : 36
+    readonly property var colors: ({
+        background: "#111919", panel: "#1a2525", raised: "#233332",
+        ink: "#132120", text: "#f4f4e9", muted: "#a9bfba", rule: "#314541",
+        accent: "#c5e0a1", accentPressed: "#a9c783", selection: "#c7da83",
+        lastLight: "#e1dd92", lastDark: "#a5b56d",
+        light: ["#e6d9ba", "#e0e6cd", "#e3e6df"][game.settings.theme],
+        dark: ["#8b624d", "#617e69", "#607b91"][game.settings.theme]
+    })
+
+    palette.window: colors.background
+    palette.base: colors.panel
+    palette.button: colors.raised
+    palette.highlight: colors.accent
+    palette.windowText: colors.text
+    palette.text: colors.text
+    palette.buttonText: colors.text
+    palette.highlightedText: colors.ink
+    font.pixelSize: 15
+
+    function home() {
+        if (settingsOpen) {
+            game.saveSettings()
+            settingsOpen = false
+        } else if (game.active && !game.finished) {
+            leaveDialog.open()
+        } else if (game.active) {
+            game.leave()
+        }
+    }
+
+    onClosing: function(event) {
+        if (!exitConfirmed && game.active && !game.finished) {
+            event.accepted = false
+            exitDialog.open()
+        }
+    }
+
+    header: Rectangle {
+        color: window.colors.background
+        implicitHeight: window.compact ? 62 : 76
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: window.gutter
+            anchors.rightMargin: window.gutter
+            spacing: 10
+
+            ActionButton {
+                objectName: "homeButton"
+                paletteColors: window.colors
+                text: qsTr("♞  Chess")
+                font.pixelSize: window.compact ? 17 : 19
+                Accessible.name: qsTr("Chess home")
+                onClicked: window.home()
+            }
+            Item { Layout.fillWidth: true }
+            ActionButton {
+                objectName: "settingsButton"
+                visible: !window.settingsOpen && !window.game.active
+                paletteColors: window.colors
+                text: qsTr("Settings")
+                onClicked: window.settingsOpen = true
+            }
+            ActionButton {
+                visible: window.settingsOpen || window.game.active
+                paletteColors: window.colors
+                text: window.settingsOpen ? qsTr("Done") : qsTr("Leave game")
+                onClicked: window.home()
+            }
+        }
+
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: window.colors.rule
+        }
+    }
+
+    Loader {
+        id: screen
+        anchors.fill: parent
+        sourceComponent: window.settingsOpen ? settingsPage : window.game.active ? matchPage : homePage
+    }
+
+    Component {
+        id: homePage
+        HomeScreen {
+            game: window.game
+            colors: window.colors
+            gutter: window.gutter
+            onPlayComputer: sideDialog.open()
+            onPlayLocal: window.game.start(true, false)
+        }
+    }
+    Component {
+        id: matchPage
+        MatchScreen {
+            game: window.game
+            colors: window.colors
+            gutter: window.gutter
+            onPlayAgain: window.home()
+        }
+    }
+    Component {
+        id: settingsPage
+        SettingsScreen {
+            game: window.game
+            colors: window.colors
+            gutter: window.gutter
+        }
+    }
+
+    Dialog {
+        id: sideDialog
+        objectName: "sideDialog"
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(440, window.width - 28)
+        modal: true
+        title: qsTr("Choose your side")
+        padding: 18
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle { radius: 16; color: window.colors.panel; border.color: window.colors.rule }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: 10
+            ActionButton {
+                objectName: "playWhiteButton"
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                primary: true
+                text: qsTr("Play as White")
+                onClicked: { sideDialog.close(); window.game.start(false, false) }
+            }
+            ActionButton {
+                objectName: "playBlackButton"
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                text: qsTr("Play as Black")
+                onClicked: { sideDialog.close(); window.game.start(false, true) }
+            }
+        }
+    }
+
+    Dialog {
+        id: leaveDialog
+        objectName: "leaveDialog"
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(420, window.width - 28)
+        modal: true
+        title: qsTr("Leave this game?")
+        standardButtons: Dialog.Yes | Dialog.Cancel
+        Label {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTr("Your current match will end.")
+        }
+        onAccepted: window.game.leave()
+    }
+
+    Dialog {
+        id: exitDialog
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(420, window.width - 28)
+        modal: true
+        title: qsTr("Exit Chess?")
+        standardButtons: Dialog.Yes | Dialog.Cancel
+        Label {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTr("Your current match will end.")
+        }
+        onAccepted: {
+            window.exitConfirmed = true
+            window.close()
+        }
+    }
+
+    Dialog {
+        id: promotionDialog
+        objectName: "promotionDialog"
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(360, window.width - 28)
+        modal: true
+        title: qsTr("Promote your pawn")
+        closePolicy: Popup.CloseOnEscape
+        background: Rectangle { radius: 16; color: window.colors.panel; border.color: window.colors.rule }
+        onRejected: window.game.cancelPromotion()
+
+        GridLayout {
+            width: parent.width
+            columns: 2
+            Repeater {
+                model: [qsTr("Queen"), qsTr("Rook"), qsTr("Bishop"), qsTr("Knight")]
+                ActionButton {
+                    required property int index
+                    required property string modelData
+                    Layout.fillWidth: true
+                    paletteColors: window.colors
+                    primary: index === 0
+                    text: modelData
+                    onClicked: window.game.promote(4 - index)
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: window.game
+        function onBoardChanged() {
+            if (window.game.promotionPending && !promotionDialog.visible)
+                promotionDialog.open()
+            else if (!window.game.promotionPending && promotionDialog.visible)
+                promotionDialog.close()
+        }
+    }
+}
