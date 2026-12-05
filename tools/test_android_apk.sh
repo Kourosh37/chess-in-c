@@ -7,7 +7,7 @@ activity="$package/org.qtproject.qt.android.bindings.QtActivity"
 
 adb install -r "$apk"
 adb shell am force-stop "$package"
-log_start="$(adb shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')"
+log_start="$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')"
 adb shell am start -W -n "$activity"
 
 for ((attempt = 0; attempt < 30; ++attempt)); do
