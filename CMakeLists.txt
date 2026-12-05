@@ -83,6 +83,16 @@ if(CHESS_BUILD_APP)
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_GUI_IDENTIFIER com.kourosh37.chess
         QT_ANDROID_PACKAGE_NAME com.kourosh37.chess)
+    if(ANDROID)
+        math(EXPR chess_android_version_code
+            "${PROJECT_VERSION_MAJOR} * 1000000 + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH}")
+        set_target_properties(chess_session PROPERTIES POSITION_INDEPENDENT_CODE ON)
+        set_target_properties(chess_app PROPERTIES
+            QT_ANDROID_MIN_SDK_VERSION 28
+            QT_ANDROID_TARGET_SDK_VERSION 34
+            QT_ANDROID_VERSION_CODE "${chess_android_version_code}"
+            QT_ANDROID_VERSION_NAME "${CHESS_RELEASE_VERSION}")
+    endif()
 
     set(chess_qml
         qml/Main.qml qml/ActionButton.qml qml/ChessBoard.qml

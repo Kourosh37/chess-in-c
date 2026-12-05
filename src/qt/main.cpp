@@ -2,6 +2,9 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#ifdef Q_OS_ANDROID
+#include <QQuickWindow>
+#endif
 #include <QStandardPaths>
 #include <QTimer>
 
@@ -37,6 +40,16 @@ int main(int argc, char** argv)
             });
         }
         engine.loadFromModule(QStringLiteral("Chess"), QStringLiteral("Main"));
+#ifdef Q_OS_ANDROID
+        if (!engine.rootObjects().isEmpty()) {
+            auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+            if (window) {
+                QObject::connect(window, &QQuickWindow::frameSwapped, &app, [] {
+                    qInfo("Chess Android UI ready");
+                }, Qt::SingleShotConnection);
+            }
+        }
+#endif
         exitCode = engine.rootObjects().isEmpty() ? 1 : app.exec();
     }
     audio_shutdown();
