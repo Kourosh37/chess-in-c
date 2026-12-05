@@ -315,12 +315,29 @@ jobs:
             --out "$output" "${apks[0]}"
           "$tools/apksigner" verify --verbose "$output"
           badging="$("$tools/aapt" dump badging "$output")"
-          grep -Fq "package: name='com.kourosh37.chess'" <<< "$badging"
-          grep -Fq "versionName='$VERSION'" <<< "$badging"
-          grep -Fxq "application-label:'Chess37'" <<< "$badging"
-          grep -E '^application-icon-.*chess37_icon' <<< "$badging"
-          grep -E "native-code:.*'arm64-v8a'" <<< "$badging"
-          grep -E "native-code:.*'x86_64'" <<< "$badging"
+          require_badging() {
+            if ! grep -Eq "$1" <<< "$badging"; then
+              echo "::error::APK validation failed: $2"
+              printf '%s\n' "$badging"
+              exit 1
+            fi
+          }
+          require_badging "^package: name='com[.]kourosh37[.]chess' " "unexpected application ID"
+          require_badging "versionName='$VERSION'" "unexpected version name"
+          require_badging "^application-label:'Chess37'$" "unexpected application label"
+          # AAPT2 can shorten the stored file path in a release APK.
+          icon="$(sed -n "s/^application:.* icon='\([^']*\)'.*/\1/p" <<< "$badging")"
+          if [[ -z "$icon" ]]; then
+            echo "::error::APK has no launcher icon"
+            exit 1
+          fi
+          icon_xml="$("$tools/aapt2" dump xmltree "$output" --file "$icon")"
+          if ! grep -Eq '^[[:space:]]*E: adaptive-icon([[:space:]]|$)' <<< "$icon_xml"; then
+            echo "::error::APK launcher icon is not adaptive"
+            exit 1
+          fi
+          require_badging "^native-code:.*'arm64-v8a'" "ARM64 libraries are missing"
+          require_badging "^native-code:.*'x86_64'" "x86-64 libraries are missing"
           (cd build-android/release && sha256sum -- "$name" > "$name.sha256")
       - name: Enable emulator acceleration
         run: |
