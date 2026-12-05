@@ -2,18 +2,8 @@ if(NOT UNIX OR APPLE)
     message(FATAL_ERROR "chess_linux_release packaging is only supported on Linux.")
 endif()
 
-if(NOT DEFINED CHESS_APP_EXE OR CHESS_APP_EXE STREQUAL "")
-    message(FATAL_ERROR "CHESS_APP_EXE is required.")
-endif()
-if(NOT EXISTS "${CHESS_APP_EXE}")
-    message(FATAL_ERROR "CHESS_APP_EXE does not exist: ${CHESS_APP_EXE}")
-endif()
-
-if(NOT DEFINED CHESS_SOURCE_ASSETS OR CHESS_SOURCE_ASSETS STREQUAL "")
-    message(FATAL_ERROR "CHESS_SOURCE_ASSETS is required.")
-endif()
-if(NOT EXISTS "${CHESS_SOURCE_ASSETS}")
-    message(FATAL_ERROR "assets directory was not found: ${CHESS_SOURCE_ASSETS}")
+if(NOT EXISTS "${CHESS_BUNDLE_DIR}/chess_app")
+    message(FATAL_ERROR "The deployed Qt bundle must contain chess_app.")
 endif()
 
 if(NOT DEFINED CHESS_OUT_DIR OR CHESS_OUT_DIR STREQUAL "")
@@ -59,11 +49,7 @@ file(REMOVE_RECURSE "${_stage_dir}")
 file(MAKE_DIRECTORY "${_release_dir}")
 file(MAKE_DIRECTORY "${_stage_chess_dir}")
 
-file(COPY "${CHESS_APP_EXE}" DESTINATION "${_stage_chess_dir}")
-file(COPY "${CHESS_SOURCE_ASSETS}" DESTINATION "${_stage_chess_dir}")
-if(EXISTS "${CHESS_SOURCE_DIR}/LICENSE")
-    file(COPY "${CHESS_SOURCE_DIR}/LICENSE" DESTINATION "${_stage_chess_dir}")
-endif()
+file(COPY "${CHESS_BUNDLE_DIR}/" DESTINATION "${_stage_chess_dir}")
 
 set(_launcher_file "${_stage_chess_dir}/run.sh")
 file(WRITE "${_launcher_file}" [=[

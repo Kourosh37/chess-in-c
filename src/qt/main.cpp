@@ -3,6 +3,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include "game_controller.hpp"
 
@@ -12,6 +13,7 @@ int main(int argc, char** argv)
     Q_INIT_RESOURCE(chess_assets);
     app.setApplicationName(QStringLiteral("Chess"));
     app.setOrganizationName(QStringLiteral("Chess"));
+    app.setDesktopFileName(QStringLiteral("chess-in-c"));
     app.setWindowIcon(QIcon(QStringLiteral(":/assets/icons/app_icon.png")));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 
@@ -26,6 +28,14 @@ int main(int argc, char** argv)
         GameController game;
         QQmlApplicationEngine engine;
         engine.setInitialProperties({{QStringLiteral("game"), QVariant::fromValue(&game)}});
+        bool qmlHealthy = true;
+        if (app.arguments().contains(QStringLiteral("--smoke-test"))) {
+            QObject::connect(&engine, &QQmlApplicationEngine::warnings, &app,
+                [&](const QList<QQmlError>&) { qmlHealthy = false; });
+            QTimer::singleShot(350, &engine, [&] {
+                app.exit(qmlHealthy ? 0 : 1);
+            });
+        }
         engine.loadFromModule(QStringLiteral("Chess"), QStringLiteral("Main"));
         exitCode = engine.rootObjects().isEmpty() ? 1 : app.exec();
     }

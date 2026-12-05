@@ -28,7 +28,7 @@ if(CMAKE_SYSTEM_PROCESSOR)
         set(_chess_default_release_arch "${_chess_proc_lower}")
     endif()
 endif()
-if(WIN32 AND CMAKE_C_COMPILER_ARCHITECTURE_ID MATCHES "^[Aa][Rr][Mm]64$")
+if(WIN32 AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID MATCHES "^[Aa][Rr][Mm]64$")
     set(_chess_default_release_arch "arm64")
 elseif(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4)
     set(_chess_default_release_arch "x86")
@@ -58,6 +58,10 @@ set(CHESS_STORAGE_SOURCES
 # Qt Quick application (the engine and storage tests do not require Qt)
 # ------------------------------------------------------------
 if(CHESS_BUILD_APP)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        # Distribution Qt plugins may have no existing ELF RUNPATH to rewrite.
+        set(QT_DEPLOY_USE_PATCHELF ON)
+    endif()
     find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Multimedia)
     qt_standard_project_setup(REQUIRES 6.8)
     add_library(chess_session STATIC
@@ -115,8 +119,9 @@ if(CHESS_BUILD_APP)
         target_link_libraries(chess_ui_tests PRIVATE chess_session Qt6::Quick Qt6::QuickControls2 Qt6::Test)
         target_compile_definitions(chess_ui_tests PRIVATE CHESS_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
         add_test(NAME qt_chess_ui COMMAND chess_ui_tests)
-        set_tests_properties(qt_chess_ui PROPERTIES
-            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+        add_test(NAME qt_app_startup COMMAND chess_app --smoke-test)
+        set_tests_properties(qt_chess_ui qt_app_startup PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;CHESS_CONFIG_DIR=${CMAKE_CURRENT_BINARY_DIR}/startup-config")
     endif()
 endif()
 
@@ -159,9 +164,50 @@ if(WIN32 AND CHESS_BUILD_APP)
 endif()
 
 # ------------------------------------------------------------
+# Relocatable Qt runtime for desktop bundles
+# ------------------------------------------------------------
+if(CHESS_BUILD_APP AND NOT CMAKE_CROSSCOMPILING)
+    if(WIN32 OR (UNIX AND NOT APPLE AND NOT ANDROID))
+        if(NOT WIN32)
+            # A relocatable bundle must also resolve indirect Qt dependencies.
+            target_link_options(chess_app PRIVATE "LINKER:--disable-new-dtags")
+            set_target_properties(chess_app PROPERTIES INSTALL_RPATH "$ORIGIN/lib")
+        endif()
+        install(TARGETS chess_app RUNTIME DESTINATION "." COMPONENT chess-bundle EXCLUDE_FROM_ALL)
+        install(FILES LICENSE DESTINATION "." COMPONENT chess-bundle EXCLUDE_FROM_ALL)
+        if(WIN32)
+            qt_generate_deploy_qml_app_script(TARGET chess_app OUTPUT_SCRIPT chess_deploy_qt NO_TRANSLATIONS)
+        else()
+            qt6_generate_deploy_script(TARGET chess_app OUTPUT_SCRIPT chess_deploy_qt CONTENT "
+                qt_deploy_qml_imports(TARGET chess_app PLUGINS_FOUND qml_plugins)
+                set(CHESS_QT_LIBRARY_DIR \"$<TARGET_FILE_DIR:Qt6::Core>\")
+                include(\"${CMAKE_CURRENT_SOURCE_DIR}/cmake/deploy_linux_qml_libraries.cmake\")
+                qt_deploy_runtime_dependencies(
+                    EXECUTABLE \"$<TARGET_FILE:chess_app>\"
+                    ADDITIONAL_MODULES \${qml_plugins}
+                    GENERATE_QT_CONF NO_TRANSLATIONS
+                    POST_INCLUDE_REGEXES \"libQt6[^/]*[.]so\")
+            ")
+        endif()
+        install(CODE "
+            set(QT_DEPLOY_BIN_DIR .)
+            set(QT_DEPLOY_LIB_DIR lib)
+            set(QT_DEPLOY_PLUGINS_DIR plugins)
+            set(QT_DEPLOY_QML_DIR qml)
+            include(\"${chess_deploy_qt}\")
+        " COMPONENT chess-bundle EXCLUDE_FROM_ALL)
+        set(CHESS_DESKTOP_BUNDLE_DIR "${CMAKE_BINARY_DIR}/release/qt-bundle")
+    elseif(APPLE)
+        install(TARGETS chess_app BUNDLE DESTINATION .)
+        qt_generate_deploy_qml_app_script(TARGET chess_app OUTPUT_SCRIPT chess_deploy_qt NO_TRANSLATIONS)
+        install(SCRIPT "${chess_deploy_qt}")
+    endif()
+endif()
+
+# ------------------------------------------------------------
 # Windows installer target (Inno Setup)
 # ------------------------------------------------------------
-if(WIN32 AND CHESS_BUILD_APP)
+if(WIN32 AND CHESS_BUILD_APP AND NOT CMAKE_CROSSCOMPILING)
     find_program(CHESS_ISCC_EXE
         NAMES iscc iscc.exe
         HINTS
@@ -178,19 +224,15 @@ if(WIN32 AND CHESS_BUILD_APP)
     endif()
 
     add_custom_target(chess_onefile
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${CHESS_DESKTOP_BUNDLE_DIR}"
+        COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config $<CONFIG>
+            --prefix "${CHESS_DESKTOP_BUNDLE_DIR}" --component chess-bundle
         COMMAND ${CMAKE_COMMAND}
-            -DCHESS_APP_EXE=$<TARGET_FILE:chess_app>
-            -DCHESS_SOURCE_ASSETS=${CMAKE_SOURCE_DIR}/assets
-            -DCHESS_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -DCHESS_BUNDLE_DIR=${CHESS_DESKTOP_BUNDLE_DIR}
             -DCHESS_OUT_DIR=${CMAKE_BINARY_DIR}/release
             -DCHESS_ISCC_EXE=${CHESS_ISCC_EXE}
             -DCHESS_RELEASE_VERSION=${CHESS_RELEASE_VERSION}
             -DCHESS_RELEASE_ARCH=${CHESS_RELEASE_ARCH}
-            -DCHESS_COMPILER_ID=${CMAKE_C_COMPILER_ID}
-            -DCHESS_COMPILER=${CMAKE_C_COMPILER}
-            -DCHESS_OBJDUMP=${CMAKE_OBJDUMP}
-            -DCHESS_PORTABLE_RUNTIME=${CHESS_WINDOWS_PORTABLE_RUNTIME}
-            -DCHESS_RUNTIME_DLLS=$<JOIN:$<TARGET_RUNTIME_DLLS:chess_app>,|>
             -P ${CMAKE_SOURCE_DIR}/cmake/build_windows_installer.cmake
         DEPENDS chess_app
         COMMENT "Building Windows installer (one-file) for Chess"
@@ -201,12 +243,13 @@ endif()
 # ------------------------------------------------------------
 # Linux release package target (.run + .tar.gz)
 # ------------------------------------------------------------
-if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP)
+if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP AND NOT CMAKE_CROSSCOMPILING)
     add_custom_target(chess_linux_release
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${CHESS_DESKTOP_BUNDLE_DIR}"
+        COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config $<CONFIG>
+            --prefix "${CHESS_DESKTOP_BUNDLE_DIR}" --component chess-bundle
         COMMAND ${CMAKE_COMMAND}
-            -DCHESS_APP_EXE=$<TARGET_FILE:chess_app>
-            -DCHESS_SOURCE_ASSETS=${CMAKE_SOURCE_DIR}/assets
-            -DCHESS_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -DCHESS_BUNDLE_DIR=${CHESS_DESKTOP_BUNDLE_DIR}
             -DCHESS_OUT_DIR=${CMAKE_BINARY_DIR}/release
             -DCHESS_RELEASE_VERSION=${CHESS_RELEASE_VERSION}
             -DCHESS_RELEASE_ARCH=${CHESS_RELEASE_ARCH}
@@ -217,7 +260,6 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP)
     )
 
     install(TARGETS chess_app RUNTIME DESTINATION lib/chess COMPONENT chess)
-    install(DIRECTORY assets DESTINATION lib/chess COMPONENT chess)
     install(FILES LICENSE DESTINATION share/doc/chess-in-c RENAME copyright COMPONENT chess)
     install(PROGRAMS tools/chess-linux-launcher.sh DESTINATION bin RENAME chess-in-c COMPONENT chess)
     install(FILES tools/chess-in-c.desktop DESTINATION share/applications COMPONENT chess)
@@ -234,21 +276,20 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP)
     string(REPLACE "-build." "~build." _native_package_version "${CHESS_RELEASE_VERSION}")
     set(CPACK_DEBIAN_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_DEBIAN_PACKAGE_SECTION "games")
-    # GLFW and miniaudio load these at runtime, so dpkg-shlibdeps cannot see them.
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "libgl1, libgl1-mesa-dri, libxrandr2, libxinerama1, libxcursor1, libxi6, libasound2t64 | libasound2")
+        "qt6-qpa-plugins, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_RPM_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
     set(CPACK_RPM_PACKAGE_LICENSE "MIT")
     set(CPACK_RPM_PACKAGE_REQUIRES
-        "libglvnd-glx, mesa-dri-drivers, libXrandr, libXinerama, libXcursor, libXi, alsa-lib")
+        "qt6-qtbase-gui, qt6-qtdeclarative, qt6-qtmultimedia")
     set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION "/usr/share/applications" "/usr/share/pixmaps")
     include(CPack)
 endif()
 
 # ------------------------------------------------------------
-# Engine benchmark target (no GUI/raylib dependency)
+# Engine benchmark target (no GUI or Qt dependency)
 # ------------------------------------------------------------
 if(CHESS_BUILD_ENGINE_BENCH)
     add_executable(chess_engine_bench
@@ -266,7 +307,7 @@ if(CHESS_BUILD_ENGINE_BENCH)
         endif()
     endif()
 
-    if(WIN32 AND CHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    if(WIN32 AND CHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         target_link_options(chess_engine_bench PRIVATE -static -static-libgcc)
     endif()
 endif()
@@ -324,7 +365,7 @@ if(BUILD_TESTING AND WIN32)
             -DCHESS_TEST_SYSTEM_DLL=$<TARGET_FILE:chess_runtime_system>
             -DCHESS_TEST_APP_DLL=$<TARGET_FILE:chess_runtime_app>
             -DCHESS_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/runtime-tests
-            -DCHESS_COMPILER_ID=${CMAKE_C_COMPILER_ID}
+            -DCHESS_COMPILER_ID=${CMAKE_CXX_COMPILER_ID}
             -DCHESS_OBJDUMP=${CMAKE_OBJDUMP}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/run_runtime_tests.cmake)
 endif()

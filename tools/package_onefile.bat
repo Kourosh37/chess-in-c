@@ -10,7 +10,7 @@ if not "%CHESS_RELEASE_VERSION%"=="" (
     set "CHESS_CMAKE_VERSION_ARG="
 )
 
-cmake -S . -B build-release-windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHESS_WINDOWS_PORTABLE_RUNTIME=ON %CHESS_CMAKE_VERSION_ARG%
+cmake -S . -B build-release-windows -G Ninja -DCMAKE_BUILD_TYPE=Release %CHESS_CMAKE_VERSION_ARG%
 if errorlevel 1 goto failure
 
 cmake --build build-release-windows

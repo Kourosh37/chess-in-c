@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-2022]
+        os: [ubuntu-24.04, windows-2022]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
 
   version:
     if: github.event_name == 'push'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     outputs:
       value: ${{ steps.resolve.outputs.value }}
       tag: ${{ steps.resolve.outputs.tag }}
@@ -64,13 +64,13 @@ jobs:
 
   linux:
     needs: [test, version]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
           - distro: ubuntu
-            image: ubuntu:22.04
+            image: ubuntu:26.04
             generator: DEB
             extension: deb
           - distro: debian
@@ -95,21 +95,23 @@ jobs:
         run: |
           if [[ "$GENERATOR" == RPM ]]; then
             dnf install -y --setopt=install_weak_deps=False git cmake ninja-build gcc gcc-c++ \
-              rpm-build alsa-lib-devel libglvnd-devel libX11-devel libXrandr-devel \
-              libXinerama-devel libXcursor-devel libXi-devel xorg-x11-server-Xvfb
+              rpm-build qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
+              xorg-x11-server-Xvfb xorg-x11-xauth dejavu-sans-fonts
           else
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               ca-certificates git cmake ninja-build dpkg-dev file build-essential \
-              libasound2-dev libgl-dev libx11-dev libxrandr-dev libxinerama-dev \
-              libxcursor-dev libxi-dev xvfb xfonts-base
+              qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-qpa-plugins \
+              qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
+              libgl-dev xvfb xauth fonts-dejavu-core patchelf
           fi
       - uses: actions/checkout@v4
       - name: Build and verify native package
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_SHARED_LIBS=OFF -DCHESS_RELEASE_VERSION="$VERSION"
-          cmake --build build --target chess_app
+            -DCHESS_RELEASE_VERSION="$VERSION"
+          cmake --build build
+          ctest --test-dir build --output-on-failure
           prefix="chess-$DISTRO-x64-v$VERSION"
           cpack --config build/CPackConfig.cmake -G "$GENERATOR" -B build/release \
             -D "CPACK_PACKAGE_FILE_NAME=$prefix"
@@ -122,27 +124,11 @@ jobs:
             apt-get install -y --no-install-recommends "./$prefix.$EXTENSION"
           fi
           test -f /usr/share/applications/chess-in-c.desktop
-          test -f /usr/lib/chess/assets/icons/app_icon.png
+          test -x /usr/lib/chess/chess_app
           work="$(mktemp -d)"
           cd "$work"
-          Xvfb -displayfd 3 -screen 0 1280x820x24 -nolisten tcp 3>display > xvfb.log 2>&1 &
-          xvfb=$!
-          trap 'kill "$xvfb" 2>/dev/null || true' EXIT
-          for _ in {1..50}; do
-            [[ -s display ]] && break
-            sleep 0.1
-          done
-          if [[ ! -s display ]]; then
-            cat xvfb.log
-            exit 1
-          fi
-          status=0
-          DISPLAY=":$(cat display)" LIBGL_ALWAYS_SOFTWARE=1 CHESS_CONFIG_DIR="$work/config" \
-            timeout 8s chess-in-c > startup.log 2>&1 || status=$?
-          cat startup.log
-          test "$status" -eq 124
-          grep -F 'DISPLAY: Device initialized successfully' startup.log
-          grep -F 'FILEIO: [assets/icons/app_icon.png] File loaded successfully' startup.log
+          CHESS_CONFIG_DIR="$work/config" LIBGL_ALWAYS_SOFTWARE=1 \
+            xvfb-run -a timeout 15s chess-in-c --smoke-test
       - name: Build and verify portable Linux archives
         if: matrix.distro == 'ubuntu'
         run: |
@@ -157,7 +143,9 @@ jobs:
           for format in run tar; do
             test -x "$work/$format/chess/chess_app"
             test -x "$work/$format/chess/run.sh"
-            test -f "$work/$format/chess/assets/icons/app_icon.png"
+            test -f "$work/$format/chess/qt.conf"
+            CHESS_CONFIG_DIR="$work/config" LIBGL_ALWAYS_SOFTWARE=1 \
+              xvfb-run -a timeout 15s "$work/$format/chess/run.sh" --smoke-test
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -176,6 +164,12 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
       - name: Install packaging tools
         shell: pwsh
         run: choco install ninja innosetup -y --no-progress
@@ -187,11 +181,14 @@ jobs:
             "-DCMAKE_BUILD_TYPE:STRING=Release" `
             "-DCHESS_RELEASE_VERSION:STRING=$version" `
             "-DCHESS_RELEASE_ARCH:STRING=x64" `
-            "-DCHESS_WINDOWS_PORTABLE_RUNTIME:BOOL=ON" `
+            "-DCHESS_WINDOWS_PORTABLE_RUNTIME:BOOL=OFF" `
             "-DCHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME:BOOL=OFF"
 
       - name: Build application and installer test fixture
         run: cmake --build build
+
+      - name: Test Qt and native components
+        run: ctest --test-dir build --output-on-failure
 
       - name: Build windows release artifacts
         shell: pwsh
@@ -204,7 +201,7 @@ jobs:
           ./tools/test_windows_installer.ps1 `
             -Installer "build/release/chess-windows-x64-v$version.exe" `
             -StorageTests "build/chess_storage_tests.exe" `
-            -TestRoot "$env:RUNNER_TEMP/chess-installer-tests"
+            -TestRoot "$env:RUNNER_TEMP/chess-installer-tests" -TestUI
 
       - name: Verify packaged checksum
         shell: pwsh
@@ -230,7 +227,7 @@ jobs:
   publish:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     needs: [version, linux, windows]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
