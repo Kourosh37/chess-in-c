@@ -9,6 +9,7 @@
 int main(int argc, char** argv)
 {
     QGuiApplication app(argc, argv);
+    Q_INIT_RESOURCE(chess_assets);
     app.setApplicationName(QStringLiteral("Chess"));
     app.setOrganizationName(QStringLiteral("Chess"));
     app.setWindowIcon(QIcon(QStringLiteral(":/assets/icons/app_icon.png")));

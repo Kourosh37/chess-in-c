@@ -63,17 +63,20 @@ set(CHESS_STORAGE_SOURCES
 if(CHESS_BUILD_APP)
     find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Multimedia)
     qt_standard_project_setup(REQUIRES 6.8)
-    qt_add_executable(chess_app
-        src/qt/main.cpp
+    add_library(chess_session STATIC
         src/qt/audio.cpp
         src/qt/game_controller.cpp
         src/qt/game_controller.hpp
         src/core/game_state.cpp
         ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES})
-    target_include_directories(chess_app PRIVATE include)
-    target_link_libraries(chess_app PRIVATE
-        Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Multimedia Threads::Threads)
+    target_include_directories(chess_session PUBLIC include src/qt)
+    target_link_libraries(chess_session PUBLIC Qt6::Core PRIVATE Qt6::Concurrent Qt6::Multimedia Threads::Threads)
+    qt_add_executable(chess_app src/qt/main.cpp)
+    target_link_libraries(chess_app PRIVATE chess_session Qt6::Quick Qt6::QuickControls2)
+    if(WIN32)
+        target_link_libraries(chess_session PRIVATE crypt32 shell32 ole32 uuid)
+    endif()
     set_target_properties(chess_app PROPERTIES
         WIN32_EXECUTABLE TRUE
         MACOSX_BUNDLE TRUE
@@ -98,14 +101,25 @@ if(CHESS_BUILD_APP)
         list(APPEND chess_assets "assets/sfx/${sound}.wav")
     endforeach()
     list(APPEND chess_assets assets/sfx/menu_bgm.mp3 assets/sfx/game_bgm.mp3)
-    qt_add_resources(chess_app "chess_assets" PREFIX "/" FILES ${chess_assets})
+    qt_add_resources(chess_session "chess_assets" PREFIX "/" FILES ${chess_assets})
 
     if(CHESS_ENABLE_WARNINGS)
         if(MSVC)
             target_compile_options(chess_app PRIVATE /W4)
+            target_compile_options(chess_session PRIVATE /W4)
         else()
             target_compile_options(chess_app PRIVATE -Wall -Wextra -Wpedantic)
+            target_compile_options(chess_session PRIVATE -Wall -Wextra -Wpedantic)
         endif()
+    endif()
+    if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
+        find_package(Qt6 REQUIRED COMPONENTS Test)
+        qt_add_executable(chess_ui_tests tools/ui_tests.cpp)
+        target_link_libraries(chess_ui_tests PRIVATE chess_session Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+        target_compile_definitions(chess_ui_tests PRIVATE CHESS_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
+        add_test(NAME qt_chess_ui COMMAND chess_ui_tests)
+        set_tests_properties(qt_chess_ui PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
     endif()
 endif()
 

@@ -11,6 +11,7 @@ Button {
     leftPadding: 16
     rightPadding: 16
     hoverEnabled: true
+    Keys.onReturnPressed: if (enabled) clicked()
     font.pixelSize: 15
     font.weight: Font.DemiBold
 

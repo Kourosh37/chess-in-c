@@ -1,0 +1,185 @@
+#include "game_controller.hpp"
+
+#include <QQuickItem>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QQmlApplicationEngine>
+#include <QTemporaryDir>
+#include <QTest>
+
+class UiTests : public QObject {
+    Q_OBJECT
+
+    template<typename Action>
+    void withWindow(Action action)
+    {
+        GameController game;
+        QQmlApplicationEngine engine;
+        engine.setInitialProperties({{QStringLiteral("game"), QVariant::fromValue(&game)}});
+        engine.load(QUrl::fromLocalFile(QStringLiteral(CHESS_QML_DIR "/Main.qml")));
+        QCOMPARE(engine.rootObjects().size(), 1);
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+        QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        action(*window, game);
+    }
+
+    QQuickItem* findItem(QQuickItem* parent, const QString& name)
+    {
+        if (parent->objectName() == name)
+            return parent;
+        for (auto* child : parent->childItems())
+            if (auto* result = findItem(child, name))
+                return result;
+        return nullptr;
+    }
+
+    QQuickItem* item(QQuickWindow& window, const QString& name)
+    {
+        return findItem(window.contentItem(), name);
+    }
+
+    void click(QQuickWindow& window, const QString& name)
+    {
+        // Let Quick lay out newly loaded pages and finish delivering the previous click.
+        QTest::qWait(35);
+        QQuickItem* target = nullptr;
+        QTRY_VERIFY((target = item(window, name)) && target->isVisible());
+        const auto center = target->mapToScene(QPointF(target->width() / 2, target->height() / 2)).toPoint();
+        QVERIFY(QRect(QPoint(), window.size()).contains(center));
+        if (touch_) {
+            QTest::touchEvent(&window, touch_).press(0, center).commit();
+            QTest::touchEvent(&window, touch_).release(0, center).commit();
+        } else {
+            QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, center);
+        }
+    }
+
+    void move(QQuickWindow& window, const char* uci)
+    {
+        const auto square = [](char file, char rank) { return (rank - '1') * 8 + file - 'a'; };
+        click(window, QStringLiteral("square%1").arg(square(uci[0], uci[1])));
+        click(window, QStringLiteral("square%1").arg(square(uci[2], uci[3])));
+    }
+
+private slots:
+    void initTestCase()
+    {
+        QVERIFY(settingsDirectory_.isValid());
+        qputenv("CHESS_CONFIG_DIR", settingsDirectory_.path().toUtf8());
+        Q_INIT_RESOURCE(chess_assets);
+        QQuickStyle::setStyle(QStringLiteral("Basic"));
+    }
+
+    void responsiveLocalMatch()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            click(window, QStringLiteral("localButton"));
+            QVERIFY(game.active());
+            QVERIFY(game.local());
+
+            auto* board = item(window, QStringLiteral("matchBoard"));
+            auto* details = item(window, QStringLiteral("matchDetails"));
+            QVERIFY(board && details);
+            QTRY_VERIFY(details->mapToScene({0, 0}).x() > board->mapToScene({board->width(), 0}).x());
+            for (const int width : {800, 799, 600, 390, 320}) {
+                window.resize(width, 860);
+                QTRY_COMPARE(window.width(), width);
+                QTRY_VERIFY(board->width() > 0 && board->width() <= width);
+                const auto topLeft = board->mapToScene({0, 0});
+                QVERIFY(topLeft.x() >= 0);
+                if (width < 800)
+                    QTRY_VERIFY(details->mapToScene({0, 0}).y() > board->mapToScene({0, board->height()}).y());
+            }
+            window.resize(390, 844);
+            QTRY_COMPARE(board->width(), 362.0);
+            touch_ = QTest::createTouchDevice();
+            move(window, "e2e4");
+            touch_ = nullptr;
+            QTRY_COMPARE(game.history().size(), 1);
+            QVERIFY(game.flipped());
+            move(window, "d7d5");
+            move(window, "e4d5");
+            QCOMPARE(game.history().size(), 3);
+            QCOMPARE(game.whiteCaptures().size(), 1);
+            QVERIFY(game.blackCaptures().isEmpty());
+
+            click(window, QStringLiteral("homeButton"));
+            QTest::keyClick(&window, Qt::Key_Escape);
+            QVERIFY(game.active());
+        });
+    }
+
+    void promotionAndCheckmate()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            game.start(true);
+            for (const auto* uci : {"a2a4", "h7h5", "a4a5", "h5h4", "a5a6", "h4h3", "a6b7", "h3g2", "b7a8"})
+                move(window, uci);
+            QVERIFY(game.promotionPending());
+            game.promote(PIECE_KNIGHT);
+            QVERIFY(!game.promotionPending());
+            QCOMPARE(game.whiteCaptures().size(), 2);
+            QCOMPARE(game.blackCaptures().size(), 1);
+            QVERIFY(game.history().last().endsWith(QStringLiteral("=N")));
+
+            game.start(true);
+            for (const auto* uci : {"f2f3", "e7e5", "g2g4", "d8h4"})
+                move(window, uci);
+            QVERIFY(game.finished());
+            QCOMPARE(game.status(), QStringLiteral("Black wins by checkmate"));
+        });
+    }
+
+    void settingsAndComputer()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            window.resize(390, 844);
+            click(window, QStringLiteral("settingsButton"));
+            click(window, QStringLiteral("touchMoveSetting"));
+            QVERIFY(game.settings().value(QStringLiteral("touchMove")).toBool());
+            game.setSetting(QStringLiteral("difficulty"), 0);
+            game.setSetting(QStringLiteral("turnTime"), 30);
+            click(window, QStringLiteral("homeButton"));
+            click(window, QStringLiteral("computerButton"));
+            click(window, QStringLiteral("playBlackButton"));
+            QVERIFY(game.active());
+            QVERIFY(game.flipped());
+            QTRY_COMPARE(game.history().size(), 1);
+            QVERIFY(game.blackTurn());
+            QVERIFY(!game.thinking());
+            QVERIFY(!game.clock().isEmpty());
+            game.leave();
+            game.start(false, true);
+            game.leave();
+            game.start(true);
+            move(window, "e2e4");
+            QTest::qWait(100);
+            QCOMPARE(game.history().size(), 1);
+        });
+        withWindow([&](QQuickWindow&, GameController& game) {
+            QVERIFY(game.settings().value(QStringLiteral("touchMove")).toBool());
+            QCOMPARE(game.settings().value(QStringLiteral("difficulty")).toInt(), 0);
+            QCOMPARE(game.settings().value(QStringLiteral("turnTime")).toInt(), 30);
+        });
+    }
+
+    void moveTimeout()
+    {
+        withWindow([&](QQuickWindow&, GameController& game) {
+            game.setSetting(QStringLiteral("turnTime"), 10);
+            game.start(true);
+            QCOMPARE(game.clock(), QStringLiteral("0:10"));
+            QTRY_VERIFY_WITH_TIMEOUT(game.finished(), 12000);
+            QCOMPARE(game.status(), QStringLiteral("Black wins on time"));
+            QCOMPARE(game.clock(), QStringLiteral("0:00"));
+        });
+    }
+
+private:
+    QTemporaryDir settingsDirectory_;
+    QPointingDevice* touch_ = nullptr;
+};
+
+QTEST_MAIN(UiTests)
+#include "ui_tests.moc"

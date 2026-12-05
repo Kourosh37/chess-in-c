@@ -18,6 +18,7 @@ Item {
 
             delegate: AbstractButton {
                 id: tile
+                objectName: "square" + (cell ? cell.square : "")
                 required property int index
                 readonly property var cell: root.cells[index]
                 readonly property bool darkSquare: (Math.floor(index / 8) + index % 8) % 2 !== 0
