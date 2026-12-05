@@ -123,7 +123,7 @@ jobs:
           else
             apt-get install -y --no-install-recommends "./$prefix.$EXTENSION"
           fi
-          test -f /usr/share/applications/chess-in-c.desktop
+          grep -Fxq 'Name=Chess37' /usr/share/applications/chess-in-c.desktop
           test -x /usr/lib/chess/chess_app
           work="$(mktemp -d)"
           cd "$work"
@@ -317,6 +317,8 @@ jobs:
           badging="$("$tools/aapt" dump badging "$output")"
           grep -Fq "package: name='com.kourosh37.chess'" <<< "$badging"
           grep -Fq "versionName='$VERSION'" <<< "$badging"
+          grep -Fxq "application-label:'Chess37'" <<< "$badging"
+          grep -E '^application-icon-.*chess37_icon' <<< "$badging"
           grep -E "native-code:.*'arm64-v8a'" <<< "$badging"
           grep -E "native-code:.*'x86_64'" <<< "$badging"
           (cd build-android/release && sha256sum -- "$name" > "$name.sha256")
@@ -378,10 +380,10 @@ jobs:
               exit 0
             fi
           elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            gh release create "$TAG" --verify-tag --draft --generate-notes --title "Chess $VERSION"
+            gh release create "$TAG" --verify-tag --draft --generate-notes --title "Chess37 $VERSION"
           else
             gh release create "$TAG" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
-              --title "Chess $VERSION" --notes "Automated build of $GITHUB_SHA."
+              --title "Chess37 $VERSION" --notes "Automated build of $GITHUB_SHA."
           fi
 
           gh release upload "$TAG" "${files[@]}" --clobber

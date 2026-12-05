@@ -80,16 +80,17 @@ file(WRITE "${_release_dir}/runtime_manifest.txt" "${_runtime_manifest}\n")
 set(_stage_chess_dir_iss "${_stage_chess_dir}")
 set(_release_dir_iss "${_release_dir}")
 set(_app_name_iss "${_app_name}")
+set(_setup_icon "${CMAKE_CURRENT_LIST_DIR}/../assets/icons/chess37.ico")
 
 file(WRITE "${_iss_file}" [=[
 [Setup]
 AppId=ChessProject
-AppName=Chess
+AppName=Chess37
 AppVersion=@VERSION@
 AppPublisher=ChessProject
 DefaultDirName={autopf}\Chess
 UsePreviousAppDir=yes
-DefaultGroupName=Chess
+DefaultGroupName=Chess37
 DisableProgramGroupPage=yes
 Compression=lzma2
 SolidCompression=yes
@@ -102,6 +103,7 @@ RestartApplications=no
 OutputDir=@OUTDIR@
 OutputBaseFilename=@OUTBASE@
 UninstallDisplayIcon={app}\@APP_EXE@
+SetupIconFile=@SETUP_ICON@
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -116,11 +118,11 @@ Type: files; Name: "{app}\*.dll"
 Source: "@STAGE@\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\Chess"; Filename: "{app}\@APP_EXE@"; WorkingDir: "{app}"
-Name: "{autodesktop}\Chess"; Filename: "{app}\@APP_EXE@"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Chess37"; Filename: "{app}\@APP_EXE@"; WorkingDir: "{app}"
+Name: "{autodesktop}\Chess37"; Filename: "{app}\@APP_EXE@"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\@APP_EXE@"; Description: "Launch Chess"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\@APP_EXE@"; Description: "Launch Chess37"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ]=])
 
 file(READ "${_iss_file}" _iss_text)
@@ -130,6 +132,7 @@ string(REPLACE "@OUTDIR@" "${_release_dir_iss}" _iss_text "${_iss_text}")
 string(REPLACE "@OUTBASE@" "${_output_base}" _iss_text "${_iss_text}")
 string(REPLACE "@STAGE@" "${_stage_chess_dir_iss}" _iss_text "${_iss_text}")
 string(REPLACE "@APP_EXE@" "${_app_name_iss}" _iss_text "${_iss_text}")
+string(REPLACE "@SETUP_ICON@" "${_setup_icon}" _iss_text "${_iss_text}")
 file(WRITE "${_iss_file}" "${_iss_text}")
 file(WRITE "${_release_dir}/chess_installer.iss" "${_iss_text}")
 

@@ -39,6 +39,9 @@ function Install-Chess {
     $processHandle = $process.Handle
     if (-not $process.WaitForExit(60000)) { throw 'Installer did not finish within 60 seconds.' }
     if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+    if ((Get-ItemPropertyValue -Path $uninstallKey -Name DisplayName) -notlike 'Chess37*') {
+        throw 'Installer did not register the Chess37 display name.'
+    }
     if (-not (Test-Path -LiteralPath (Join-Path $installDir 'chess_app.exe'))) { throw 'Installed executable missing.' }
     foreach ($required in @('qt.conf', 'Qt6Core.dll', 'plugins\platforms\qwindows.dll', 'qml\QtQuick\Controls\qmldir')) {
         if (-not (Test-Path -LiteralPath (Join-Path $installDir $required))) {

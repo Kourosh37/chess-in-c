@@ -83,16 +83,48 @@ if(CHESS_BUILD_APP)
         WIN32_EXECUTABLE TRUE
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_GUI_IDENTIFIER com.kourosh37.chess
+        MACOSX_BUNDLE_BUNDLE_NAME Chess37
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         QT_ANDROID_PACKAGE_NAME com.kourosh37.chess)
     if(ANDROID)
         math(EXPR chess_android_version_code
             "${PROJECT_VERSION_MAJOR} * 1000000 + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH}")
+        set(chess_android_package "${CMAKE_CURRENT_BINARY_DIR}/chess-android-package")
+        # Keep Qt's activity and deployment placeholders while branding the launcher.
+        set(chess_manifest "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_DATA}/src/android/templates/AndroidManifest.xml")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${chess_manifest}")
+        file(READ "${chess_manifest}" chess_manifest_xml)
+        string(REPLACE "-- %%INSERT_APP_NAME%% --" "@string/chess37_app_name" chess_manifest_xml "${chess_manifest_xml}")
+        if(chess_manifest_xml MATCHES "%%INSERT_APP_ICON%%")
+            string(REPLACE "-- %%INSERT_APP_ICON%% --" "@mipmap/chess37_icon" chess_manifest_xml "${chess_manifest_xml}")
+        else()
+            string(REPLACE "<application" "<application\n        android:icon=\"@mipmap/chess37_icon\""
+                chess_manifest_xml "${chess_manifest_xml}")
+        endif()
+        file(CONFIGURE OUTPUT "${chess_android_package}/AndroidManifest.xml" CONTENT "@chess_manifest_xml@" @ONLY)
+        foreach(resource IN ITEMS values/chess37.xml mipmap-anydpi-v26/chess37_icon.xml drawable-nodpi/chess37_foreground.png)
+            configure_file("packaging/android/res/${resource}" "${chess_android_package}/res/${resource}" COPYONLY)
+        endforeach()
         set_target_properties(chess_session PROPERTIES POSITION_INDEPENDENT_CODE ON)
         set_target_properties(chess_app PROPERTIES
+            QT_ANDROID_PACKAGE_SOURCE_DIR "${chess_android_package}"
             QT_ANDROID_MIN_SDK_VERSION 28
             QT_ANDROID_TARGET_SDK_VERSION 34
             QT_ANDROID_VERSION_CODE "${chess_android_version_code}"
             QT_ANDROID_VERSION_NAME "${CHESS_RELEASE_VERSION}")
+    elseif(APPLE)
+        set_target_properties(chess_app PROPERTIES OUTPUT_NAME Chess37)
+        if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+            set(chess_icon "${CMAKE_CURRENT_SOURCE_DIR}/packaging/ios/Assets.xcassets")
+            set_target_properties(chess_app PROPERTIES
+                XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon)
+        else()
+            set(chess_icon "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/chess37.icns")
+            set_target_properties(chess_app PROPERTIES MACOSX_BUNDLE_ICON_FILE chess37.icns)
+        endif()
+        target_sources(chess_app PRIVATE "${chess_icon}")
+        set_source_files_properties("${chess_icon}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     endif()
 
     set(chess_qml
@@ -141,35 +173,13 @@ endif()
 # ------------------------------------------------------------
 # Explicit Windows system libraries for MinGW/clang toolchains.
 if(WIN32 AND CHESS_BUILD_APP)
-    # Embed icon in chess_app.exe so Explorer/Desktop shows custom file icon.
-    set(CHESS_ICON_PNG "${CMAKE_SOURCE_DIR}/assets/icons/app_icon.png")
-    set(CHESS_ICON_ICO "${CMAKE_BINARY_DIR}/generated/chess_app_icon.ico")
-    set(CHESS_ICON_RC "${CMAKE_BINARY_DIR}/generated/chess_app_icon.rc")
-
-    if(EXISTS "${CHESS_ICON_PNG}")
-        execute_process(
-            COMMAND powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass
-                -File "${CMAKE_SOURCE_DIR}/cmake/png_to_ico.ps1"
-                -InputPng "${CHESS_ICON_PNG}"
-                -OutputIco "${CHESS_ICON_ICO}"
-            RESULT_VARIABLE _icon_conv_result
-            OUTPUT_VARIABLE _icon_conv_stdout
-            ERROR_VARIABLE _icon_conv_stderr
-        )
-
-        if(_icon_conv_result EQUAL 0 AND EXISTS "${CHESS_ICON_ICO}")
-            file(TO_CMAKE_PATH "${CHESS_ICON_ICO}" CHESS_ICON_ICO_RC_PATH)
-            file(WRITE "${CHESS_ICON_RC}" "IDI_APP_ICON ICON \"${CHESS_ICON_ICO_RC_PATH}\"\n")
-            target_sources(chess_app PRIVATE "${CHESS_ICON_RC}")
-        else()
-            message(WARNING
-                "Could not generate embedded EXE icon from ${CHESS_ICON_PNG}.\n"
-                "stdout:\n${_icon_conv_stdout}\n"
-                "stderr:\n${_icon_conv_stderr}")
-        endif()
-    else()
-        message(WARNING "Window icon PNG not found for EXE embedding: ${CHESS_ICON_PNG}")
-    endif()
+    enable_language(RC)
+    set(chess_ico "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/chess37.ico")
+    set(chess_rc "${CMAKE_CURRENT_BINARY_DIR}/generated/chess_app_icon.rc")
+    file(CONFIGURE OUTPUT "${chess_rc}" CONTENT [=[IDI_APP_ICON ICON "@chess_ico@"
+]=] @ONLY)
+    set_source_files_properties("${chess_rc}" PROPERTIES OBJECT_DEPENDS "${chess_ico}")
+    target_sources(chess_app PRIVATE "${chess_rc}")
 
     # Build as a GUI app (no console window) on Windows.
     set_target_properties(chess_app PROPERTIES WIN32_EXECUTABLE TRUE)
@@ -248,7 +258,7 @@ if(WIN32 AND CHESS_BUILD_APP AND NOT CMAKE_CROSSCOMPILING)
             -DCHESS_RELEASE_ARCH=${CHESS_RELEASE_ARCH}
             -P ${CMAKE_SOURCE_DIR}/cmake/build_windows_installer.cmake
         DEPENDS chess_app
-        COMMENT "Building Windows installer (one-file) for Chess"
+        COMMENT "Building Windows installer (one-file) for Chess37"
         VERBATIM
     )
 endif()

@@ -1,10 +1,12 @@
-# Chess
+# Chess37
 
 Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black, or pass one device between two local players. The board and move history sit side by side in wide windows and stack in narrow ones. Play with a mouse, touch, or the keyboard. Use Tab to focus the board, arrow keys to navigate, and Enter or Space to select a square.
 
 Against the computer, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 
-Choose Beginner, Casual, Challenging, or Expert in Settings. Existing difficulty percentages map to the nearest level. Settings also includes board themes, an optional per-turn clock, and independent sound and music volumes. Touch-move is optional. The game supports castling, en passant, and all four promotion choices. Draws can be claimed by repetition or the fifty-move rule. Fivefold repetition, seventy-five moves without a pawn move or capture, stalemate, and recognized insufficient material end the game automatically.
+When starting a local match, choose whether the board rotates after each turn or keeps White at the bottom. During a match you can change the board theme, piece style, sound and computer difficulty in Settings. The clock keeps running. Set the turn time and touch-move rules before starting a match.
+
+Choose Beginner, Casual, Challenging, or Expert in Settings. Existing difficulty percentages map to the nearest level. The game supports castling, en passant, and all four promotion choices. Draws can be claimed by repetition or the fifty-move rule. Fivefold repetition, seventy-five moves without a pawn move or capture, stalemate, and recognized insufficient material end the game automatically.
 
 ## Build and run
 
@@ -25,7 +27,7 @@ ctest --test-dir build --output-on-failure
 ./build/chess_app
 ```
 
-On Windows, run `build\chess_app.exe` from the Qt SDK environment. On macOS, open `build/chess_app.app`. The Makefile delegates to CMake, so `make` and `make test` also work.
+On Windows, run `build\chess_app.exe` from the Qt SDK environment. On macOS, open `build/Chess37.app`. The Makefile delegates to CMake, so `make` and `make test` also work.
 
 ### Testing without Qt
 
@@ -86,7 +88,7 @@ Native Linux packages use the distribution's Qt packages. Build against the targ
 cpack --config build/CPackConfig.cmake -G DEB -B build/release
 ```
 
-Use `RPM` on Fedora. After installing, open **Chess** from the applications menu or run `chess-in-c`.
+Use `RPM` on Fedora. After installing, open **Chess37** from the applications menu or run `chess-in-c`.
 
 On Windows, install Inno Setup 6.3 or newer and build `chess_onefile` in Release. The target stages the Qt DLLs, QML modules and plugins before producing the installer and checksums. Set `CHESS_ISCC_EXE` if Inno Setup is outside PATH.
 

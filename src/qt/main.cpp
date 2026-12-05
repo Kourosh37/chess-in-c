@@ -14,8 +14,10 @@ int main(int argc, char** argv)
 {
     QGuiApplication app(argc, argv);
     Q_INIT_RESOURCE(chess_assets);
+    // Keep the Qt configuration directory used by earlier releases.
     app.setApplicationName(QStringLiteral("Chess"));
     app.setOrganizationName(QStringLiteral("Chess"));
+    app.setApplicationDisplayName(QStringLiteral("Chess37"));
     app.setDesktopFileName(QStringLiteral("chess-in-c"));
     app.setWindowIcon(QIcon(QStringLiteral(":/assets/icons/app_icon.png")));
     QQuickStyle::setStyle(QStringLiteral("Basic"));

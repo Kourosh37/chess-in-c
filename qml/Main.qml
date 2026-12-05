@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: 320
     minimumHeight: 420
     visible: true
-    title: qsTr("Chess")
+    title: "Chess37"
     color: colors.background
 
     property bool settingsOpen: false
@@ -68,9 +68,9 @@ ApplicationWindow {
             ActionButton {
                 objectName: "homeButton"
                 paletteColors: window.colors
-                text: qsTr("♞  Chess")
+                text: "Chess37"
                 font.pixelSize: window.compact ? 17 : 19
-                Accessible.name: qsTr("Chess home")
+                Accessible.name: qsTr("Chess37 home")
                 onClicked: window.home()
             }
             Item { Layout.fillWidth: true }
@@ -85,7 +85,8 @@ ApplicationWindow {
                 objectName: "doneOrLeaveButton"
                 visible: window.settingsOpen || window.game.active
                 paletteColors: window.colors
-                text: window.settingsOpen ? qsTr("Done") : qsTr("Leave game")
+                text: window.settingsOpen ? qsTr("Done") : window.width < 420 ? qsTr("Leave") : qsTr("Leave game")
+                Accessible.name: window.settingsOpen ? qsTr("Done") : qsTr("Leave game")
                 onClicked: window.home()
             }
         }
@@ -96,6 +97,12 @@ ApplicationWindow {
             height: 1
             color: window.colors.rule
         }
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: window.settingsOpen
+        onActivated: window.home()
     }
 
     Shortcut {
@@ -245,7 +252,7 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         width: Math.min(420, window.width - 28)
         modal: true
-        title: qsTr("Exit Chess?")
+        title: qsTr("Exit Chess37?")
         standardButtons: Dialog.Yes | Dialog.Cancel
         Label {
             width: parent.width

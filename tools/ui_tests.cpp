@@ -20,6 +20,7 @@ class UiTests : public QObject {
         QCOMPARE(engine.rootObjects().size(), 1);
         auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QVERIFY(window);
+        QCOMPARE(window->title(), QStringLiteral("Chess37"));
         QVERIFY(QTest::qWaitForWindowExposed(window));
         action(*window, game);
     }
