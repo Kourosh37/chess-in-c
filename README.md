@@ -4,7 +4,7 @@ Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black
 
 Against the computer, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 
-When starting a local match, choose whether the board rotates after each turn or keeps White at the bottom. During a match you can change the board theme, piece style, sound and computer difficulty in Settings. The clock keeps running. Set the turn time and touch-move rules before starting a match.
+Choose whether the board rotates after each turn or keeps White at the bottom. You can change that choice during a local match. During a match you can also change the board theme, preview and select one of four piece styles, or adjust the sound. Computer matches let you change difficulty while playing. Only move history scrolls on the match screen. The clock keeps running while Settings are open. Set the turn time and touch-move rules before starting a match.
 
 Choose Beginner, Casual, Challenging, or Expert in Settings. Existing difficulty percentages map to the nearest level. The game supports castling, en passant, and all four promotion choices. Draws can be claimed by repetition or the fifty-move rule. Fivefold repetition, seventy-five moves without a pawn move or capture, stalemate, and recognized insufficient material end the game automatically.
 

@@ -290,6 +290,15 @@ void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoar
     requestAiMove();
 }
 
+void GameController::setLocalBoardRotation(bool rotate)
+{
+    if (!active() || !local() || rotateLocalBoard_ == rotate)
+        return;
+    rotateLocalBoard_ = rotate;
+    animateLastMove_ = false;
+    emit boardChanged();
+}
+
 void GameController::leave()
 {
     canceled_ = true;

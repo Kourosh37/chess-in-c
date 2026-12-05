@@ -190,6 +190,8 @@ private slots:
             QVERIFY(board);
             click(window, QStringLiteral("settingsButton"));
             QVERIFY(!board->isVisible());
+            click(window, QStringLiteral("liveRotateBoardSetting"));
+            QVERIFY(game.rotateLocalBoard() && game.flipped());
             for (const auto* key : {"difficultySetting", "timerSetting", "touchMoveSetting"}) {
                 auto* setting = item(window, QString::fromLatin1(key));
                 QVERIFY(setting && !setting->isVisible());
@@ -209,10 +211,12 @@ private slots:
 
             game.start(false);
             click(window, QStringLiteral("settingsButton"));
-            auto* difficulty = item(window, QStringLiteral("difficultySetting"));
+            auto* rotation = item(window, QStringLiteral("liveRotateBoardSetting"));
+            QVERIFY(rotation && !rotation->isVisible());
+            auto* difficulty = item(window, QStringLiteral("difficultyOption3"));
             QVERIFY(difficulty && difficulty->isVisible());
             difficulty->forceActiveFocus();
-            QTest::keyClick(&window, Qt::Key_End);
+            QTest::keyClick(&window, Qt::Key_Space);
             QTRY_COMPARE(game.settings().value(QStringLiteral("difficultyLevel")).toInt(), 3);
             click(window, QStringLiteral("soundSetting"));
             QCOMPARE(game.settings().value(QStringLiteral("sound")).toBool(),
@@ -237,11 +241,14 @@ private slots:
             auto* capture = item(window, QStringLiteral("capturedPiece"));
             QVERIFY(piece && capture);
             click(window, QStringLiteral("settingsButton"));
-            auto* picker = item(window, QStringLiteral("pieceStyleSetting"));
-            QVERIFY(picker && picker->isVisible());
-            QCOMPARE(picker->property("count").toInt(), 4);
-            picker->forceActiveFocus();
-            QTest::keyClick(&window, Qt::Key_End);
+            auto* option = item(window, QStringLiteral("pieceStyleOption3"));
+            QVERIFY(option && option->isVisible());
+            auto* preview = findItem(option, QStringLiteral("stylePreviewPiece0"));
+            QVERIFY(preview);
+            QTRY_COMPARE(preview->property("status").toInt(), 1);
+            QCOMPARE(preview->property("source").toUrl().path(), QStringLiteral("/assets/pieces/legacy/wn.png"));
+            click(window, QStringLiteral("pieceStyleOption3"));
+            QVERIFY(option->property("checked").toBool());
             QTRY_COMPARE(game.settings().value(QStringLiteral("pieceSet")).toInt(), 3);
             click(window, QStringLiteral("doneOrLeaveButton"));
             QCOMPARE(piece->property("source").toUrl().path(), QStringLiteral("/assets/pieces/legacy/wp.png"));
@@ -260,15 +267,26 @@ private slots:
         withWindow([&](QQuickWindow& window, GameController& game) {
             window.resize(390, 844);
             click(window, QStringLiteral("settingsButton"));
+            auto* difficulty = item(window, QStringLiteral("difficultyOption2"));
+            QVERIFY(difficulty && difficulty->property("checked").toBool());
+            click(window, QStringLiteral("difficultyOption0"));
+            QTRY_COMPARE(game.settings().value(QStringLiteral("difficultyLevel")).toInt(), 0);
+            auto* settings = item(window, QStringLiteral("settingsViewport"));
+            QVERIFY(settings);
+            auto* scroller = settings->property("contentItem").value<QQuickItem*>();
+            QVERIFY(scroller);
+            auto* timer = item(window, QStringLiteral("timerSetting"));
+            QVERIFY(timer);
+            scroller->setProperty("contentY", scroller->property("contentY").toReal() + timer->mapToScene({0, 0}).y() - 180);
+            click(window, QStringLiteral("timerSetting"));
+            auto* selected = item(window, QStringLiteral("timerOption0"));
+            QVERIFY(selected && selected->isVisible());
+            QCOMPARE(selected->property("selected").toBool(), true);
+            QCOMPARE(selected->property("contentItem").value<QQuickItem*>()->property("color").value<QColor>(),
+                     QColor(QStringLiteral("#132120")));
+            QTest::keyClick(&window, Qt::Key_Escape);
             click(window, QStringLiteral("touchMoveSetting"));
             QVERIFY(game.settings().value(QStringLiteral("touchMove")).toBool());
-            auto* difficulty = item(window, QStringLiteral("difficultySetting"));
-            QVERIFY(difficulty);
-            QCOMPARE(difficulty->property("count").toInt(), 4);
-            QCOMPARE(difficulty->property("currentText").toString(), QStringLiteral("Challenging"));
-            difficulty->forceActiveFocus();
-            QTest::keyClick(&window, Qt::Key_Home);
-            QTRY_COMPARE(game.settings().value(QStringLiteral("difficultyLevel")).toInt(), 0);
             game.setSetting(QStringLiteral("turnTime"), 30);
             click(window, QStringLiteral("homeButton"));
             click(window, QStringLiteral("computerButton"));

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 
 ScrollView {
     id: page
+    objectName: "settingsViewport"
     required property var game
     required property var colors
     required property int gutter
@@ -35,6 +36,80 @@ ScrollView {
                 text: card.heading
                 font.pixelSize: 21
                 font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    component Choice: RadioButton {
+        id: choice
+        property string description: ""
+        property int previewSet: -1
+        property int titleSize: 15
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        leftPadding: 11
+        rightPadding: 11
+        topPadding: 10
+        bottomPadding: 10
+        hoverEnabled: true
+        Accessible.description: description
+        indicator: Item {}
+        background: Rectangle {
+            radius: 10
+            color: choice.checked ? "#30463f" : choice.hovered ? page.colors.raised : page.colors.background
+            border.width: choice.visualFocus ? 2 : 1
+            border.color: choice.checked || choice.visualFocus ? page.colors.accent : page.colors.rule
+        }
+        contentItem: ColumnLayout {
+            spacing: 5
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                Label {
+                    Layout.fillWidth: true
+                    color: page.colors.text
+                    text: choice.text
+                    font.pixelSize: choice.titleSize
+                    font.weight: Font.DemiBold
+                    wrapMode: Text.Wrap
+                }
+                Label {
+                    visible: choice.checked
+                    text: "✓"
+                    color: page.colors.accent
+                    Accessible.ignored: true
+                }
+            }
+            Label {
+                visible: choice.description.length > 0
+                Layout.fillWidth: true
+                text: choice.description
+                color: page.colors.muted
+                font.pixelSize: 13
+                wrapMode: Text.Wrap
+            }
+            Row {
+                visible: choice.previewSet >= 0
+                Layout.fillWidth: true
+                readonly property int tileSize: Math.min(34, Math.floor(width / 3))
+                Repeater {
+                    model: choice.previewSet < 0 ? [] : ["wn", "bq", "wr"]
+                    Rectangle {
+                        required property int index
+                        required property string modelData
+                        width: parent.tileSize
+                        height: width
+                        color: index === 1 ? page.colors.dark : page.colors.light
+                        PieceImage {
+                            objectName: "stylePreviewPiece" + parent.index
+                            anchors.centerIn: parent
+                            width: parent.width * 0.9
+                            height: width
+                            pieceSet: choice.previewSet
+                            piece: parent.modelData
+                        }
+                    }
+                }
             }
         }
     }
@@ -137,31 +212,119 @@ ScrollView {
 
         SettingsCard {
             visible: !page.inMatch || !page.game.local
-            heading: qsTr("Gameplay")
-            Label { text: qsTr("Computer opponent"); color: page.colors.muted }
-            ComboBox {
-                id: difficultyPicker
+            heading: qsTr("Computer difficulty")
+            GridLayout {
                 objectName: "difficultySetting"
                 Layout.fillWidth: true
-                Layout.preferredHeight: 46
-                model: [qsTr("Beginner"), qsTr("Casual"), qsTr("Challenging"), qsTr("Expert")]
-                currentIndex: page.game.settings.difficultyLevel
-                Accessible.name: qsTr("Computer difficulty")
-                onActivated: function(index) { page.game.setSetting("difficultyLevel", index) }
+                columns: 2
+                uniformCellWidths: true
+                uniformCellHeights: true
+                columnSpacing: 8
+                rowSpacing: 8
+                ButtonGroup { id: difficultyGroup }
+                Repeater {
+                    model: [
+                        { title: qsTr("Beginner"), detail: qsTr("Quick moves. Room to practise.") },
+                        { title: qsTr("Casual"), detail: qsTr("Relaxed pace with simple tactics.") },
+                        { title: qsTr("Challenging"), detail: qsTr("Plans ahead and spots mistakes.") },
+                        { title: qsTr("Expert"), detail: qsTr("Thinks longer and plays its strongest.") }
+                    ]
+                    Choice {
+                        required property int index
+                        required property var modelData
+                        objectName: "difficultyOption" + index
+                        Layout.fillHeight: true
+                        text: modelData.title
+                        description: modelData.detail
+                        checked: page.game.settings.difficultyLevel === index
+                        ButtonGroup.group: difficultyGroup
+                        onClicked: page.game.setSetting("difficultyLevel", index)
+                    }
+                }
+            }
+        }
+
+        SettingsCard {
+            visible: page.inMatch && page.game.local
+            heading: qsTr("Local game")
+            Switch {
+                objectName: "liveRotateBoardSetting"
+                Layout.fillWidth: true
+                Layout.minimumHeight: 44
+                text: qsTr("Rotate after each turn")
+                checked: page.game.rotateLocalBoard
+                onToggled: page.game.setLocalBoardRotation(checked)
             }
             Label {
                 Layout.fillWidth: true
-                wrapMode: Text.WordWrap
                 color: page.colors.muted
-                text: [qsTr("Quick moves for learning the game."),
-                       qsTr("A relaxed game with a few more tactics."),
-                       qsTr("Looks further ahead and punishes mistakes."),
-                       qsTr("Uses the full search budget for the strongest play.")][difficultyPicker.currentIndex] ?? ""
+                wrapMode: Text.WordWrap
+                text: page.game.rotateLocalBoard ? qsTr("The current player’s pieces face them.")
+                                                : qsTr("White stays at the bottom.")
             }
-            Label { visible: !page.inMatch; text: qsTr("Time per turn"); color: page.colors.muted }
+        }
+
+        SettingsCard {
+            heading: qsTr("Board appearance")
+            Layout.rowSpan: page.wide && page.inMatch ? 2 : 1
+            GridLayout {
+                objectName: "pieceStyleSetting"
+                Layout.fillWidth: true
+                columns: 2
+                uniformCellWidths: true
+                uniformCellHeights: true
+                columnSpacing: 8
+                rowSpacing: 8
+                ButtonGroup { id: piecesGroup }
+                Repeater {
+                    model: [qsTr("Staunton"), qsTr("Studio"), qsTr("Medallion"), qsTr("Legacy")]
+                    Choice {
+                        required property int index
+                        required property string modelData
+                        objectName: "pieceStyleOption" + index
+                        Layout.fillHeight: true
+                        text: modelData
+                        previewSet: index
+                        checked: page.game.settings.pieceSet === index
+                        ButtonGroup.group: piecesGroup
+                        onClicked: page.game.setSetting("pieceSet", index)
+                    }
+                }
+            }
+            Label { text: qsTr("Board colours"); color: page.colors.muted }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 3
+                uniformCellWidths: true
+                uniformCellHeights: true
+                columnSpacing: 6
+                ButtonGroup { id: themesGroup }
+                Repeater {
+                    model: [qsTr("Classic"), qsTr("Emerald"), qsTr("Ocean")]
+                    Choice {
+                        required property int index
+                        required property string modelData
+                        objectName: index === 1 ? "emeraldThemeSetting" : "boardThemeOption" + index
+                        Layout.fillHeight: true
+                        leftPadding: 6
+                        rightPadding: 6
+                        titleSize: 13
+                        text: modelData
+                        checked: page.game.settings.theme === index
+                        ButtonGroup.group: themesGroup
+                        onClicked: page.game.setSetting("theme", index)
+                    }
+                }
+            }
+        }
+
+        SettingsCard {
+            visible: !page.inMatch
+            heading: qsTr("Match rules")
+            Label { text: qsTr("Time per turn"); color: page.colors.muted }
             ComboBox {
+                id: timerPicker
                 objectName: "timerSetting"
-                visible: !page.inMatch
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
                 model: page.timerOptions.map(function(seconds) {
@@ -170,10 +333,30 @@ ScrollView {
                 currentIndex: page.timerOptions.indexOf(page.game.settings.turnTime)
                 Accessible.name: qsTr("Time per turn")
                 onActivated: function(index) { page.game.setSetting("turnTime", page.timerOptions[index]) }
+                delegate: ItemDelegate {
+                    id: timeOption
+                    required property int index
+                    required property string modelData
+                    objectName: "timerOption" + index
+                    width: ListView.view ? ListView.view.width : timerPicker.width
+                    height: 44
+                    text: modelData
+                    highlighted: timerPicker.highlightedIndex === index
+                    readonly property bool selected: highlighted || timerPicker.currentIndex === index
+                    contentItem: Label {
+                        text: timeOption.text
+                        color: timeOption.selected ? page.colors.ink : page.colors.text
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                    background: Rectangle {
+                        color: timeOption.selected ? page.colors.accent
+                              : timeOption.hovered ? page.colors.raised : page.colors.panel
+                    }
+                }
             }
             Switch {
                 objectName: "touchMoveSetting"
-                visible: !page.inMatch
                 Layout.fillWidth: true
                 Layout.minimumHeight: 44
                 text: qsTr("Touch-move")
@@ -181,7 +364,6 @@ ScrollView {
                 onToggled: page.game.setSetting("touchMove", checked)
             }
             Label {
-                visible: !page.inMatch
                 Layout.fillWidth: true
                 text: qsTr("Selecting a movable piece commits you to moving it.")
                 color: page.colors.muted
@@ -204,57 +386,6 @@ ScrollView {
             SettingSlider { label: qsTr("Game music"); key: "gameMusic"; enabled: page.game.settings.sound }
         }
 
-        SettingsCard {
-            heading: qsTr("Board appearance")
-            RadioButton {
-                Layout.minimumHeight: 44
-                text: qsTr("Classic")
-                checked: page.game.settings.theme === 0
-                onClicked: page.game.setSetting("theme", 0)
-            }
-            RadioButton {
-                objectName: "emeraldThemeSetting"
-                Layout.minimumHeight: 44
-                text: qsTr("Emerald")
-                checked: page.game.settings.theme === 1
-                onClicked: page.game.setSetting("theme", 1)
-            }
-            RadioButton {
-                Layout.minimumHeight: 44
-                text: qsTr("Ocean")
-                checked: page.game.settings.theme === 2
-                onClicked: page.game.setSetting("theme", 2)
-            }
-            RowLayout {
-                spacing: 0
-                Repeater {
-                    model: 4
-                    Rectangle {
-                        required property int index
-                        width: 42
-                        height: 36
-                        color: index % 2 ? page.colors.dark : page.colors.light
-                        PieceImage {
-                            anchors.centerIn: parent
-                            width: 31
-                            height: width
-                            pieceSet: page.game.settings.pieceSet
-                            piece: ["wn", "bq", "wb", "bk"][parent.index]
-                        }
-                    }
-                }
-            }
-            Label { text: qsTr("Piece style"); color: page.colors.muted }
-            ComboBox {
-                objectName: "pieceStyleSetting"
-                Layout.fillWidth: true
-                Layout.preferredHeight: 46
-                model: [qsTr("Staunton"), qsTr("Studio"), qsTr("Medallion"), qsTr("Legacy")]
-                currentIndex: page.game.settings.pieceSet
-                Accessible.name: qsTr("Piece style")
-                onActivated: function(index) { page.game.setSetting("pieceSet", index) }
-            }
-        }
         Item { Layout.columnSpan: cards.columns; Layout.preferredHeight: 12 }
     }
 }
