@@ -44,13 +44,19 @@ CTest covers full perft, tactical search, opening-book variety, and settings com
 
 Use the mobile Qt SDK's `qt-cmake` with its corresponding host tools, target modules, and toolchain. Configure a separate build directory per target. Mobile builds use the app sandbox for settings, support touch through Qt Quick, and reuse the desktop game state and engine.
 
-For example, with an Android arm64 Qt kit and its matching Android SDK and NDK:
+For Android, install JDK 17, Android SDK Platform 35, Build Tools 35.0.0, NDK 26.1.10909125, and matching Qt 6.8.3 desktop host tools and Android kits with Qt Multimedia. The release APK includes `arm64-v8a` for phones and `x86_64` for emulators. Its minimum OS is Android 9 (API 28).
 
 ```bash
 /path/to/Qt/6.8.3/android_arm64_v8a/bin/qt-cmake -S . -B build-android -G Ninja \
+  -DQT_HOST_PATH=/path/to/Qt/6.8.3/gcc_64 \
+  -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+  -DANDROID_NDK_ROOT="$ANDROID_HOME/ndk/26.1.10909125" \
+  -DQT_ANDROID_ABIS='arm64-v8a;x86_64' \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCHESS_BUILD_ENGINE_BENCH=OFF
 cmake --build build-android --target apk
 ```
+
+Sign the generated release APK with Android's `apksigner`. Run `tools/test_android_apk.sh /path/to/signed.apk` against a running emulator or a connected test device to verify installation, the first rendered frame, and process survival.
 
 For iOS, use the Qt iOS kit and Xcode on macOS:
 
@@ -82,7 +88,18 @@ Use `RPM` on Fedora. After installing, open **Chess** from the applications menu
 
 On Windows, install Inno Setup 6.3 or newer and build `chess_onefile` in Release. The target stages the Qt DLLs, QML modules and plugins before producing the installer and checksums. Set `CHESS_ISCC_EXE` if Inno Setup is outside PATH.
 
-GitHub Actions runs the desktop tests and checks packaged startup. Pushes to `main` produce commit-specific prereleases. Stable tags such as `v1.4.0` publish versioned releases after all package jobs pass.
+GitHub Actions runs the desktop tests and checks packaged startup. Its Android job signs the APK, verifies both ABIs, installs the same file on an Android 15 emulator, and checks startup. Pushes to `main` produce commit-specific prereleases. Stable tags publish versioned releases with the Android APK and its SHA-256 checksum once all package jobs pass.
+
+Before pushing the first Android release tag, create a release signing key once and keep its private backup outside the repository:
+
+```bash
+keytool -genkeypair -storetype PKCS12 -keystore chess-release.p12 \
+  -alias chess -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Chess'
+base64 -w0 chess-release.p12 | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```
+
+Enter the PKCS#12 password when prompted for `ANDROID_KEYSTORE_PASSWORD`. Reuse the same key for future updates. Branch builds can use a temporary CI key when the secrets are absent. Stable tags require both secrets, and the final GitHub release waits for the signed APK and emulator test.
 
 ## Settings and saved data
 

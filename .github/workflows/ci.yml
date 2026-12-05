@@ -224,9 +224,123 @@ jobs:
             build/release/chess-windows-x64-v${{ needs.version.outputs.value }}.exe
             build/release/chess-windows-x64-v${{ needs.version.outputs.value }}.exe.sha256
           if-no-files-found: error
+  android:
+    needs: [test, version]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
+      NDK_VERSION: '26.1.10909125'
+      BUILD_TOOLS_VERSION: '35.0.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;$BUILD_TOOLS_VERSION" "ndk;$NDK_VERSION"
+      - name: Install Qt host tools
+        id: qt-host
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: linux_gcc_64
+          set-env: false
+      - name: Install Qt for Android ARM64
+        id: qt-main
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          target: android
+          arch: android_arm64_v8a
+          modules: qtmultimedia
+          set-env: false
+      - name: Install Qt for Android x86-64
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          target: android
+          arch: android_x86_64
+          modules: qtmultimedia
+          set-env: false
+      - name: Build universal APK
+        env:
+          QT_HOST_PATH: ${{ steps.qt-host.outputs.qt-root-dir }}
+          QT_ANDROID_PATH: ${{ steps.qt-main.outputs.qt-root-dir }}
+        run: |
+          "$QT_ANDROID_PATH/bin/qt-cmake" -S . -B build-android -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCHESS_BUILD_ENGINE_BENCH=OFF \
+            -DQT_HOST_PATH="$QT_HOST_PATH" -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+            -DANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION" \
+            -DQT_ANDROID_ABIS='arm64-v8a;x86_64' -DCHESS_RELEASE_VERSION="$VERSION"
+          cmake --build build-android --target apk
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find build-android -type f -path '*/outputs/apk/release/*-unsigned.apk')
+          if [[ "${#apks[@]}" -ne 1 ]]; then
+            echo "Expected exactly one unsigned release APK." >&2
+            exit 1
+          fi
+          umask 077
+          key="$(mktemp -d)"
+          trap 'rm -rf -- "$key"' EXIT
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" ]]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key/chess.p12"
+          elif [[ "$GITHUB_REF_TYPE" == tag || -n "$ANDROID_KEYSTORE_BASE64" || -n "$ANDROID_KEYSTORE_PASSWORD" ]]; then
+            echo "Configure both Android keystore secrets before publishing a stable APK." >&2
+            exit 1
+          else
+            export ANDROID_KEYSTORE_PASSWORD=android
+            keytool -genkeypair -storetype PKCS12 -keystore "$key/chess.p12" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD -alias chess -keyalg RSA -keysize 2048 \
+              -validity 30 -dname 'CN=Chess CI'
+          fi
+
+          tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
+          mkdir -p build-android/release
+          name="chess-android-v$VERSION.apk"
+          output="build-android/release/$name"
+          "$tools/apksigner" sign --ks "$key/chess.p12" --ks-key-alias chess \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --v4-signing-enabled false \
+            --out "$output" "${apks[0]}"
+          "$tools/apksigner" verify --verbose "$output"
+          badging="$("$tools/aapt" dump badging "$output")"
+          grep -Fq "package: name='com.kourosh37.chess'" <<< "$badging"
+          grep -Fq "versionName='$VERSION'" <<< "$badging"
+          grep -E "native-code:.*'arm64-v8a'" <<< "$badging"
+          grep -E "native-code:.*'x86_64'" <<< "$badging"
+          (cd build-android/release && sha256sum -- "$name" > "$name.sha256")
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch the signed APK on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: tools/test_android_apk.sh "build-android/release/chess-android-v$VERSION.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-android
+          path: |
+            build-android/release/chess-android-v${{ needs.version.outputs.value }}.apk
+            build-android/release/chess-android-v${{ needs.version.outputs.value }}.apk.sha256
+          if-no-files-found: error
+
   publish:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
-    needs: [version, linux, windows]
+    needs: [version, linux, windows, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -248,7 +362,8 @@ jobs:
           files=()
           for file in "chess-linux-x64-v$VERSION.run" "chess-linux-x64-v$VERSION.tar.gz" \
                       "chess-ubuntu-x64-v$VERSION.deb" "chess-debian-x64-v$VERSION.deb" \
-                      "chess-fedora-x64-v$VERSION.rpm" "chess-windows-x64-v$VERSION.exe"; do
+                      "chess-fedora-x64-v$VERSION.rpm" "chess-windows-x64-v$VERSION.exe" \
+                      "chess-android-v$VERSION.apk"; do
             (cd dist && sha256sum --strict -c "$file.sha256")
             files+=("dist/$file" "dist/$file.sha256")
           done
