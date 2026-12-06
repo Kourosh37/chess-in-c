@@ -312,6 +312,47 @@ private slots:
         });
     }
 
+    void pacedComputerMoveAndCancellation()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            window.resize(320, 420);
+            const auto prior = game.settings();
+            game.setSetting(QStringLiteral("difficultyLevel"), 0);
+            game.setSetting(QStringLiteral("turnTime"), 10);
+            QElapsedTimer responseTime;
+            responseTime.start();
+            game.start(false, true);
+            QTRY_VERIFY(item(window, QStringLiteral("computerThinkingIndicator")));
+            auto* indicator = item(window, QStringLiteral("computerThinkingIndicator"));
+            QVERIFY(indicator->isVisible());
+            QVERIFY(indicator->mapToScene({indicator->width(), 0}).x() <= window.width());
+            QCOMPARE(game.history().size(), 0);
+            auto* dot = findItem(indicator, QStringLiteral("thinkingDot0"));
+            QVERIFY(dot);
+            QTRY_VERIFY(dot->opacity() < 0.95);
+            QTRY_COMPARE(game.history().size(), 1);
+            QVERIFY(responseTime.elapsed() >= 500);
+            QVERIFY(!indicator->isVisible());
+            QVERIFY(!game.thinking());
+
+            game.start(false);
+            game.selectSquare(12);
+            game.selectSquare(28);
+            QVERIFY(game.thinking());
+            QTest::qWait(150);
+            QCOMPARE(game.history().size(), 1);
+            game.leave();
+            game.start(true);
+            QTest::qWait(500);
+            QVERIFY(game.history().isEmpty());
+            QVERIFY(!game.thinking());
+            QVERIFY(!item(window, QStringLiteral("computerThinkingIndicator"))->isVisible());
+            game.leave();
+            game.setSetting(QStringLiteral("turnTime"), prior.value(QStringLiteral("turnTime")));
+            game.setSetting(QStringLiteral("difficultyLevel"), prior.value(QStringLiteral("difficultyLevel")));
+        });
+    }
+
     void undoAndRedoComputerTurns()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {
@@ -322,11 +363,12 @@ private slots:
             QVERIFY(!game.canUndo());
             QVERIFY(!game.canRedo());
 
-            // Exercise a takeback before the in-flight response is delivered.
+            // Cancel a fast reply while it is being held for display.
             game.selectSquare(12);
             game.selectSquare(28);
             QVERIFY(game.thinking());
             QCOMPARE(game.history().size(), 1);
+            QTest::qWait(150);
             game.undo();
             QCOMPARE(game.squares(), startingSquares);
             QVERIFY(!game.thinking());

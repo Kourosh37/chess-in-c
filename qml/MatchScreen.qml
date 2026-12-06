@@ -54,6 +54,45 @@ Item {
                     : bar.opponent ? qsTr("Computer") : qsTr("You")
                 font.weight: Font.DemiBold
             }
+            RowLayout {
+                id: thinkingIndicator
+                objectName: bar.opponent ? "computerThinkingIndicator" : ""
+                visible: bar.opponent && !page.game.local && page.game.thinking
+                readonly property var motionPreference: Qt.styleHints.accessibility?.motionPreference
+                spacing: 5
+
+                Label {
+                    text: qsTr("Thinking")
+                    color: page.colors.muted
+                    font.pixelSize: 13
+                    Accessible.name: qsTr("Computer is thinking")
+                }
+                Row {
+                    spacing: 3
+                    Accessible.ignored: true
+                    Repeater {
+                        model: 3
+                        Rectangle {
+                            id: dot
+                            required property int index
+                            objectName: "thinkingDot" + index
+                            width: 4
+                            height: width
+                            radius: width / 2
+                            color: page.colors.accent
+                            SequentialAnimation on opacity {
+                                running: thinkingIndicator.visible && (thinkingIndicator.motionPreference === undefined
+                                    || thinkingIndicator.motionPreference !== Qt.MotionPreference?.ReducedMotion)
+                                loops: Animation.Infinite
+                                PauseAnimation { duration: dot.index * 90 }
+                                NumberAnimation { from: 0.35; to: 1; duration: 140; easing.type: Easing.OutSine }
+                                NumberAnimation { from: 1; to: 0.35; duration: 200; easing.type: Easing.InSine }
+                                PauseAnimation { duration: (2 - dot.index) * 90 + 150 }
+                            }
+                        }
+                    }
+                }
+            }
             Flow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 27
