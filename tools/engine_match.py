@@ -7,6 +7,7 @@ import math
 import platform
 import random
 import re
+import shutil
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -71,9 +72,12 @@ def main():
     parser.add_argument("--seed", type=int, default=37)
     parser.add_argument("--sprt", action="store_true")
     args = parser.parse_args()
+    fastchess = shutil.which(args.fastchess)
+    if not fastchess:
+        parser.error(f"Cannot find Fastchess: {args.fastchess}")
     args.output.mkdir(parents=True, exist_ok=False)
     pgn = (args.output / "games.pgn").resolve()
-    command = [args.fastchess,
+    command = [str(Path(fastchess).resolve()),
                "-engine", "name=Baseline", f"cmd={args.baseline.resolve()}",
                "-engine", "name=Candidate", f"cmd={args.candidate.resolve()}",
                "-each", "proto=uci", f"tc={args.tc}", f"option.Hash={args.hash}",
@@ -87,7 +91,7 @@ def main():
               "baseline_sha256": sha256(args.baseline), "candidate_sha256": sha256(args.candidate),
               "openings_sha256": sha256(args.openings)}
     with (args.output / "fastchess.log").open("w") as log:
-        process = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=False)
+        process = subprocess.run(command, cwd=args.output, stdout=log, stderr=subprocess.STDOUT, check=False)
     record["exit_code"] = process.returncode
     if pgn.exists():
         record.update(pgn_sha256=sha256(pgn), **summarize(pgn.read_text(encoding="utf-8"), args.seed))
