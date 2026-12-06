@@ -4,6 +4,7 @@
 #include <QQuickStyle>
 #ifdef Q_OS_ANDROID
 #include <QQuickWindow>
+#include <android/log.h>
 #endif
 #include <QStandardPaths>
 #include <QTimer>
@@ -48,17 +49,21 @@ int main(int argc, char** argv)
                 app.exit(qmlHealthy ? 0 : 1);
             });
         }
-        engine.loadFromModule(QStringLiteral("Chess"), QStringLiteral("Main"));
 #ifdef Q_OS_ANDROID
-        if (!engine.rootObjects().isEmpty()) {
-            auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
-            if (window) {
+        QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, &app,
+            [&app](QObject* root, const QUrl&) {
+                auto* window = qobject_cast<QQuickWindow*>(root);
+                if (!window) {
+                    __android_log_write(ANDROID_LOG_ERROR, "Chess37", "Could not load the Chess37 window");
+                    return;
+                }
                 QObject::connect(window, &QQuickWindow::frameSwapped, &app, [] {
-                    qInfo("Chess Android UI ready");
-                }, Qt::SingleShotConnection);
-            }
-        }
+                    __android_log_write(ANDROID_LOG_INFO, "Chess37", "Chess Android UI ready");
+                }, Qt::ConnectionType(Qt::DirectConnection | Qt::SingleShotConnection));
+                window->update();
+            });
 #endif
+        engine.loadFromModule(QStringLiteral("Chess"), QStringLiteral("Main"));
         exitCode = engine.rootObjects().isEmpty() ? 1 : app.exec();
     }
     audio_shutdown();

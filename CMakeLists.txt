@@ -133,6 +133,7 @@ if(CHESS_BUILD_APP)
     if(ANDROID)
         math(EXPR chess_android_version_code
             "${PROJECT_VERSION_MAJOR} * 1000000 + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH}")
+        target_link_libraries(chess_app PRIVATE log)
         set(chess_android_package "${CMAKE_CURRENT_BINARY_DIR}/chess-android-package")
         # Keep Qt's activity and deployment placeholders while branding the launcher.
         set(chess_manifest "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_DATA}/src/android/templates/AndroidManifest.xml")
