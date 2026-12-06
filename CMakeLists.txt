@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(ChessProject VERSION 1.8.0 LANGUAGES CXX)
+project(ChessProject VERSION 1.9.0 LANGUAGES CXX)
 
 # ------------------------------------------------------------
 # Global toolchain settings
