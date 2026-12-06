@@ -430,6 +430,7 @@ static int run_rules_suite() {
     mate_limits.depth = 6;
     mate_limits.max_time_ms = 0;
     mate_limits.use_book = false;
+    mate_limits.bounded_check_extensions = true;
     loaded = position_set_from_fen(&first, "k7/8/2K5/8/8/8/8/7Q w - - 0 1");
     if (loaded) search_best_move(&first, &mate_limits, &result);
     report("Shortest forced mate remains mate in two",
@@ -665,6 +666,7 @@ static int run_position_bench(int argc, char** argv)
         if (option == "--eval") { evaluation = true; continue; }
         if (option == "--reference") { limits.reference_search = true; continue; }
         if (option == "--book") { limits.use_book = true; continue; }
+        if (option == "--bounded-checks") { limits.bounded_check_extensions = true; continue; }
         if (option == "--kpk") { limits.use_kpk = true; continue; }
         if (i + 1 == argc) return 2;
         const std::string_view operand = argv[++i];
@@ -861,7 +863,7 @@ int main(int argc, char** argv) {
         const std::string_view arg = argv[i];
         if (arg == "--fen" || arg == "--suite" || arg == "--depth" || arg == "--nodes" ||
             arg == "--movetime" || arg == "--divide" || arg == "--json" || arg == "--repeat" ||
-            arg == "--book" || arg == "--eval" || arg == "--reference" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
+            arg == "--book" || arg == "--eval" || arg == "--reference" || arg == "--bounded-checks" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
             const int code = run_position_bench(argc, argv);
             if (code) std::cerr << "Invalid benchmark arguments (see --help).\n";
             return code;

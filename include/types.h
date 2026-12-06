@@ -128,6 +128,7 @@ typedef struct SearchLimits {
     bool use_selectivity = true;
     bool reference_search = false;
     bool experimental_history = false;
+    bool bounded_check_extensions = false;
 } SearchLimits;
 
 typedef struct SearchStats {

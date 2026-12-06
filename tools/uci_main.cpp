@@ -71,6 +71,7 @@ public:
                      "option name Threads type spin default 1 min 1 max 1\n"
                      "option name OwnBook type check default false\n"
                      "option name Experimental History type check default false\n"
+                     "option name Bounded Check Extensions type check default false\n"
                      "option name Move Overhead type spin default 10 min 0 max 5000\n"
 #ifdef CHESS_ENGINE_ENABLE_SYZYGY
                      "option name SyzygyPath type string default <empty>\n"
@@ -172,6 +173,10 @@ private:
             experimentalHistory_ = value == "true";
             return true;
         }
+        if (name == "bounded check extensions" && (value == "true" || value == "false")) {
+            boundedCheckExtensions_ = value == "true";
+            return true;
+        }
         uint64_t size = 0;
         if (!number(value, size)) return false;
         if (name == "threads") return size == 1;
@@ -192,6 +197,7 @@ private:
         bool hasClock[2]{};
         command.limits.use_book = ownBook_;
         command.limits.experimental_history = experimentalHistory_;
+        command.limits.bounded_check_extensions = boundedCheckExtensions_;
         command.limits.allow_root_claim = false;
         for (size_t i = 1; i < words.size(); ++i) {
             const auto& parameter = words[i];
@@ -302,6 +308,7 @@ private:
     std::vector<uint64_t> history_;
     bool ownBook_ = false;
     bool experimentalHistory_ = false;
+    bool boundedCheckExtensions_ = false;
     int overheadMs_ = defaultOverheadMs;
     std::mutex output_, stopMutex_;
     std::condition_variable stopped_;

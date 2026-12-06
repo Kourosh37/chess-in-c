@@ -306,7 +306,8 @@ static uint64_t search_key(const Position* pos, const SearchContext* ctx) {
     const auto history_key = ctx->path_sums[ctx->path_len] - ctx->path_sums[ctx->path_len - count];
     const uint64_t options = (ctx->limits.use_kpk ? 0 : UINT64_C(0x159a55cfa374cbbb)) ^
                              (ctx->limits.use_selectivity ? 0 : UINT64_C(0x4768ad94983e5876)) ^
-                             (ctx->limits.experimental_history ? UINT64_C(0x797abc71117a59fa) : 0);
+                             (ctx->limits.experimental_history ? UINT64_C(0x797abc71117a59fa) : 0) ^
+                             (ctx->limits.bounded_check_extensions ? UINT64_C(0xb69aa903d48654cf) : 0);
     return pos->zobrist_key ^ options ^
         ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
 }
@@ -1303,12 +1304,19 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     const bool reference = ctx->limits.reference_search;
     const bool selective = ctx->limits.use_selectivity && !reference && !in_check && beta == alpha + 1 && alpha > -MATE_BOUND &&
                            beta < MATE_BOUND && rich_middlegame(pos);
-    if (!reference && ctx->limits.use_selectivity && in_check && moves.count <= 2 && extensions_left > 0) {
-        ++depth;
-        --extensions_left;
-        ++ctx->stats.check_extensions;
-        ctx->stats.max_check_extensions = std::max(ctx->stats.max_check_extensions,
-                                                   MaxCheckExtensions - extensions_left);
+    if (!reference && ctx->limits.use_selectivity && in_check) {
+        if (ctx->limits.bounded_check_extensions) {
+            if (moves.count <= 2 && extensions_left > 0) {
+                ++depth;
+                --extensions_left;
+                ++ctx->stats.check_extensions;
+                ctx->stats.max_check_extensions = std::max(ctx->stats.max_check_extensions,
+                                                           MaxCheckExtensions - extensions_left);
+            }
+        } else if (depth < SEARCH_MAX_DEPTH + 2) {
+            ++depth;
+            ++ctx->stats.check_extensions;
+        }
     }
 
     if (ply >= MAX_SEARCH_PLY - 1) {
