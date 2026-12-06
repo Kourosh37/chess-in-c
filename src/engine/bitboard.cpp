@@ -578,7 +578,18 @@ bool engine_dead_material(const Position* pos) {
 }
 
 bool engine_can_mate(const Position* pos, Side side) {
-    return (pos->occupied[side] & ~pos->pieces[side][PIECE_KING]) && !engine_dead_material(pos);
+    const auto& own = pos->pieces[side];
+    const auto other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const auto& opponent = pos->pieces[other];
+    if (own[PIECE_PAWN] || own[PIECE_ROOK] || own[PIECE_QUEEN]) return true;
+    if (own[PIECE_KNIGHT]) {
+        return bit_count(pos->occupied[side]) > 2 ||
+               (pos->occupied[other] & ~(opponent[PIECE_KING] | opponent[PIECE_QUEEN]));
+    }
+    if (!own[PIECE_BISHOP]) return false;
+    constexpr Bitboard dark = UINT64_C(0xaa55aa55aa55aa55);
+    const auto bishops = own[PIECE_BISHOP] | opponent[PIECE_BISHOP];
+    return ((bishops & dark) && (bishops & ~dark)) || opponent[PIECE_PAWN] || opponent[PIECE_KNIGHT];
 }
 
 int engine_repetition_count(uint64_t key, const uint64_t* history, int count) {

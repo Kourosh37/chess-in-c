@@ -383,6 +383,37 @@ static int run_rules_suite() {
     report("Winning mate is preferred to an available draw claim",
            loaded && result.status == SEARCH_MOVE && result.has_move && result.score == EngineMateScore - 1);
 
+    loaded = position_set_from_fen(&first, "6kq/8/8/8/8/8/8/KN6 w - - 0 50");
+    report("Timeout material is evaluated for the winning side",
+           loaded && !engine_can_mate(&first, SIDE_WHITE) && engine_can_mate(&first, SIDE_BLACK));
+    loaded = position_set_from_fen(&first, "7k/8/8/8/8/8/8/KNN5 w - - 0 50");
+    report("Two knights can still mate with cooperation",
+           loaded && !engine_dead_material(&first) && engine_can_mate(&first, SIDE_WHITE));
+
+    loaded = position_set_from_fen(&first, "6k1/7q/8/8/8/8/8/K7 w - - 0 50");
+    std::vector<uint64_t> history{first.zobrist_key};
+    const char* cycle[] = {"a1b1", "g8f8", "b1a1", "f8g8"};
+    bool first_walk = loaded;
+    limits.allow_root_claim = true;
+    for (int repeat = 1; repeat <= 4 && first_walk; ++repeat) {
+        for (const char* uci : cycle) {
+            Move move{};
+            first_walk = move_from_uci(uci, &move) && engine_make_move(&first, move);
+            if (!first_walk) break;
+            history.push_back(first.zobrist_key);
+        }
+        if (!first_walk) break;
+        search_best_move_cancelable(&first, &limits, &result, nullptr, history.data(), int(history.size()));
+        if (repeat == 1) report("Twofold repetition keeps the game playable", result.status == SEARCH_MOVE);
+        if (repeat == 2) {
+            report("Threefold repetition is an optional claim", result.status == SEARCH_CLAIM_DRAW);
+            search_best_move(&first, &limits, &result);
+            report("The same board without history has no repetition claim", result.status == SEARCH_MOVE);
+        }
+        if (repeat == 4) report("Fivefold repetition is automatic", result.status == SEARCH_AUTOMATIC_DRAW);
+    }
+    report("All sides of the reversible repetition cycle are legal", first_walk);
+
     position_set_start(&first);
     limits.use_book = false;
     limits.max_nodes = 1;

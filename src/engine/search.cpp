@@ -1363,12 +1363,13 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     generate_legal_moves(pos, &moves);
     if (moves.count == 0) return in_check ? (-MATE_SCORE + ply) : 0;
     const int repeat_count = repetitions(ctx, pos);
-    if (pos->halfmove_clock >= 150 || repeat_count >= 5 || engine_dead_material(pos)) return 0;
-    const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
+    if ((!ctx->null_ancestor && pos->halfmove_clock >= 150) || repeat_count >= 5 ||
+        engine_dead_material(pos)) return 0;
+    const bool may_claim = !ctx->null_ancestor && (pos->halfmove_clock >= 100 || repeat_count >= 3);
     if (may_claim && beta <= 0) return 0;
     if (may_claim && alpha < 0) alpha = 0;
     int exact;
-    if (ctx->limits.use_kpk && exact_kpk_score(pos, exact)) {
+    if (!ctx->null_ancestor && repeat_count == 1 && ctx->limits.use_kpk && exact_kpk_score(pos, exact)) {
         ++ctx->stats.tablebase_hits;
         return may_claim && exact < 0 ? 0 : exact;
     }
@@ -1582,11 +1583,12 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
     ctx->stats.seldepth = std::max(ctx->stats.seldepth, ply);
     in_check = engine_in_check(pos, pos->side_to_move);
     const int repeat_count = repetitions(ctx, pos);
-    const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
+    const bool may_claim = !ctx->null_ancestor && (pos->halfmove_clock >= 100 || repeat_count >= 3);
     int exact = 0;
-    const bool forced_draw = pos->halfmove_clock >= 150 || repeat_count >= 5 ||
+    const bool forced_draw = (!ctx->null_ancestor && pos->halfmove_clock >= 150) || repeat_count >= 5 ||
                              engine_dead_material(pos) || (may_claim && beta <= 0);
-    const bool table_score = ctx->limits.use_kpk && exact_kpk_score(pos, exact);
+    const bool table_score = !ctx->null_ancestor && repeat_count == 1 &&
+                             ctx->limits.use_kpk && exact_kpk_score(pos, exact);
     stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos);
     if (forced_draw || table_score || stand_pat >= beta || ply >= MAX_SEARCH_PLY - 1) {
         if (!engine_has_legal_move(pos)) return in_check ? -MATE_SCORE + ply : 0;
@@ -1811,7 +1813,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         result.source = SEARCH_BOOK;
         return;
     }
-    if (limits->use_kpk && kpk::bestMove(*pos, root, result)) {
+    if (!limits->root_moves && root_repeats == 1 && limits->use_kpk && kpk::bestMove(*pos, root, result)) {
         result.stats.tablebase_hits = 1;
         result.source = SEARCH_TABLEBASE;
         result.score_kind = SEARCH_SCORE_TABLEBASE;
