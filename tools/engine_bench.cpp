@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "../src/engine/position_state.hpp"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -168,6 +169,34 @@ static uint64_t perft_recursive(const Position* pos, int depth) {
     }
 
     return nodes;
+}
+
+static uint64_t perft_unmake(Position& position, int depth)
+{
+    if (depth <= 0) return 1;
+    MoveList moves;
+    generate_legal_moves(&position, &moves);
+    if (depth == 1) return moves.count;
+    uint64_t nodes = 0;
+    for (int i = 0; i < moves.count; ++i) {
+        const auto move = moves.moves[i];
+        position_state::Undo undo;
+        if (!position_state::make(position, move, undo)) continue;
+        nodes += perft_unmake(position, depth - 1);
+        position_state::unmake(position, move, undo);
+    }
+    return nodes;
+}
+
+static bool same_position(const Position& a, const Position& b)
+{
+    return a.side_to_move == b.side_to_move && a.castling_rights == b.castling_rights &&
+           a.en_passant_square == b.en_passant_square && a.halfmove_clock == b.halfmove_clock &&
+           a.fullmove_number == b.fullmove_number && a.zobrist_key == b.zobrist_key &&
+           a.pawn_key == b.pawn_key && a.all_occupied == b.all_occupied &&
+           memcmp(a.pieces, b.pieces, sizeof(a.pieces)) == 0 &&
+           memcmp(a.occupied, b.occupied, sizeof(a.occupied)) == 0 &&
+           memcmp(a.squares, b.squares, sizeof(a.squares)) == 0;
 }
 
 /* True when move appears in a space-separated expected list. */
@@ -574,12 +603,13 @@ static int run_position_bench(int argc, char** argv)
     SearchLimits limits{5, 0, 0, false};
     limits.use_book = limits.use_kpk = false;
     std::string fen, suite;
-    bool json = false, divide = false, verify = false;
+    bool json = false, divide = false, verify = false, unmake = false;
     int perft = 0, repeats = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string_view option = argv[i];
         if (option == "--json") { json = true; continue; }
         if (option == "--verify") { verify = true; continue; }
+        if (option == "--unmake") { unmake = true; continue; }
         if (option == "--reference") { limits.reference_search = true; continue; }
         if (option == "--book") { limits.use_book = true; continue; }
         if (option == "--kpk") { limits.use_kpk = true; continue; }
@@ -631,15 +661,21 @@ static int run_position_bench(int argc, char** argv)
                     uint64_t total = 0;
                     for (int i = 0; i < legal.count; ++i) {
                         auto next = position;
+                        position_state::Undo undo;
                         const auto move = legal.moves[i];
-                        if (!engine_apply_move(&next, move) ||
+                        if (!position_state::make(next, move, undo) ||
                             (verify && (next.zobrist_key != position_compute_zobrist(&next) ||
                                         next.pawn_key != position_compute_pawn_key(&next) ||
                                         !position_is_playable(&next)))) {
                             std::cerr << "Illegal or inconsistent child of " << test << '\n';
                             return 1;
                         }
-                        const auto count = perft_recursive(&next, perft - 1);
+                        const auto count = unmake ? perft_unmake(next, perft - 1) : perft_recursive(&next, perft - 1);
+                        position_state::unmake(next, move, undo);
+                        if (verify && !same_position(next, position)) {
+                            std::cerr << "Unmake did not restore " << test << '\n';
+                            return 1;
+                        }
                         total += count;
                         char uci[6];
                         move_to_uci(move, uci);
@@ -651,8 +687,12 @@ static int run_position_bench(int argc, char** argv)
                     if (json) std::cout << "{\"total\":" << total << "}\n";
                     else std::cout << "total " << total << '\n';
                 } else {
-                    const auto nodes = perft_recursive(&position, perft);
-                    if (json) std::cout << "{\"depth\":" << perft << ",\"nodes\":" << nodes << "}\n";
+                    const auto start = std::chrono::steady_clock::now();
+                    const auto nodes = unmake ? perft_unmake(position, perft) : perft_recursive(&position, perft);
+                    const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::steady_clock::now() - start).count();
+                    if (json) std::cout << "{\"depth\":" << perft << ",\"nodes\":" << nodes
+                                        << ",\"time_us\":" << micros << "}\n";
                     else std::cout << nodes << '\n';
                 }
                 continue;

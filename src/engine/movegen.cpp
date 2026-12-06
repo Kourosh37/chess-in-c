@@ -465,6 +465,43 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
     return true;
 }
 
+bool position_state::make(Position& position, Move move, Undo& undo) {
+    if (move.from >= BOARD_SQUARES || move.to >= BOARD_SQUARES) return false;
+    const auto captured = move.flags & MOVE_FLAG_EN_PASSANT
+        ? encode(position.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE, PIECE_PAWN)
+        : position.squares[move.to];
+    undo = {position.zobrist_key, position.pawn_key, position.halfmove_clock,
+            position.fullmove_number, position.castling_rights, position.en_passant_square, captured};
+    return apply_move_internal(&position, move);
+}
+
+void position_state::unmake(Position& position, Move move, const Undo& undo) {
+    const auto opponent = position.side_to_move;
+    const Side side = opponent == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const int direction = side == SIDE_WHITE ? 8 : -8;
+    const bool castle = move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE);
+    const auto placed = static_cast<PieceType>((position.squares[move.to] & 7) - 1);
+    remove(position, side, placed, move.to);
+    put(position, side, move.flags & MOVE_FLAG_PROMOTION ? PIECE_PAWN : placed, move.from);
+    if (castle) {
+        const bool king_side = move.flags & MOVE_FLAG_KING_CASTLE;
+        const int rook_to = move.from + (king_side ? 1 : -1);
+        remove(position, side, PIECE_ROOK, rook_to);
+        put(position, side, PIECE_ROOK, move.from + (king_side ? 3 : -4));
+    }
+    if (undo.captured) {
+        const int square = move.flags & MOVE_FLAG_EN_PASSANT ? move.to - direction : move.to;
+        put(position, opponent, static_cast<PieceType>((undo.captured & 7) - 1), square);
+    }
+    position.side_to_move = side;
+    position.castling_rights = undo.castling;
+    position.en_passant_square = undo.en_passant;
+    position.halfmove_clock = undo.halfmove;
+    position.fullmove_number = undo.fullmove;
+    position.pawn_key = undo.pawn_key;
+    position.zobrist_key = undo.key;
+}
+
 /* A temporary child used to test king safety doesn't need a position key. */
 static bool filter_legal_moves(const Position* pos, MoveList* list) {
     MoveList pseudo;
