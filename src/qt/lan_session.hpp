@@ -35,7 +35,7 @@ struct Match {
     int& remaining(Side side) { return side == SIDE_WHITE ? whiteMs : blackMs; }
     int remaining(Side side) const { return side == SIDE_WHITE ? whiteMs : blackMs; }
     QJsonObject snapshot() const;
-    static bool restore(const QJsonObject& snapshot, Match& match);
+    static bool restore(const QJsonObject& snapshot, Match& match, const Match* previous = nullptr);
 };
 
 class Session : public QObject {
@@ -52,6 +52,8 @@ class Session : public QObject {
     Q_PROPERTY(bool canResume READ canResume NOTIFY changed)
     Q_PROPERTY(int countdown READ countdown NOTIFY changed)
     Q_PROPERTY(int base READ base NOTIFY changed)
+    Q_PROPERTY(int preferredBase READ preferredBase NOTIFY changed)
+    Q_PROPERTY(int preferredColor READ preferredColor NOTIFY changed)
     Q_PROPERTY(int increment READ increment NOTIFY changed)
     Q_PROPERTY(bool black READ black NOTIFY changed)
     Q_PROPERTY(bool drawOffered READ drawOffered NOTIFY changed)
@@ -79,6 +81,8 @@ public:
     bool canResume() const;
     int countdown() const { return remainingCountdown_; }
     int base() const { return match_.base; }
+    int preferredBase() const { return preferredBase_; }
+    int preferredColor() const { return preferredColor_; }
     int increment() const { return match_.increment; }
     bool drawOffered() const { return match_.drawOffer != -1 && match_.drawOffer != seat(); }
     bool rematchOffered() const { return rematchOffered_; }
@@ -89,7 +93,7 @@ public:
 
     Q_INVOKABLE bool openRoom(int base, int increment, int color, const QString& name);
     Q_INVOKABLE bool join(const QString& address, const QString& name, const QString& pin = {},
-                          const QString& invite = {});
+                          const QString& invite = {}, const QString& room = {});
     Q_INVOKABLE bool verifyHost(const QString& pin);
     Q_INVOKABLE void approve(bool accepted);
     Q_INVOKABLE void ready();
@@ -117,6 +121,7 @@ signals:
 private:
     bool listen();
     void connectGuest();
+    void guestConnectionFailed();
     void acceptConnection();
     void attach(Channel* channel);
     void receive(Channel* channel, const QJsonObject& message);
@@ -140,11 +145,13 @@ private:
     QSslServer* server_ = nullptr;
     QPointer<QSslSocket> connecting_;
     QPointer<Channel> peer_, candidate_;
+    QSet<Channel*> incoming_;
     Match match_;
     Phase phase_ = Idle;
     Endpoint endpoint_;
+    QList<Endpoint> fallbackEndpoints_;
     QByteArray pin_, presentedPin_;
-    QString secret_, invitationToken_, guestInvitation_, name_, opponent_, pendingPlayer_, message_;
+    QString secret_, invitationToken_, guestInvitation_, expectedRoom_, previousMatchId_, name_, opponent_, pendingPlayer_, message_;
     QJsonObject pending_, accepted_;
     QByteArray synchronizedDigest_;
     QElapsedTimer monotonic_;
@@ -155,7 +162,8 @@ private:
     qint64 clockAnchor_ = 0, countdownUntil_ = 0, lostAt_ = 0, retryAt_ = 0, invitationExpires_ = 0;
     int retryDelay_ = 500, remainingCountdown_ = 0;
     bool host_ = false, recovering_ = false, suspended_ = false, rematchOffered_ = false;
-    bool rematchRequested_ = false;
+    bool rematchRequested_ = false, retryBlocked_ = false;
+    int preferredBase_ = 300, preferredColor_ = 2;
 };
 
 } // namespace lan

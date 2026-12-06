@@ -225,6 +225,8 @@ QVariantMap GameController::settings() const
 QString GameController::status() const
 {
     if (networkMatch() && !lan_.message().isEmpty()) return lan_.message();
+    if (networkMatch() && lan_.phase() == lan::Session::Running && lan_.pendingMove())
+        return tr("Confirming your action…");
     if (ending_ == MatchEnding::Resignation)
         return tr("%1 wins by resignation").arg(sideName(opposite(resigningSide_)));
     if (ending_ == MatchEnding::Agreement) return tr("Draw by agreement");
@@ -246,6 +248,9 @@ QString GameController::status() const
         return tr("Choose a promotion");
     if (thinking())
         return tr("Computer is thinking…");
+    if (networkMatch() && lan_.drawOffered()) return tr("Opponent offered a draw");
+    if (networkMatch() && !check)
+        return turn == lan_.seat() ? tr("Your move") : tr("Opponent’s move");
     return check ? tr("%1 is in check").arg(sideName(turn)) : tr("%1 to move").arg(sideName(turn));
 }
 
@@ -452,6 +457,11 @@ void GameController::agreeDraw()
 {
     if (networkMatch()) lan_.sendAction(QStringLiteral("draw"));
     else if (local()) conclude(MatchEnding::Agreement);
+}
+
+void GameController::declineDraw()
+{
+    if (networkMatch() && lan_.drawOffered()) lan_.sendAction(QStringLiteral("declineDraw"));
 }
 
 void GameController::conclude(MatchEnding ending)
@@ -858,8 +868,11 @@ void GameController::syncLan()
             app_.last_move_from = move.from;
             app_.last_move_to = move.to;
             position_piece_at(&lanLastPosition_, move.to, &app_.move_anim_side, &app_.move_anim_piece);
-            if (newMove && lan_.phase() == lan::Session::Running)
+            if (newMove && lan_.phase() == lan::Session::Running) {
                 audio_play(app_move_sound(move.flags));
+                if (!match.result.isEmpty()) audio_play(AUDIO_SFX_GAME_OVER);
+                else if (engine_in_check(&lanLastPosition_, lanLastPosition_.side_to_move)) audio_play(AUDIO_SFX_CHECK);
+            }
         }
         app_.has_selection = false;
         app_.selected_square = -1;

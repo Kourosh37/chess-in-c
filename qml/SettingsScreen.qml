@@ -211,7 +211,7 @@ ScrollView {
         }
 
         SettingsCard {
-            visible: !page.inMatch || !page.game.local
+            visible: !page.inMatch || (!page.game.local && !page.game.networkMatch)
             heading: qsTr("Computer difficulty")
             GridLayout {
                 objectName: "difficultySetting"

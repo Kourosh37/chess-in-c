@@ -1,7 +1,11 @@
 #include "lan_transport.hpp"
 #include "lan_session.hpp"
 
+#include <QFile>
+#include <QProcess>
 #include <QSslServer>
+#include <QVideoFrame>
+#include <QVideoSink>
 #include <QSslSocket>
 #include <QTemporaryDir>
 #include <QTest>
@@ -16,6 +20,28 @@ class LanTests : public QObject {
 
 private slots:
     void initTestCase() { qputenv("CHESS_CONFIG_DIR", directory_.path().toUtf8()); }
+
+    void independentGuestProcess()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        lan::Session host(directory.path());
+        QVERIFY(host.openRoom(60, 2, SIDE_WHITE, QStringLiteral("Process host")));
+        QProcess child;
+        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--lan-probe-guest")});
+        QVERIFY(child.waitForStarted());
+        child.write(host.addresses().last().toUtf8() + '\n' + host.fingerprint().toLatin1() + '\n');
+        child.closeWriteChannel();
+        QTRY_COMPARE_WITH_TIMEOUT(host.pendingPlayer(), QStringLiteral("Process guest"), 10000);
+        host.approve(true);
+        QTRY_COMPARE_WITH_TIMEOUT(host.phase(), lan::Session::Running, 10000);
+        QVERIFY(host.sendAction(QStringLiteral("move"), QStringLiteral("e2e4")));
+        QTRY_COMPARE_WITH_TIMEOUT(host.match().moves.size(), 2, 10000);
+        QTRY_COMPARE(child.state(), QProcess::NotRunning);
+        QCOMPARE(child.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(child.exitCode(), 0);
+        QCOMPARE(host.match().moves.last(), QStringLiteral("e7e5"));
+    }
 
     void addressParsing()
     {
@@ -79,11 +105,24 @@ private slots:
         QCOMPARE(host.clock(SIDE_BLACK), blackTime);
         QVERIFY(host.sendAction(QStringLiteral("draw")));
         QTRY_VERIFY(guest.drawOffered());
+        QVERIFY(guest.sendAction(QStringLiteral("declineDraw")));
+        QTRY_VERIFY(!guest.drawOffered());
+        QVERIFY(host.sendAction(QStringLiteral("draw")));
+        QTRY_VERIFY(guest.drawOffered());
         QVERIFY(guest.sendAction(QStringLiteral("draw")));
         QTRY_COMPARE(host.phase(), lan::Session::Finished);
         QTRY_COMPARE(guest.phase(), lan::Session::Finished);
         QCOMPARE(host.match().result, QStringLiteral("1/2-1/2"));
         QCOMPARE(guest.match().result, host.match().result);
+        QVERIFY(host.sendAction(QStringLiteral("rematch")));
+        QTRY_VERIFY(guest.rematchOffered());
+        QVERIFY(guest.sendAction(QStringLiteral("rematch")));
+        QTRY_COMPARE_WITH_TIMEOUT(host.phase(), lan::Session::Running, 10000);
+        QTRY_COMPARE_WITH_TIMEOUT(guest.phase(), lan::Session::Running, 10000);
+        QVERIFY(host.match().id != id);
+        QCOMPARE(host.match().id, guest.match().id);
+        QVERIFY(host.match().moves.isEmpty() && guest.match().moves.isEmpty());
+        QVERIFY(host.black() && !guest.black());
     }
 
     void discoverAClosedThenOpenRoom()
@@ -113,6 +152,24 @@ private slots:
                                          Qt::FastTransformation);
         QCOMPARE(lan::readInvitationQr(scaled), invitation);
         QVERIFY(lan::invitationQr(QStringLiteral("https://example.com")).isNull());
+    }
+
+    void decodeAFrameFromTheViewfinder()
+    {
+        lan::QrScanner scanner;
+        QVideoSink sink;
+        QSignalSpy permission(&scanner, &lan::QrScanner::permission);
+        QSignalSpy decoded(&scanner, &lan::QrScanner::scanned);
+        scanner.start(&sink);
+        QTRY_COMPARE(permission.size(), 1);
+        if (!permission.constFirst().constFirst().toBool())
+            QSKIP("Camera permission is unavailable in this test session.");
+        const auto text = QStringLiteral("chess37:test-frame");
+        const auto image = lan::invitationQr(text).scaled(288, 288, Qt::IgnoreAspectRatio,
+                                                        Qt::FastTransformation).convertToFormat(QImage::Format_RGB32);
+        sink.setVideoFrame(QVideoFrame(image));
+        QTRY_COMPARE(decoded.size(), 1);
+        QCOMPARE(decoded.constFirst().constFirst().toString(), text);
     }
 
     void encryptedExchange()
@@ -149,5 +206,33 @@ private:
     QTemporaryDir directory_;
 };
 
-QTEST_GUILESS_MAIN(LanTests)
+int main(int argc, char** argv)
+{
+    QCoreApplication app(argc, argv);
+    if (!app.arguments().contains(QStringLiteral("--lan-probe-guest"))) {
+        LanTests tests;
+        return QTest::qExec(&tests, argc, argv);
+    }
+    QFile pipe;
+    if (!pipe.open(stdin, QIODevice::ReadOnly)) return 1;
+    const auto address = QString::fromUtf8(pipe.readLine(512)).trimmed();
+    const auto fingerprint = QString::fromLatin1(pipe.readLine(512)).trimmed();
+    QTemporaryDir directory;
+    if (!directory.isValid()) return 1;
+    lan::Session guest(directory.path());
+    bool sent = false;
+    QObject::connect(&guest, &lan::Session::changed, &app, [&] {
+        if (guest.phase() == lan::Session::Ready) guest.ready();
+        if (guest.phase() == lan::Session::Running && guest.match().moves.size() == 1 && !sent) {
+            sent = true;
+            guest.sendAction(QStringLiteral("move"), QStringLiteral("e7e5"));
+        }
+    });
+    QObject::connect(&guest, &lan::Session::positionChanged, &app, [&] {
+        if (guest.match().moves.size() == 2) app.exit(0);
+    });
+    QTimer::singleShot(15000, &app, [&] { app.exit(2); });
+    if (!guest.join(address, QStringLiteral("Process guest"), fingerprint)) return 1;
+    return app.exec();
+}
 #include "lan_tests.moc"

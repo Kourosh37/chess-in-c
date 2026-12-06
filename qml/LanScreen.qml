@@ -27,6 +27,13 @@ ScrollView {
 
     Connections {
         target: page.session
+        function onChanged() {
+            if (page.scanOpen && page.session.phaseName !== "Idle") {
+                page.session.stopScanning()
+                page.cameraAllowed = false
+                page.scanOpen = false
+            }
+        }
         function onCameraPermission(granted) {
             page.cameraAllowed = granted
             if (!granted) page.scanError = qsTr("Camera access is unavailable. Paste an invitation or enter an address.")
@@ -41,6 +48,12 @@ ScrollView {
         }
     }
     property bool manual: false
+    property bool searchWaiting: true
+    Timer {
+        interval: 3000
+        running: page.route === "join" && page.searchWaiting
+        onTriggered: page.searchWaiting = false
+    }
     readonly property bool inRoom: session.phaseName === "Lobby"
         || (session.host && session.phaseName === "Waiting")
     readonly property bool guestPaired: !session.host
@@ -98,7 +111,11 @@ ScrollView {
                 id: clockChoice
                 Layout.fillWidth: true
                 colors: page.colors
-                currentIndex: 1
+                zeroLabel: qsTr("Untimed")
+                Component.onCompleted: {
+                    const prior = model.findIndex(option => option.base === page.session.preferredBase)
+                    currentIndex = prior >= 0 ? prior : 1
+                }
             }
             Label { text: qsTr("Play as") }
             ComboBox {
@@ -106,7 +123,7 @@ ScrollView {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 48
                 model: [qsTr("White"), qsTr("Black"), qsTr("Random")]
-                currentIndex: 2
+                Component.onCompleted: currentIndex = page.session.preferredColor
             }
             LanButton {
                 objectName: "lanOpenRoom"
@@ -250,7 +267,8 @@ ScrollView {
             visible: page.route === "join" && page.session.phaseName === "Idle"
             Label {
                 Layout.fillWidth: true
-                text: page.session.nearbyRooms.length ? qsTr("Nearby rooms") : qsTr("Looking for nearby rooms…")
+                text: page.session.nearbyRooms.length ? qsTr("Nearby rooms")
+                    : page.searchWaiting ? qsTr("Looking for nearby rooms…") : qsTr("No nearby rooms found.")
                 color: page.colors.muted
                 wrapMode: Text.Wrap
             }
@@ -260,7 +278,7 @@ ScrollView {
                     required property var modelData
                     text: (modelData.name || qsTr("Nearby player"))
                         + (modelData.base ? " · " + (modelData.base / 60) + "+" + modelData.increment : "")
-                    onClicked: page.session.join(modelData.address, page.playerName)
+                    onClicked: page.session.join(modelData.address, page.playerName, "", "", modelData.id)
                 }
             }
             LanButton {

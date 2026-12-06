@@ -4,11 +4,12 @@ import QtQuick.Controls
 ComboBox {
     id: picker
     required property var colors
+    property string zeroLabel: qsTr("Use time setting")
     implicitHeight: 44
     textRole: "name"
     Accessible.name: qsTr("Time control")
     model: [
-        { name: qsTr("Use time setting"), base: 0, increment: 0 },
+        { name: picker.zeroLabel, base: 0, increment: 0 },
         { name: qsTr("Blitz · 5+3"), base: 300, increment: 3 },
         { name: qsTr("Rapid · 10+5"), base: 600, increment: 5 },
         { name: qsTr("Rapid · 15+10"), base: 900, increment: 10 }

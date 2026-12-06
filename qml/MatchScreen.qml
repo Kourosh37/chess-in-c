@@ -18,7 +18,7 @@ Item {
     readonly property int stripGap: 6
     readonly property int stripHeight: height < 490 ? 34 : wide ? 38 : 44
     readonly property bool compactLanHistory: game.networkMatch && !wide && height < 435
-    readonly property int reservedHistory: compactLanHistory ? 75 : 108
+    readonly property int reservedHistory: compactLanHistory ? 52 : 108
     readonly property int statusHeight: wide ? 0 : 24
     readonly property int boardExtras: 2 * stripHeight + 2 * stripGap + (wide ? 0 : statusHeight + stripGap)
     readonly property int matchHeight: Math.max(0, height - 2 * rowGap)
@@ -32,7 +32,16 @@ Item {
         : Math.min(230, Math.max(0, matchHeight - boardSize - boardExtras - rowGap))
     readonly property var latestReview: game.latestReview
     readonly property var reviews: game.moveReviews
+    property bool restoreFocusAfterReconnect: false
     clip: true
+
+    Connections {
+        target: page.game.lan
+        function onChanged() {
+            if (page.game.networkMatch && page.game.lan.phaseName === "Reconnecting")
+                page.restoreFocusAfterReconnect = true
+        }
+    }
 
     Popup {
         id: historyDetails
@@ -268,6 +277,12 @@ Item {
                 lastMove: page.game.lastMove
                 review: page.latestReview
                 playable: page.game.playable && !page.game.promotionPending
+                onPlayableChanged: {
+                    if (playable && page.restoreFocusAfterReconnect) {
+                        page.restoreFocusAfterReconnect = false
+                        Qt.callLater(restoreBoardFocus)
+                    }
+                }
                 onSquareChosen: function(square) { page.game.selectSquare(square) }
             }
             PlayerStrip { Layout.fillWidth: true; black: page.game.flipped; opponent: false }
@@ -297,7 +312,7 @@ Item {
                     font.weight: Font.DemiBold
                 }
                 GridLayout {
-                    visible: page.game.practice || page.game.canClaimDraw || page.game.finished
+                    visible: !page.compactLanHistory && (page.game.practice || page.game.canClaimDraw || page.game.finished)
                     Layout.fillWidth: true
                     columns: page.wide ? 2 : 3
                     columnSpacing: 5
@@ -405,7 +420,7 @@ Item {
                     }
                     ToolButton {
                         objectName: "matchActionsButton"
-                        visible: !page.game.finished
+                        visible: !page.game.finished || page.compactLanHistory
                         Layout.preferredWidth: 32
                         Layout.preferredHeight: 34
                         text: "⋯"

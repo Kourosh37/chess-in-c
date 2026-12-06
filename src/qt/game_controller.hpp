@@ -97,6 +97,7 @@ public:
     Q_INVOKABLE void startComputer(bool practice, bool humanBlack, int baseSeconds = 0, int incrementSeconds = 0);
     Q_INVOKABLE void resign();
     Q_INVOKABLE void agreeDraw();
+    Q_INVOKABLE void declineDraw();
     Q_INVOKABLE void rematch();
     Q_INVOKABLE void setSuspended(bool suspended);
     Q_INVOKABLE void setLocalBoardRotation(bool rotate);

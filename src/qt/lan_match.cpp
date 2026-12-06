@@ -48,7 +48,7 @@ QJsonObject Match::snapshot() const
             {QStringLiteral("reason"), reason}, {QStringLiteral("moves"), QJsonArray::fromStringList(moves)}};
 }
 
-bool Match::restore(const QJsonObject& snapshot, Match& match)
+bool Match::restore(const QJsonObject& snapshot, Match& match, const Match* previous)
 {
     Match restored;
     restored.id = snapshot.value(QStringLiteral("match")).toString();
@@ -73,9 +73,22 @@ bool Match::restore(const QJsonObject& snapshot, Match& match)
         || (result.isEmpty() != reason.isEmpty()))
         return false;
     restored.hostSide = Side(side);
-    restored.initialize();
-    for (const auto& move : moves)
-        if (!move.isString() || !restored.play(move.toString())) return false;
+    qsizetype start = 0;
+    if (previous && restored.id == previous->id) {
+        if (previous->base != restored.base || previous->increment != restored.increment
+            || previous->hostSide != restored.hostSide || previous->moves.size() > moves.size()) return false;
+        start = previous->moves.size();
+        for (qsizetype i = 0; i < start; ++i)
+            if (moves.at(i).toString() != previous->moves.at(i)) return false;
+        restored.moves = previous->moves;
+        restored.board = previous->board;
+        if (restored.board.game_over) {
+            restored.result = previous->result;
+            restored.reason = previous->reason;
+        }
+    } else restored.initialize();
+    for (auto i = start; i < moves.size(); ++i)
+        if (!moves.at(i).isString() || !restored.play(moves.at(i).toString())) return false;
     if ((!restored.result.isEmpty() || reason == QStringLiteral("board"))
         && (restored.result != result || reason != restored.reason)) return false;
     restored.whiteMs = snapshot.value(QStringLiteral("whiteMs")).toInt();

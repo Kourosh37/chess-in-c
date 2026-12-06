@@ -118,7 +118,8 @@ private slots:
             window.resize(320, 420);
             auto* board = item(window, QStringLiteral("matchBoard"));
             QVERIFY(board);
-            QTRY_VERIFY(board->width() > 0 && board->mapToScene({board->width(), 0}).x() <= window.width());
+            QTRY_VERIFY(board->width() >= 170 && board->mapToScene({board->width(), 0}).x() <= window.width());
+            const auto stablePosition = board->mapToScene({0, 0});
             if (game.flipped()) {
                 QVERIFY(!game.playable());
                 QVERIFY(guest.sendAction(QStringLiteral("move"), QStringLiteral("e2e4")));
@@ -136,6 +137,7 @@ private slots:
             QTRY_COMPARE(host->phase(), lan::Session::Reconnecting);
             QVERIFY(!game.playable());
             QVERIFY(game.active());
+            QCOMPARE(board->mapToScene({0, 0}), stablePosition);
             game.leave();
             QVERIFY(!game.active());
         });

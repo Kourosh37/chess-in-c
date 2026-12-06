@@ -9,11 +9,13 @@
 #include <QNetworkInterface>
 #include <QRandomGenerator>
 #include <QSaveFile>
+#include <QSettings>
 #include <QSslServer>
 #include <QSslSocket>
 #include <QUuid>
 #include <QUrl>
 
+#include <algorithm>
 #include <cstring>
 #include <utility>
 
@@ -79,6 +81,11 @@ Session::Session(QString storageDirectory, QObject* parent)
     : QObject(parent), storageDirectory_(std::move(storageDirectory))
 {
     engine_init();
+    if (!storageDirectory_.isEmpty()) {
+        QSettings prefs(QDir(storageDirectory_).filePath(QStringLiteral("preferences.ini")), QSettings::IniFormat);
+        preferredBase_ = qBound(0, prefs.value(QStringLiteral("base"), 300).toInt(), 3600);
+        preferredColor_ = qBound(0, prefs.value(QStringLiteral("color"), 2).toInt(), 2);
+    }
     monotonic_.start();
     timer_.setInterval(100);
     connect(&timer_, &QTimer::timeout, this, &Session::tick);
@@ -128,6 +135,7 @@ bool Session::listen()
     }
     server_ = new QSslServer(this);
     server_->setMaxPendingConnections(4);
+    server_->setListenBacklogSize(8);
     server_->setHandshakeTimeout(6000);
     server_->setSslConfiguration(identity_.config);
     connect(server_, &QTcpServer::pendingConnectionAvailable, this, &Session::acceptConnection);
@@ -148,6 +156,11 @@ bool Session::openRoom(int base, int increment, int color, const QString& name)
         return false;
     if (!listen()) return false;
     host_ = true;
+    preferredBase_ = base;
+    preferredColor_ = color;
+    QSettings prefs(QDir(storageDirectory_).filePath(QStringLiteral("preferences.ini")), QSettings::IniFormat);
+    prefs.setValue(QStringLiteral("base"), base);
+    prefs.setValue(QStringLiteral("color"), color);
     name_ = playerName(name);
     match_ = {};
     match_.id = uuid();
@@ -162,9 +175,13 @@ bool Session::openRoom(int base, int increment, int color, const QString& name)
     return true;
 }
 
-bool Session::join(const QString& address, const QString& name, const QString& pin, const QString& invite)
+bool Session::join(const QString& address, const QString& name, const QString& pin, const QString& invite, const QString& room)
 {
-    if (phase_ != Idle || !QSslSocket::supportsSsl()) return false;
+    if (phase_ != Idle) return false;
+    if (!QSslSocket::supportsSsl()) {
+        transition(Idle, tr("Secure local networking is unavailable."));
+        return false;
+    }
     const auto target = Endpoint::parse(address);
     const auto normalized = pin.trimmed().toLower();
     if (!target.port || (!normalized.isEmpty() && !isToken(normalized))) {
@@ -176,6 +193,23 @@ bool Session::join(const QString& address, const QString& name, const QString& p
     name_ = playerName(name);
     pin_ = normalized.toLatin1();
     guestInvitation_ = invite;
+    expectedRoom_ = room;
+    fallbackEndpoints_.clear();
+    if (endpoint_.address.protocol() == QAbstractSocket::IPv6Protocol && endpoint_.address.isLinkLocal()) {
+        for (const auto& interface : QNetworkInterface::allInterfaces()) {
+            if (!interface.flags().testFlag(QNetworkInterface::IsUp)
+                || interface.flags().testFlag(QNetworkInterface::IsLoopBack)) continue;
+            const auto addresses = interface.addressEntries();
+            if (std::none_of(addresses.begin(), addresses.end(), [](const QNetworkAddressEntry& entry) {
+                    return entry.ip().protocol() == QAbstractSocket::IPv6Protocol && entry.ip().isLinkLocal();
+                })) continue;
+            auto scoped = target;
+            scoped.address.setScopeId(QString::number(interface.index()));
+            if (scoped.text() != target.text()) fallbackEndpoints_.append(scoped);
+        }
+        if (target.address.scopeId().isEmpty() && !fallbackEndpoints_.isEmpty())
+            endpoint_ = fallbackEndpoints_.takeFirst();
+    }
     timer_.start();
     connectGuest();
     return true;
@@ -192,8 +226,7 @@ void Session::connectGuest()
         if (connecting_ != socket) return;
         connecting_ = nullptr;
         socket->deleteLater();
-        if (recovering_) lostConnection();
-        else transition(Idle, tr("Could not reach the host. Check the address and network."));
+        guestConnectionFailed();
     });
     connect(socket, &QSslSocket::encrypted, this, [this, socket] {
         if (connecting_ != socket) return;
@@ -205,8 +238,11 @@ void Session::connectGuest()
             || (!pin_.isEmpty() && presentedPin_ != pin_)) {
             socket->abort();
             socket->deleteLater();
-            recovering_ = false;
-            transition(Idle, tr("This device does not match the invitation."));
+            if (recovering_) {
+                fallbackEndpoints_.clear();
+                retryBlocked_ = true;
+                transition(Reconnecting, tr("This device does not match the invitation. Check the host address."));
+            } else transition(Idle, tr("This device does not match the invitation."));
             return;
         }
         auto* channel = new Channel(socket, socket);
@@ -220,11 +256,19 @@ void Session::connectGuest()
         connecting_ = nullptr;
         socket->abort();
         socket->deleteLater();
-        if (recovering_) lostConnection();
-        else transition(Idle, tr("Could not reach the host. Check the address and network."));
+        guestConnectionFailed();
     });
     transition(recovering_ ? Reconnecting : Connecting, tr("Connecting…"));
     socket->connectToHostEncrypted(endpoint_.address.toString(), endpoint_.port);
+}
+
+void Session::guestConnectionFailed()
+{
+    if (!fallbackEndpoints_.isEmpty()) {
+        endpoint_ = fallbackEndpoints_.takeFirst();
+        connectGuest();
+    } else if (recovering_) lostConnection();
+    else transition(Idle, tr("Could not reach the host. Check the address and network."));
 }
 
 bool Session::verifyHost(const QString& pin)
@@ -245,7 +289,7 @@ void Session::openHandshake()
         send({{"type", "Resume"}, {"match", match_.id}, {"secret", secret_}});
         transition(Synchronizing, tr("Syncing game…"));
     } else {
-        send({{"type", "Join"}, {"name", name_}, {"invite", guestInvitation_}});
+        send({{"type", "Join"}, {"name", name_}, {"invite", guestInvitation_}, {"match", expectedRoom_}});
         transition(AwaitingApproval, tr("Waiting for the host to accept…"));
     }
 }
@@ -255,7 +299,14 @@ void Session::acceptConnection()
     while (server_->hasPendingConnections()) {
         auto* socket = qobject_cast<QSslSocket*>(server_->nextPendingConnection());
         if (!socket) continue;
+        if (incoming_.size() >= 4) {
+            socket->abort();
+            socket->deleteLater();
+            continue;
+        }
         auto* channel = new Channel(socket, socket);
+        incoming_.insert(channel);
+        connect(channel, &QObject::destroyed, this, [this, channel] { incoming_.remove(channel); });
         attach(channel);
         QTimer::singleShot(60000, socket, [this, channel] {
             if (peer_ != channel) closeChannel(channel);
@@ -325,7 +376,12 @@ void Session::receive(Channel* channel, const QJsonObject& message)
     }
     if (host_ && channel != peer_) {
         if (type == QStringLiteral("Join") && phase_ == Lobby && !candidate_) {
+            const auto room = message.value("match").toString();
             const auto invite = message.value("invite").toString();
+            if (!room.isEmpty() && room != match_.id) {
+                closeChannel(channel, {{"version", 1}, {"type", "Error"}, {"code", "room"}});
+                return;
+            }
             if (!invite.isEmpty() && (!equalToken(invite, invitationToken_) || monotonic_.elapsed() >= invitationExpires_)) {
                 closeChannel(channel, {{"version", 1}, {"type", "Error"}, {"code", "invitation"}});
                 return;
@@ -334,7 +390,9 @@ void Session::receive(Channel* channel, const QJsonObject& message)
             pendingPlayer_ = playerName(message.value("name").toString());
             if (pendingPlayer_.isEmpty()) pendingPlayer_ = tr("Nearby player");
             emit changed();
-        } else if (type == QStringLiteral("Resume") && !suspended_ && match_.id == message.value("match").toString()
+        } else if (type == QStringLiteral("Resume") && !suspended_
+                   && (match_.id == message.value("match").toString()
+                       || (!previousMatchId_.isEmpty() && previousMatchId_ == message.value("match").toString()))
                    && equalToken(message.value("secret").toString(), secret_)) {
             auto* old = peer_.data();
             freeze();
@@ -373,6 +431,7 @@ void Session::receive(Channel* channel, const QJsonObject& message)
         else if (type == QStringLiteral("Pause")) closeChannel(peer_);
         else if (type == QStringLiteral("Rematch") && phase_ == Finished) {
             rematchOffered_ = true;
+            persist();
             if (rematchRequested_) finishRematch();
             else emit changed();
         }
@@ -427,16 +486,18 @@ void Session::receive(Channel* channel, const QJsonObject& message)
     const auto data = message.value("snapshot").toObject();
     Match restored;
     const bool approval = type == QStringLiteral("Approved") && phase_ == AwaitingApproval;
-    const bool rematch = phase_ == Finished && type == QStringLiteral("Snapshot") && rematchRequested_;
+    const bool rematch = !match_.result.isEmpty() && rematchRequested_ && type == QStringLiteral("Snapshot")
+        && message.value("previousMatch").toString() == match_.id && data.value("match").toString() != match_.id;
     const auto proof = message.value("secret").toString();
-    if (!Match::restore(data, restored)
+    if (!Match::restore(data, restored, &match_)
         || data.value("match").toString() != restored.id
         || (!approval && !rematch && (restored.id != match_.id || restored.revision < match_.revision))
-        || (approval && !isToken(proof))
+        || (approval && (!isToken(proof) || (!expectedRoom_.isEmpty() && restored.id != expectedRoom_)))
         || (type == QStringLiteral("Snapshot") && digest(data) != message.value("digest").toString().toLatin1())) {
         closeChannel(peer_);
         return;
     }
+    const auto pendingRequest = pending_.value("request");
     if (approval) {
         secret_ = proof;
         opponent_ = playerName(message.value("name").toString());
@@ -462,7 +523,8 @@ void Session::receive(Channel* channel, const QJsonObject& message)
         transition(Finished);
     } else {
         transition(Running);
-        if (!pending_.isEmpty()) send(pending_);
+        if (type == QStringLiteral("Running") && !pending_.isEmpty()
+            && pending_.value("request") == pendingRequest) send(pending_);
     }
 }
 
@@ -489,7 +551,7 @@ bool Session::sendSnapshot(const QString& type)
 {
     return send({{"type", type}, {"snapshot", match_.snapshot()},
                  {"digest", QString::fromLatin1(synchronizedDigest_)},
-                 {"accepted", accepted_.value("request")}});
+                 {"previousMatch", previousMatchId_}, {"accepted", accepted_.value("request")}});
 }
 
 } // namespace lan

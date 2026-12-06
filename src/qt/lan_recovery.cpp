@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QRandomGenerator>
 #include <QSslServer>
 #include <QSslSocket>
 #include <QUuid>
@@ -55,6 +56,11 @@ bool Session::sendAction(const QString& action, const QString& value)
 {
     if (phase_ == Finished && action == QStringLiteral("rematch") && peer_) {
         rematchRequested_ = true;
+        if (!persist()) {
+            rematchRequested_ = false;
+            transition(Finished, tr("Could not save the rematch."));
+            return false;
+        }
         send({{"type", "Rematch"}});
         if (host_ && rematchOffered_) finishRematch();
         else transition(Finished, tr("Waiting for the other player to accept the rematch"));
@@ -117,6 +123,8 @@ void Session::applyAction(const QJsonObject& action, Side actor, bool remote)
     } else if (kind == QStringLiteral("resign")) {
         draft.result = winner(Side(1 - actor));
         draft.reason = QStringLiteral("resign");
+    } else if (kind == QStringLiteral("declineDraw") && draft.drawOffer != -1 && draft.drawOffer != actor) {
+        draft.drawOffer = -1;
     } else if (kind == QStringLiteral("draw")) {
         if (draft.drawOffer == actor) { reject(); return; }
         if (draft.drawOffer != -1) {
@@ -154,8 +162,8 @@ void Session::tick()
     if (phase_ == Idle || suspended_) return;
     const auto now = monotonic_.elapsed();
     if (!host_ && recovering_ && !peer_ && !connecting_ && phase_ == Reconnecting
-        && now >= retryAt_ && now - lostAt_ < 60000) {
-        retryAt_ = now + retryDelay_;
+        && !retryBlocked_ && now >= retryAt_ && now - lostAt_ < 60000) {
+        retryAt_ = now + retryDelay_ + QRandomGenerator::global()->bounded(200);
         retryDelay_ = qMin(5000, retryDelay_ * 2);
         if (now - lostAt_ >= 1500) {
             const auto found = Endpoint::parse(discovery_.resolve(match_.id));
@@ -163,7 +171,7 @@ void Session::tick()
         }
         connectGuest();
     }
-    if (phase_ == Reconnecting && now - lostAt_ >= 60000 && message_ != tr("Still waiting for the other player.")) {
+    if (phase_ == Reconnecting && !retryBlocked_ && now - lostAt_ >= 60000 && message_ != tr("Still waiting for the other player.")) {
         transition(Reconnecting, tr("Still waiting for the other player."));
     }
     if (peer_ && phase_ != VerifyHost && phase_ != AwaitingApproval) {
@@ -253,6 +261,7 @@ void Session::retry(const QString& address)
     lostAt_ = monotonic_.elapsed();
     retryAt_ = lostAt_;
     retryDelay_ = 500;
+    retryBlocked_ = false;
     transition(Reconnecting, tr("Connection lost. Reconnecting…"));
     if (!host_) connectGuest();
 }
@@ -298,7 +307,8 @@ bool Session::persist()
     state.insert("blackMs", clock(SIDE_BLACK));
     const QJsonObject value{{"schema", 1}, {"host", host_}, {"snapshot", state}, {"name", name_},
         {"opponent", opponent_}, {"secret", secret_}, {"fingerprint", QString::fromLatin1(host_ ? identity_.fingerprint : pin_)},
-        {"endpoint", endpoint_.port ? endpoint_.text() : QString()}, {"pending", pending_}, {"accepted", accepted_}};
+        {"endpoint", endpoint_.port ? endpoint_.text() : QString()}, {"pending", pending_}, {"accepted", accepted_},
+        {"previousMatch", previousMatchId_}, {"rematchRequested", rematchRequested_}, {"rematchOffered", rematchOffered_}};
     const auto bytes = QJsonDocument(value).toJson(QJsonDocument::Compact);
     QSaveFile file(QDir(storageDirectory_).filePath(QStringLiteral("session.json")));
     if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
@@ -328,6 +338,9 @@ bool Session::resume()
     opponent_ = value.value("opponent").toString();
     pending_ = value.value("pending").toObject();
     accepted_ = value.value("accepted").toObject();
+    previousMatchId_ = value.value("previousMatch").toString();
+    rematchRequested_ = value.value("rematchRequested").toBool();
+    rematchOffered_ = value.value("rematchOffered").toBool();
     recovering_ = true;
     lostAt_ = monotonic_.elapsed();
     retryAt_ = lostAt_;
@@ -384,9 +397,12 @@ void Session::leave()
     pin_.clear();
     presentedPin_.clear();
     guestInvitation_.clear();
+    expectedRoom_.clear();
+    previousMatchId_.clear();
+    fallbackEndpoints_.clear();
     invitationToken_.clear();
     endpoint_ = {};
-    recovering_ = rematchRequested_ = rematchOffered_ = false;
+    recovering_ = retryBlocked_ = rematchRequested_ = rematchOffered_ = false;
     transition(Idle);
 }
 
@@ -399,8 +415,16 @@ QString Session::invitation()
     }
     const auto endpoints = addresses();
     if (endpoints.isEmpty()) return {};
-    const QJsonObject value{{"v", 1}, {"endpoint", endpoints.first()}, {"match", match_.id},
-                           {"pin", QString::fromLatin1(identity_.fingerprint)}, {"invite", invitationToken_}};
+    QStringList candidates;
+    for (const auto& address : endpoints) {
+        const auto ip = Endpoint::parse(address).address;
+        if (!ip.isNull() && !ip.isLinkLocal() && !ip.isLoopback()) candidates.append(address);
+        if (candidates.size() == 4) break;
+    }
+    if (candidates.isEmpty()) candidates.append(endpoints.first());
+    const QJsonObject value{{"v", 1}, {"endpoint", candidates.first()},
+        {"endpoints", QJsonArray::fromStringList(candidates)}, {"match", match_.id},
+        {"pin", QString::fromLatin1(identity_.fingerprint)}, {"invite", invitationToken_}};
     return QStringLiteral("chess37:") + QString::fromLatin1(QJsonDocument(value).toJson(QJsonDocument::Compact)
         .toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
@@ -433,9 +457,19 @@ bool Session::joinInvitation(const QString& invitation, const QString& name)
         QByteArray::Base64UrlEncoding | QByteArray::AbortOnBase64DecodingErrors);
     if (!decoded) return false;
     const auto value = QJsonDocument::fromJson(decoded.decoded).object();
-    return value.value("v").toInt() == 1 && !QUuid::fromString(value.value("match").toString()).isNull()
-        && value.value("pin").toString().size() == 64 && value.value("invite").toString().size() == 64
-        && join(value.value("endpoint").toString(), name, value.value("pin").toString(), value.value("invite").toString());
+    const auto room = value.value("match").toString();
+    const auto addresses = value.value("endpoints").toArray();
+    if (value.value("v").toInt() != 1 || QUuid::fromString(room).isNull()
+        || value.value("pin").toString().size() != 64 || value.value("invite").toString().size() != 64
+        || addresses.size() > 4
+        || !join(value.value("endpoint").toString(), name, value.value("pin").toString(),
+                 value.value("invite").toString(), room))
+        return false;
+    for (const auto& candidate : addresses) {
+        const auto alternate = Endpoint::parse(candidate.toString());
+        if (alternate.port && alternate.text() != endpoint_.text()) fallbackEndpoints_.append(alternate);
+    }
+    return true;
 }
 
 void Session::finishRematch()
@@ -448,13 +482,17 @@ void Session::finishRematch()
     match_.increment = previous.increment;
     match_.whiteMs = match_.blackMs = match_.base * 1000;
     match_.initialize();
-    accepted_ = {};
+    const auto previousAccepted = std::exchange(accepted_, {});
+    const auto older = std::exchange(previousMatchId_, previous.id);
+    rematchOffered_ = rematchRequested_ = false;
     if (!persist()) {
         match_ = previous;
+        accepted_ = previousAccepted;
+        previousMatchId_ = older;
+        rematchOffered_ = rematchRequested_ = true;
         transition(Finished, tr("Could not save the rematch."));
         return;
     }
-    rematchOffered_ = rematchRequested_ = false;
     emit positionChanged();
     startSynchronization();
 }

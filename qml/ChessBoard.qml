@@ -24,12 +24,20 @@ Item {
     }
     signal squareChosen(int square)
 
+    property int lastFocusedTile: -1
+
+    function restoreBoardFocus() {
+        if (playable && visible && lastFocusedTile >= 0)
+            tiles.itemAt(lastFocusedTile)?.forceActiveFocus()
+    }
+
     Grid {
         id: grid
         anchors.fill: parent
         columns: 8
 
         Repeater {
+            id: tiles
             model: 64
 
             delegate: AbstractButton {
@@ -42,6 +50,7 @@ Item {
                 height: width
                 enabled: root.playable
                 activeFocusOnTab: root.playable && index === 0
+                onActiveFocusChanged: if (activeFocus) root.lastFocusedTile = index
                 hoverEnabled: root.playable
                 Accessible.name: cell ? cell.label : ""
                 Accessible.description: cell && cell.legal ? qsTr("Legal destination") : ""

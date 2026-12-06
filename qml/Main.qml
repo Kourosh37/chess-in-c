@@ -310,6 +310,22 @@ ApplicationWindow {
         ColumnLayout {
             width: parent.width
             ActionButton {
+                visible: window.game.networkMatch && window.game.finished
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                primary: true
+                text: window.game.lan.rematchOffered ? qsTr("Accept rematch") : qsTr("Rematch")
+                onClicked: { matchActions.close(); window.game.rematch() }
+            }
+            ActionButton {
+                visible: window.game.networkMatch && window.game.finished
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                text: qsTr("Review game")
+                onClicked: { matchActions.close(); window.game.leave(); window.workspace = "library" }
+            }
+            ActionButton {
+                visible: !window.game.finished
                 Layout.fillWidth: true
                 paletteColors: window.colors
                 enabled: !window.game.networkMatch || window.game.lan.phaseName === "Running"
@@ -317,13 +333,28 @@ ApplicationWindow {
                 onClicked: { matchActions.close(); endMatch.draw = false; endMatch.open() }
             }
             ActionButton {
-                visible: window.game.local || window.game.networkMatch
+                visible: !window.game.finished && (window.game.local || window.game.networkMatch)
                 enabled: !window.game.networkMatch || window.game.lan.phaseName === "Running"
                 Layout.fillWidth: true
                 paletteColors: window.colors
                 text: !window.game.networkMatch ? qsTr("Agree to a draw")
                     : window.game.lan.drawOffered ? qsTr("Accept draw") : qsTr("Offer draw")
                 onClicked: { matchActions.close(); endMatch.draw = true; endMatch.open() }
+            }
+            ActionButton {
+                visible: window.game.networkMatch && window.game.canClaimDraw
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                text: qsTr("Claim draw")
+                onClicked: { matchActions.close(); window.game.claimDraw() }
+            }
+            ActionButton {
+                visible: window.game.networkMatch && !window.game.finished && window.game.lan.drawOffered
+                enabled: window.game.lan.phaseName === "Running"
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                text: qsTr("Decline draw")
+                onClicked: { matchActions.close(); window.game.declineDraw() }
             }
         }
     }

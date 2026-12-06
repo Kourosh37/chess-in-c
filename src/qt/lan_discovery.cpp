@@ -115,7 +115,11 @@ Discovery::Discovery(QObject* parent) : QObject(parent)
     connect(&v6_, &QUdpSocket::readyRead, this, [this] { read(v6_); });
 }
 
-Discovery::~Discovery() { stopPublishing(); }
+Discovery::~Discovery()
+{
+    browse(false);
+    stopPublishing();
+}
 
 void Discovery::browse(bool enabled)
 {
