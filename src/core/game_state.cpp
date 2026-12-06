@@ -486,7 +486,7 @@ bool app_claim_draw(ChessApp* app) {
 
 /* Initializes full application state and dependent modules. */
 void app_init(ChessApp* app) {
-    memset(app, 0, sizeof(*app));
+    *app = {};
 
     srand((unsigned int)time(NULL));
 

@@ -115,6 +115,8 @@ typedef struct SearchLimits {
     uint64_t max_nodes = 0;
     bool use_book = true;
     bool use_kpk = true;
+    const Move* root_moves = nullptr;
+    int root_move_count = 0;
 } SearchLimits;
 
 typedef struct SearchStats {

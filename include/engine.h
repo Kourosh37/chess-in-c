@@ -13,10 +13,17 @@
 
 #ifdef __cplusplus
 #include <atomic>
+#include <functional>
 #include <vector>
+inline constexpr int EngineMateScore = 250000;
+inline constexpr int EngineMateBound = EngineMateScore - 1024;
+inline constexpr int EngineMaxDepth = 96;
+using SearchReporter = std::function<void(const SearchResult&)>;
+bool engine_set_hash_size(unsigned mib);
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
                                  SearchResult* result, const std::atomic_bool* canceled,
-                                 const uint64_t* history = nullptr, int history_count = 0);
+                                 const uint64_t* history = nullptr, int history_count = 0,
+                                 const SearchReporter& report = {});
 
 enum class MoveGrade {
     None, Pending, Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder, Miss

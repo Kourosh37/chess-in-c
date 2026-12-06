@@ -2,7 +2,7 @@
 
 #include <ctype.h>
 #include <string.h>
-#include <time.h>
+#include <mutex>
 #ifdef _MSC_VER
 #include <intrin.h>
 #endif
@@ -22,7 +22,7 @@ static uint64_t g_zobrist_castling[16];
 static uint64_t g_zobrist_ep_file[8];
 static uint64_t g_zobrist_side;
 
-static bool g_engine_initialized = false;
+static std::once_flag g_engine_init;
 static uint64_t g_rng_state = 0xA5A5A5A5D3C1F27BULL;
 
 /* Returns a single-bit bitboard for one square index. */
@@ -280,18 +280,12 @@ static void init_zobrist(void) {
 
 /* Engine one-time initialization for tables/hashes. */
 void engine_init(void) {
-    if (g_engine_initialized) {
-        return;
-    }
-
-    g_rng_state ^= (uint64_t)time(NULL);
-
-    init_knight_attacks();
-    init_king_attacks();
-    init_pawn_attacks();
-    init_zobrist();
-
-    g_engine_initialized = true;
+    std::call_once(g_engine_init, [] {
+        init_knight_attacks();
+        init_king_attacks();
+        init_pawn_attacks();
+        init_zobrist();
+    });
 }
 
 /* Clears position object to a deterministic empty state. */

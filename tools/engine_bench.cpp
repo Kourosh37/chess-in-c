@@ -457,7 +457,7 @@ static int run_position_bench(int argc, char** argv)
         uint64_t value = 0;
         if (!parse_number(operand, value) || !value) return 2;
         if (option == "--nodes") limits.max_nodes = value;
-        else if (option == "--depth" && value <= 18) limits.depth = int(value);
+        else if (option == "--depth" && value <= EngineMaxDepth) limits.depth = int(value);
         else if (option == "--movetime" && value <= INT_MAX) limits.max_time_ms = int(value);
         else if (option == "--repeat" && value <= 100) repeats = int(value);
         else if ((option == "--perft" || option == "--divide") && value <= 12) {

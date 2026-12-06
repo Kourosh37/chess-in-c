@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <mutex>
+#include <new>
 #include <vector>
 
 /* Transposition-table size (must be power-of-two for mask indexing). */
@@ -18,12 +19,12 @@
 
 /* Search score sentinels. */
 #define INF_SCORE 300000
-#define MATE_SCORE 250000
-#define MATE_BOUND (MATE_SCORE - 1024)
+#define MATE_SCORE EngineMateScore
+#define MATE_BOUND EngineMateBound
 
 /* Search limits and internal stack caps. */
 #define SEARCH_MIN_DEPTH 1
-#define SEARCH_MAX_DEPTH 18
+#define SEARCH_MAX_DEPTH EngineMaxDepth
 #define MAX_SEARCH_PLY 128
 #define MAX_HISTORY_PLY (MAX_SEARCH_PLY + REVERSIBLE_HISTORY_MAX)
 #define ASPIRATION_BASE_WINDOW 35
@@ -87,7 +88,8 @@ typedef struct OpeningBookEntry {
     int weight;
 } OpeningBookEntry;
 
-static TTEntry g_tt[TT_SIZE];
+static std::mutex g_search_mutex;
+static std::vector<TTEntry> g_tt(TT_SIZE);
 static OpeningBookEntry g_opening_book[OPENING_BOOK_MAX_ENTRIES];
 static int g_opening_book_count = 0;
 static std::once_flag g_opening_book_once;
@@ -1639,8 +1641,24 @@ cleanup:
 
 /* Clears transposition table content. */
 void engine_reset_transposition_table(void) {
-    memset(g_tt, 0, sizeof(g_tt));
+    const std::lock_guard<std::mutex> lock(g_search_mutex);
+    std::fill(g_tt.begin(), g_tt.end(), TTEntry{});
     g_tt_generation = 1;
+}
+
+bool engine_set_hash_size(unsigned mib) {
+    if (mib < 1 || mib > 256) return false;
+    const size_t max_entries = (size_t(mib) << 20) / sizeof(TTEntry);
+    size_t entries = 1;
+    while (entries <= max_entries / 2) entries *= 2;
+    const std::lock_guard<std::mutex> lock(g_search_mutex);
+    try {
+        std::vector<TTEntry>(entries).swap(g_tt);
+    } catch (const std::bad_alloc&) {
+        return false;
+    }
+    g_tt_generation = 1;
+    return true;
 }
 
 /* Iterative deepening root search with optional move-randomness window. */
@@ -1650,7 +1668,7 @@ void search_best_move(const Position* pos, const SearchLimits* limits, SearchRes
 
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
                                  SearchResult* out_result, const std::atomic_bool* canceled,
-                                 const uint64_t* history, int history_count) {
+                                 const uint64_t* history, int history_count, const SearchReporter& report) {
     SearchLimits local_limits;
     SearchContext ctx{};
     MoveList root_moves;
@@ -1663,6 +1681,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         return;
     }
 
+    const std::lock_guard<std::mutex> lock(g_search_mutex);
     local_limits = *limits;
     if (local_limits.depth < SEARCH_MIN_DEPTH) {
         local_limits.depth = SEARCH_MIN_DEPTH;
@@ -1675,8 +1694,8 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
     }
 
     ctx.limits = local_limits;
-    ctx.table = g_tt;
-    ctx.table_mask = TT_SIZE - 1;
+    ctx.table = g_tt.data();
+    ctx.table_mask = static_cast<unsigned>(g_tt.size() - 1);
     ctx.canceled = canceled;
     ctx.start_ms = now_ms();
     g_tt_generation++;
@@ -1694,12 +1713,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
     memset(&result, 0, sizeof(result));
     result.best_move.promotion = PIECE_NONE;
-    if (canceled && canceled->load(std::memory_order_relaxed)) {
-        *out_result = result;
-        return;
-    }
-
-    if (local_limits.use_book && root_repeats == 1 && opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
+    if (!search_should_stop(&ctx, true) && !local_limits.root_moves && local_limits.use_book && root_repeats == 1 && opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
                                &result.best_move)) {
         Position next = *pos;
         if (engine_apply_move(&next, result.best_move)) {
@@ -1727,6 +1741,25 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         return;
     }
 
+    if (local_limits.root_moves) {
+        auto* const end = root_moves.moves + root_moves.count;
+        root_moves.count = static_cast<int>(std::remove_if(root_moves.moves, end, [&](Move move) {
+            for (int i = 0; i < local_limits.root_move_count; ++i)
+                if (move_same(move, local_limits.root_moves[i])) return false;
+            return true;
+        }) - root_moves.moves);
+        if (!root_moves.count) {
+            *out_result = result;
+            return;
+        }
+    }
+
+    if (search_should_stop(&ctx, true)) {
+        result.best_move = root_moves.moves[0];
+        *out_result = result;
+        return;
+    }
+
     if (local_limits.use_kpk && kpk::bestMove(*pos, root_moves, result)) {
         result.stats.tablebase_hits = 1;
         *out_result = result;
@@ -1742,7 +1775,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
     for (int depth = 1; depth <= local_limits.depth; ++depth) {
         Move tt_move{};
-        TTEntry* root_entry = &g_tt[root_key & (TT_SIZE - 1)];
+        TTEntry* root_entry = &ctx.table[root_key & ctx.table_mask];
         int aspiration_window = ASPIRATION_BASE_WINDOW + (depth * 8);
         bool use_aspiration = (depth >= ASPIRATION_MIN_DEPTH &&
                                best_score > -MATE_BOUND &&
@@ -1874,6 +1907,13 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         best_score = depth_completed_score;
         best_move = depth_completed_move;
         result.depth_reached = depth;
+        if (report) {
+            result.best_move = best_move;
+            result.score = best_score;
+            result.nodes = ctx.nodes;
+            result.stats = ctx.stats;
+            report(result);
+        }
         if (best_score >= MATE_BOUND && MATE_SCORE - best_score <= depth) break;
     }
 

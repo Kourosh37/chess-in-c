@@ -11,6 +11,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(CHESS_ENABLE_WARNINGS "Enable common warning flags" ON)
 option(CHESS_BUILD_APP "Build GUI application target" ON)
+option(CHESS_BUILD_UCI "Build the standalone chess engine for desktop hosts" ON)
 option(CHESS_BUILD_ENGINE_BENCH "Build engine benchmark CLI target" ON)
 option(CHESS_ENABLE_ENGINE_TESTS "Register engine bench tests in CTest" ON)
 option(CHESS_BUILD_STORAGE_TESTS "Build settings persistence regression tests" ON)
@@ -49,6 +50,31 @@ set(CHESS_ENGINE_CORE_SOURCES
     src/engine/kpk.cpp
     src/engine/search.cpp
 )
+add_library(chess_engine_core STATIC ${CHESS_ENGINE_CORE_SOURCES})
+target_include_directories(chess_engine_core PUBLIC include)
+target_link_libraries(chess_engine_core PUBLIC Threads::Threads)
+set_target_properties(chess_engine_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(CHESS_ENABLE_WARNINGS)
+    if(MSVC)
+        target_compile_options(chess_engine_core PRIVATE /W4)
+    else()
+        target_compile_options(chess_engine_core PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()
+
+if(CHESS_BUILD_UCI AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(chess37_uci tools/uci_main.cpp)
+    target_link_libraries(chess37_uci PRIVATE chess_engine_core)
+    if(BUILD_TESTING)
+        find_package(Python3 QUIET COMPONENTS Interpreter)
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME engine_uci_smoke COMMAND ${Python3_EXECUTABLE}
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/uci_smoke_test.py" $<TARGET_FILE:chess37_uci>)
+            set_tests_properties(engine_uci_smoke PROPERTIES TIMEOUT 30)
+        endif()
+    endif()
+endif()
+
 set(CHESS_STORAGE_SOURCES
     src/data/app_storage.cpp
     src/data/file_io.cpp
@@ -113,10 +139,9 @@ if(CHESS_BUILD_APP)
         src/qt/study_analysis.cpp
         src/qt/puzzles.cpp
         src/core/game_state.cpp
-        ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES})
     target_include_directories(chess_session PUBLIC include src/qt)
-    target_link_libraries(chess_session PUBLIC Qt6::Core Qt6::Gui Qt6::Network PRIVATE OpenSSL::Crypto ZXing::ZXing Qt6::Concurrent Qt6::Multimedia Threads::Threads)
+    target_link_libraries(chess_session PUBLIC Qt6::Core Qt6::Gui Qt6::Network chess_engine_core PRIVATE OpenSSL::Crypto ZXing::ZXing Qt6::Concurrent Qt6::Multimedia Threads::Threads)
     qt_add_executable(chess_app src/qt/main.cpp)
     target_link_libraries(chess_app PRIVATE chess_session Qt6::Quick Qt6::QuickControls2)
     if(WIN32)
@@ -401,10 +426,9 @@ endif()
 if(CHESS_BUILD_ENGINE_BENCH)
     add_executable(chess_engine_bench
         tools/engine_bench.cpp
-        ${CHESS_ENGINE_CORE_SOURCES}
     )
     target_include_directories(chess_engine_bench PRIVATE include)
-    target_link_libraries(chess_engine_bench PRIVATE Threads::Threads)
+    target_link_libraries(chess_engine_bench PRIVATE chess_engine_core)
 
     if(CHESS_ENABLE_WARNINGS)
         if(MSVC)
@@ -431,11 +455,10 @@ if(BUILD_TESTING AND CHESS_BUILD_STORAGE_TESTS)
     add_executable(chess_storage_tests
         tools/storage_tests.cpp
         src/core/game_state.cpp
-        ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES}
     )
     target_include_directories(chess_storage_tests PRIVATE include)
-    target_link_libraries(chess_storage_tests PRIVATE Threads::Threads)
+    target_link_libraries(chess_storage_tests PRIVATE chess_engine_core)
     if(WIN32)
         target_link_libraries(chess_storage_tests PRIVATE crypt32 shell32 ole32 uuid)
     endif()
