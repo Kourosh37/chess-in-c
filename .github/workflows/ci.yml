@@ -174,7 +174,15 @@ jobs:
           modules: qtmultimedia
       - name: Install packaging tools
         shell: pwsh
-        run: choco install ninja innosetup openssl -y --no-progress
+        run: choco install ninja innosetup -y --no-progress
+      - name: Install OpenSSL development files
+        shell: pwsh
+        run: |
+          $installRoot = Join-Path $env:RUNNER_TEMP 'chess-vcpkg'
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install openssl:x64-windows "--x-install-root=$installRoot"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $opensslRoot = Join-Path $installRoot 'x64-windows'
+          "OPENSSL_ROOT_DIR=$opensslRoot" >> $env:GITHUB_ENV
       - name: Configure
         shell: pwsh
         run: |
@@ -183,7 +191,7 @@ jobs:
             "-DCMAKE_BUILD_TYPE:STRING=Release" `
             "-DCHESS_RELEASE_VERSION:STRING=$version" `
             "-DCHESS_RELEASE_ARCH:STRING=x64" `
-            "-DOPENSSL_ROOT_DIR:PATH=C:/Program Files/OpenSSL-Win64" `
+            "-DOPENSSL_ROOT_DIR:PATH=$env:OPENSSL_ROOT_DIR" `
             "-DCHESS_WINDOWS_PORTABLE_RUNTIME:BOOL=OFF" `
             "-DCHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME:BOOL=OFF"
 
