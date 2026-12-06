@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QFutureWatcher>
 #include <QUrl>
 #include <QVariantList>
 
@@ -21,9 +22,16 @@ class StudyController : public QObject {
     Q_PROPERTY(bool puzzleActive READ puzzleActive NOTIFY changed)
     Q_PROPERTY(bool puzzleSolved READ puzzleSolved NOTIFY changed)
     Q_PROPERTY(QString puzzlePrompt READ puzzlePrompt NOTIFY changed)
+    Q_PROPERTY(bool analysisEnabled READ analysisEnabled NOTIFY changed)
+    Q_PROPERTY(bool analysing READ analysing NOTIFY changed)
+    Q_PROPERTY(QVariantList analysisLines READ analysisLines NOTIFY changed)
+    Q_PROPERTY(bool editing READ editing NOTIFY changed)
+    Q_PROPERTY(bool setupBlack READ setupBlack NOTIFY changed)
+    Q_PROPERTY(int setupCastling READ setupCastling NOTIFY changed)
 
 public:
     explicit StudyController(QObject* parent = nullptr);
+    ~StudyController() override;
 
     QVariantList games() const { return games_; }
     QVariantList puzzles() const { return puzzles_; }
@@ -38,6 +46,12 @@ public:
     bool puzzleActive() const { return !puzzleId_.isEmpty(); }
     bool puzzleSolved() const { return puzzleSolved_; }
     QString puzzlePrompt() const { return puzzlePrompt_; }
+    bool analysisEnabled() const { return analysisEnabled_; }
+    bool analysing() const { return analysisEnabled_ && analysisBusy_; }
+    QVariantList analysisLines() const { return analysisLines_; }
+    bool editing() const { return editing_; }
+    bool setupBlack() const { return draft_.side_to_move == SIDE_BLACK; }
+    int setupCastling() const { return draft_.castling_rights; }
 
     Q_INVOKABLE void refreshLibrary();
     Q_INVOKABLE void refreshPuzzles();
@@ -57,6 +71,15 @@ public:
     Q_INVOKABLE void promote(int kind);
     Q_INVOKABLE void cancelPromotion();
     Q_INVOKABLE void returnToGame();
+    Q_INVOKABLE void setAnalysisEnabled(bool enabled);
+    Q_INVOKABLE void playSuggestion(int index);
+    Q_INVOKABLE void editPosition();
+    Q_INVOKABLE void clearSetup();
+    Q_INVOKABLE void setSetupSide(bool black);
+    Q_INVOKABLE void setSetupCastling(int side, bool enabled);
+    Q_INVOKABLE void setSetupPiece(int piece);
+    Q_INVOKABLE void cancelSetup();
+    Q_INVOKABLE bool applySetup();
 
 signals:
     void changed();
@@ -71,6 +94,9 @@ private:
     bool startPuzzle(const QString& id, const Position& position, const QString& title,
                      const QString& prompt, const QStringList& line, bool anyMate);
     void appendMove(Move move);
+    void requestAnalysis();
+    void restartAnalysis();
+    void editSquare(int square);
     bool setMessage(const QString& message);
     const Position& position() const { return positions_[ply_]; }
 
@@ -85,10 +111,21 @@ private:
     int promotionTarget_ = -1;
     QString title_;
     QString message_;
+    QString importedPgn_;
+    bool replay_ = false;
     bool variation_ = false;
     QString puzzleId_;
     QString puzzlePrompt_;
     QStringList puzzleLine_;
     bool puzzleMate_ = false;
     bool puzzleSolved_ = false;
+    Position draft_{};
+    int setupPiece_ = 0;
+    bool editing_ = false;
+    bool analysisEnabled_ = false;
+    bool analysisBusy_ = false;
+    QFutureWatcher<std::vector<AnalysisLine>> analysis_;
+    std::atomic_bool analysisCanceled_{false};
+    std::vector<AnalysisLine> suggestions_;
+    QVariantList analysisLines_;
 };

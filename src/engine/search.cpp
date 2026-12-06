@@ -1932,6 +1932,31 @@ bool offers_piece(const Position& before, const Position& after, Move played)
     return false;
 }
 
+int score_roots(const Position& before, const MoveList& moves, SearchContext& ctx, int* completed)
+{
+    for (int i = 0; i < moves.count; ++i) {
+        Position next = before;
+        engine_apply_move(&next, moves.moves[i]);
+        if (!engine_has_legal_move(&next))
+            completed[i] = engine_in_check(&next, next.side_to_move) ? MATE_SCORE - 1 : 0;
+        else if (!engine_dead_material(&next) && next.halfmove_clock < 150)
+            completed[i] = -evaluate_for_side(&next);
+    }
+    int completedDepth = 0;
+    for (int depth = 1; depth <= ctx.limits.depth; ++depth) {
+        int scores[MAX_MOVES]{};
+        for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
+            Position next = before;
+            engine_apply_move(&next, moves.moves[i]);
+            scores[i] = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
+        }
+        if (ctx.stop) break;
+        std::copy_n(scores, moves.count, completed);
+        completedDepth = depth;
+    }
+    return completedDepth;
+}
+
 bool winning_chance_is_new(const Position* beforeOpponent, SearchContext& ctx)
 {
     if (!beforeOpponent) return false;
@@ -1987,24 +2012,7 @@ MoveReview engine_review_move(const Position& before, Move played, const Positio
     push_position(&ctx, before.zobrist_key);
 
     int completed[MAX_MOVES]{};
-    for (int i = 0; i < moves.count; ++i) {
-        Position next = before;
-        engine_apply_move(&next, moves.moves[i]);
-        if (!engine_has_legal_move(&next))
-            completed[i] = engine_in_check(&next, next.side_to_move) ? MATE_SCORE - 1 : 0;
-        else if (!engine_dead_material(&next) && next.halfmove_clock < 150)
-            completed[i] = -evaluate_for_side(&next);
-    }
-    for (int depth = 1; depth <= ctx.limits.depth; ++depth) {
-        int scores[MAX_MOVES]{};
-        for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
-            Position next = before;
-            engine_apply_move(&next, moves.moves[i]);
-            scores[i] = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
-        }
-        if (ctx.stop) break;
-        std::copy_n(scores, moves.count, completed);
-    }
+    score_roots(before, moves, ctx, completed);
     if (canceled && canceled->load()) return {};
 
     const int best = static_cast<int>(std::max_element(completed, completed + moves.count) - completed);
@@ -2044,4 +2052,56 @@ MoveReview engine_review_move(const Position& before, Move played, const Positio
         grade = MoveGrade::Blunder;
     }
     return {grade, moves.moves[best], loss};
+}
+
+std::vector<AnalysisLine> engine_analyse(const Position& position, const std::atomic_bool* canceled)
+{
+    MoveList moves;
+    generate_legal_moves(&position, &moves);
+    if (!moves.count || engine_dead_material(&position) || position.halfmove_clock >= 150) return {};
+
+    std::vector<TTEntry> table(1U << 15);
+    SearchContext ctx{};
+    ctx.limits = {6, 750, 0, false};
+    ctx.table = table.data();
+    ctx.table_mask = static_cast<unsigned>(table.size() - 1);
+    ctx.canceled = canceled;
+    ctx.generation = 1;
+    ctx.start_ms = now_ms();
+    push_position(&ctx, position.zobrist_key);
+    int scores[MAX_MOVES]{};
+    const int depth = score_roots(position, moves, ctx, scores);
+    if (canceled && canceled->load()) return {};
+
+    int order[MAX_MOVES];
+    for (int i = 0; i < moves.count; ++i) order[i] = i;
+    const int count = std::min(3, moves.count);
+    std::partial_sort(order, order + count, order + moves.count, [&](int a, int b) {
+        return scores[a] == scores[b] ? a < b : scores[a] > scores[b];
+    });
+    std::vector<AnalysisLine> lines;
+    for (int i = 0; i < count; ++i) {
+        AnalysisLine line;
+        const int score = scores[order[i]];
+        const int perspective = position.side_to_move == SIDE_WHITE ? 1 : -1;
+        line.evaluation = perspective * score;
+        line.depth = depth;
+        if (std::abs(score) >= MATE_BOUND)
+            line.mateIn = perspective * (score < 0 ? -1 : 1) * ((MATE_SCORE - std::abs(score) + 1) / 2);
+        line.moves.push_back(moves.moves[order[i]]);
+        Position next = position;
+        engine_apply_move(&next, line.moves.front());
+        ctx.path_len = 1;
+        for (int ply = 1; ply < depth; ++ply) {
+            const auto key = search_key(&next, &ctx);
+            const auto& entry = table[key & ctx.table_mask];
+            if (entry.key != key || entry.flag != TT_FLAG_EXACT) break;
+            auto current = next;
+            if (!engine_make_move(&next, entry.best_move)) break;
+            push_position(&ctx, current.zobrist_key);
+            line.moves.push_back(entry.best_move);
+        }
+        lines.push_back(std::move(line));
+    }
+    return lines;
 }

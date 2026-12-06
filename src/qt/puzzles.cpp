@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QSettings>
 #include <algorithm>
+#include <cstring>
 
 #include "app_storage.h"
 
@@ -48,13 +49,15 @@ void StudyController::refreshPuzzles()
 {
     puzzles_.clear();
     QSettings scores(scorePath(), QSettings::IniFormat);
-    const auto add = [&](const QString& id, const QString& title, const QString& category) {
+    const auto add = [&](const QString& id, const QString& title, const QString& category, int group) {
         puzzles_.append(QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("title"), title},
-                                    {QStringLiteral("category"), category},
+                                    {QStringLiteral("category"), category}, {QStringLiteral("group"), group},
                                     {QStringLiteral("solved"), scores.value(id, false).toBool()}});
     };
-    for (const auto& puzzle : builtIn)
-        add(QString::fromLatin1(puzzle.id), tr(puzzle.title), tr(puzzle.category));
+    for (const auto& puzzle : builtIn) {
+        const int group = puzzle.anyMate ? 1 : std::strcmp(puzzle.category, "Mate in two") == 0 ? 2 : 3;
+        add(QString::fromLatin1(puzzle.id), tr(puzzle.title), tr(puzzle.category), group);
+    }
     for (const auto& id : game_record::list()) {
         const auto record = game_record::read(id);
         const auto moves = record.value(QStringLiteral("moves")).toArray();
@@ -67,7 +70,7 @@ void StudyController::refreshPuzzles()
                 const auto move = entry.value(QStringLiteral("move")).toString();
                 add(QStringLiteral("retry/%1/%2/%3").arg(id).arg(i).arg(move),
                     tr("%1 · move %2").arg(grade == MoveGrade::Miss ? tr("Miss") : tr("Blunder")).arg(i / 2 + 1),
-                    tr("Your games"));
+                    tr("Your games"), 4);
             }
         }
     }

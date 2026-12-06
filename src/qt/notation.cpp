@@ -65,6 +65,14 @@ bool notation::parseFen(const QString& text, Position& position)
         if (!kings || (kings & (kings - 1)) || (position.pieces[side][PIECE_PAWN] & edgeRanks))
             return false;
     }
+    for (int bit = 0; bit < 4; ++bit) {
+        if (!(position.castling_rights & (1 << bit))) continue;
+        const auto side = bit < 2 ? SIDE_WHITE : SIDE_BLACK;
+        const int offset = side == SIDE_WHITE ? 0 : 56;
+        if (!(position.pieces[side][PIECE_KING] & (UINT64_C(1) << (offset + 4))) ||
+            !(position.pieces[side][PIECE_ROOK] & (UINT64_C(1) << (offset + (bit % 2 ? 0 : 7)))))
+            return false;
+    }
     const Side other = position.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
     return !engine_in_check(&position, other);
 }
@@ -209,6 +217,7 @@ bool notation::parsePgn(const QString& text, Game& game, QString& error)
     if (variations) return invalid(QStringLiteral("("));
     mainLine.remove(QRegularExpression(QStringLiteral(R"(\$\d+)")));
     static const QRegularExpression moveNumber(QStringLiteral(R"(^\d+\.+)"));
+    static const QRegularExpression destination(QStringLiteral(R"(([a-h][1-8])(?:=?[NBRQnbrq])?$)"));
     Position position = parsed.start;
     bool ended = false;
     for (auto token : mainLine.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts)) {
@@ -223,9 +232,12 @@ bool notation::parsePgn(const QString& text, Game& game, QString& error)
         MoveList legal;
         generate_legal_moves(&position, &legal);
         const auto normalized = normalizeSan(token);
+        const auto target = destination.match(normalized).captured(1);
         int found = -1;
         for (int i = 0; i < legal.count; ++i) {
-            if (game_record::uci(legal.moves[i]) == token || normalizeSan(san(position, legal.moves[i])) == normalized) {
+            const auto candidate = legal.moves[i];
+            if (!target.isEmpty() && square(candidate.to) != target) continue;
+            if (game_record::uci(candidate) == token || normalizeSan(san(position, candidate)) == normalized) {
                 if (found >= 0) return invalid(token);
                 found = i;
             }

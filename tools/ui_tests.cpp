@@ -1,11 +1,14 @@
 #include "game_controller.hpp"
+#include "game_record.hpp"
 
+#include <QJsonArray>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QQmlApplicationEngine>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUuid>
 
 namespace {
 QList<AudioSfx> heardEffects;
@@ -393,6 +396,7 @@ private slots:
             QVERIFY(study->importPgn(file));
             QCOMPARE(study->fen(), finalPosition);
             QVERIFY(!study->games().isEmpty());
+            QVERIFY(study->pgn().contains(QStringLiteral("(1. d4 d5)")));
         });
     }
 
@@ -479,6 +483,49 @@ private slots:
                 if (entry.toMap().value(QStringLiteral("id")) == QStringLiteral("smothered"))
                     recorded = entry.toMap().value(QStringLiteral("solved")).toBool();
             QVERIFY(recorded);
+
+            const auto id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+            const QJsonObject step{{"move", "d2d4"}, {"best", "e2e4"}, {"grade", int(MoveGrade::Miss)}};
+            QVERIFY(game_record::write(id, {{"schema", 1}, {"cursor", 1}, {"finished", true},
+                                           {"moves", QJsonArray{step}}}));
+            study->refreshPuzzles();
+            const auto retry = QStringLiteral("retry/%1/0/d2d4").arg(id);
+            bool listed = false;
+            for (const auto& entry : study->puzzles())
+                listed |= entry.toMap().value(QStringLiteral("id")).toString() == retry;
+            QVERIFY(listed);
+            QVERIFY(study->openPuzzle(retry));
+            study->selectSquare(12);
+            study->selectSquare(28);
+            QVERIFY(study->puzzleSolved());
+        });
+    }
+
+    void studyPositionEditorAndLines()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            click(window, QStringLiteral("openLibraryButton"));
+            auto* study = game.study();
+            study->editPosition();
+            study->clearSetup();
+            QVERIFY(!study->applySetup());
+            study->setSetupPiece(5);
+            study->selectSquare(45);
+            study->setSetupPiece(11);
+            study->selectSquare(63);
+            study->setSetupPiece(4);
+            study->selectSquare(46);
+            QVERIFY(study->applySetup());
+            QCOMPARE(study->fen(), QStringLiteral("7k/8/5KQ1/8/8/8/8/8 w - - 0 1"));
+            QVERIFY(!study->loadFen(QStringLiteral("7k/8/5KQ1/8/8/8/8/8 w K - 0 1")));
+            study->setAnalysisEnabled(true);
+            QTRY_VERIFY(!study->analysing());
+            QCOMPARE(study->analysisLines().size(), 3);
+            QVERIFY(study->analysisLines().first().toMap().value(QStringLiteral("line")).toString().contains('#'));
+            study->playSuggestion(0);
+            QCOMPARE(study->ply(), 1);
+            QVERIFY(study->moves().last().endsWith('#'));
+            study->setAnalysisEnabled(false);
         });
     }
 

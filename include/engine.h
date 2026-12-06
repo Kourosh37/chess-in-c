@@ -13,6 +13,7 @@
 
 #ifdef __cplusplus
 #include <atomic>
+#include <vector>
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
                                  SearchResult* result, const std::atomic_bool* canceled,
                                  const uint64_t* history = nullptr, int history_count = 0);
@@ -30,6 +31,15 @@ struct MoveReview {
 MoveReview engine_review_move(const Position& before, Move played, const Position* beforeOpponent,
                               const uint64_t* history, int historyCount,
                               const std::atomic_bool* canceled = nullptr);
+
+struct AnalysisLine {
+    std::vector<Move> moves;
+    int evaluation = 0;
+    int mateIn = 0;
+    int depth = 0;
+};
+
+std::vector<AnalysisLine> engine_analyse(const Position& position, const std::atomic_bool* canceled);
 #endif
 
 #ifdef __cplusplus

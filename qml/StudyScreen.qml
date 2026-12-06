@@ -16,6 +16,11 @@ ScrollView {
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
     function show(section) {
+        if (section !== "analysis") {
+            study.setAnalysisEnabled(false)
+            if (study.editing)
+                study.cancelSetup()
+        }
         if (section !== "puzzles")
             study.closePuzzle()
         page.section = section
@@ -28,6 +33,7 @@ ScrollView {
     }
 
     Component.onCompleted: show(section)
+    Component.onDestruction: study.setAnalysisEnabled(false)
 
     ColumnLayout {
         width: Math.min(1080, page.availableWidth - 2 * page.gutter)
@@ -141,6 +147,14 @@ ScrollView {
                                 color: page.colors.muted
                                 wrapMode: Text.Wrap
                             }
+                            Label {
+                                visible: !!modelData.updated
+                                Layout.fillWidth: true
+                                text: Qt.formatDateTime(new Date(modelData.updated), "yyyy-MM-dd hh:mm")
+                                color: page.colors.muted
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
                         }
                         ActionButton {
                             paletteColors: page.colors
@@ -163,10 +177,28 @@ ScrollView {
         }
 
         ColumnLayout {
+            id: puzzleList
             Layout.fillWidth: true
             visible: page.section === "puzzles" && !page.study.puzzleActive
+            readonly property var visiblePuzzles: page.study.puzzles.filter(function(entry) {
+                return puzzleFilter.currentIndex === 0 || entry.group === puzzleFilter.currentIndex
+            })
+            ComboBox {
+                id: puzzleFilter
+                Layout.fillWidth: true
+                Layout.minimumHeight: 44
+                Accessible.name: qsTr("Puzzle category")
+                model: [qsTr("All puzzles"), qsTr("Mate in one"), qsTr("Mate in two"), qsTr("Tactics"), qsTr("Your games")]
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: !puzzleList.visiblePuzzles.length
+                text: qsTr("Misses and blunders from saved practice games appear here.")
+                color: page.colors.muted
+                wrapMode: Text.Wrap
+            }
             Repeater {
-                model: page.study.puzzles
+                model: puzzleList.visiblePuzzles
                 delegate: ItemDelegate {
                     required property var modelData
                     Layout.fillWidth: true
@@ -209,7 +241,7 @@ ScrollView {
                 onSquareChosen: function(square) { page.study.selectSquare(square) }
             }
             ColumnLayout {
-                visible: page.section === "analysis"
+                visible: page.section === "analysis" && !page.study.editing
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignTop
@@ -264,6 +296,51 @@ ScrollView {
                         onClicked: page.study.seek(index + 1)
                     }
                 }
+                Switch {
+                    objectName: "analysisEngineSwitch"
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 44
+                    text: qsTr("Engine lines")
+                    checked: page.study.analysisEnabled
+                    onToggled: page.study.setAnalysisEnabled(checked)
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: page.study.analysisEnabled
+                    text: page.study.analysing ? qsTr("Analysing position…")
+                          : page.study.analysisLines.length ? qsTr("Positive scores favour White.")
+                          : qsTr("No lines available for this position.")
+                    color: page.colors.muted
+                    wrapMode: Text.Wrap
+                }
+                Repeater {
+                    model: page.study.analysisLines
+                    delegate: ItemDelegate {
+                        required property int index
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(46, contentItem.implicitHeight + 16)
+                        Accessible.name: modelData.score + " " + modelData.line
+                        background: Rectangle {
+                            radius: 8
+                            color: parent.hovered ? page.colors.raised : page.colors.panel
+                            border.color: parent.visualFocus ? page.colors.accent : page.colors.rule
+                        }
+                        contentItem: RowLayout {
+                            Label {
+                                text: modelData.score
+                                color: page.colors.accent
+                                font.weight: Font.DemiBold
+                            }
+                            Label {
+                                text: modelData.line
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                        onClicked: page.study.playSuggestion(index)
+                    }
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     ActionButton {
@@ -279,6 +356,130 @@ ScrollView {
                         paletteColors: page.colors
                         text: qsTr("Export PGN")
                         onClicked: savePgn.open()
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    ActionButton {
+                        objectName: "editPositionButton"
+                        Layout.fillWidth: true
+                        paletteColors: page.colors
+                        text: qsTr("Edit position")
+                        onClicked: page.study.editPosition()
+                    }
+                    ActionButton {
+                        Layout.fillWidth: true
+                        paletteColors: page.colors
+                        text: qsTr("New board")
+                        onClicked: page.study.newBoard()
+                    }
+                }
+            }
+            ColumnLayout {
+                id: editor
+                property int selectedPiece: 0
+                visible: page.section === "analysis" && page.study.editing
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                onVisibleChanged: if (visible) selectedPiece = 0
+                Label {
+                    Layout.fillWidth: true
+                    text: qsTr("Choose a piece, then tap a square.")
+                    color: page.colors.muted
+                    wrapMode: Text.Wrap
+                }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 6
+                    columnSpacing: 4
+                    rowSpacing: 4
+                    uniformCellWidths: true
+                    Repeater {
+                        model: 12
+                        ToolButton {
+                            id: tool
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 42
+                            Layout.minimumWidth: 0
+                            Accessible.name: qsTr("%1 %2").arg(index < 6 ? qsTr("White") : qsTr("Black"))
+                                .arg([qsTr("pawn"), qsTr("knight"), qsTr("bishop"), qsTr("rook"), qsTr("queen"), qsTr("king")][index % 6])
+                            background: Rectangle {
+                                radius: 8
+                                color: tool.index === editor.selectedPiece ? page.colors.raised : page.colors.panel
+                                border.color: tool.index === editor.selectedPiece || tool.visualFocus
+                                    ? page.colors.accent : page.colors.rule
+                            }
+                            contentItem: Item {
+                                PieceImage {
+                                    anchors.centerIn: parent
+                                    width: Math.min(32, parent.width)
+                                    height: width
+                                    pieceSet: page.game.settings.pieceSet
+                                    piece: (tool.index < 6 ? "w" : "b") + "pnbrqk"[tool.index % 6]
+                                }
+                            }
+                            onClicked: {
+                                editor.selectedPiece = index
+                                page.study.setSetupPiece(index)
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    ActionButton {
+                        Layout.fillWidth: true
+                        primary: editor.selectedPiece === -1
+                        paletteColors: page.colors
+                        text: qsTr("Eraser")
+                        onClicked: {
+                            editor.selectedPiece = -1
+                            page.study.setSetupPiece(-1)
+                        }
+                    }
+                    ActionButton {
+                        Layout.fillWidth: true
+                        paletteColors: page.colors
+                        text: qsTr("Clear board")
+                        onClicked: page.study.clearSetup()
+                    }
+                }
+                Switch {
+                    Layout.fillWidth: true
+                    text: qsTr("Black to move")
+                    checked: page.study.setupBlack
+                    onToggled: page.study.setSetupSide(checked)
+                }
+                Label { text: qsTr("Castling rights"); color: page.colors.muted }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    Repeater {
+                        model: [qsTr("White O-O"), qsTr("White O-O-O"), qsTr("Black O-O"), qsTr("Black O-O-O")]
+                        CheckBox {
+                            required property int index
+                            required property string modelData
+                            text: modelData
+                            checked: !!(page.study.setupCastling & (1 << index))
+                            onToggled: page.study.setSetupCastling(index, checked)
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    ActionButton {
+                        Layout.fillWidth: true
+                        paletteColors: page.colors
+                        text: qsTr("Cancel")
+                        onClicked: page.study.cancelSetup()
+                    }
+                    ActionButton {
+                        Layout.fillWidth: true
+                        primary: true
+                        paletteColors: page.colors
+                        text: qsTr("Use position")
+                        onClicked: page.study.applySetup()
                     }
                 }
             }

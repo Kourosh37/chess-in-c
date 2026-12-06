@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QSaveFile>
 #include <QUuid>
+#include <QtConcurrentRun>
 
 #include <algorithm>
 #include <utility>
@@ -22,7 +23,39 @@ QString filePath(const QUrl& url)
 StudyController::StudyController(QObject* parent) : QObject(parent)
 {
     engine_init();
+    connect(&analysis_, &QFutureWatcher<std::vector<AnalysisLine>>::finished, this, [this] {
+        analysisBusy_ = false;
+        if (analysisEnabled_ && analysisCanceled_) {
+            requestAnalysis();
+            return;
+        }
+        if (analysisEnabled_) {
+            suggestions_ = analysis_.result();
+            for (const auto& suggestion : suggestions_) {
+                QStringList line;
+                auto next = position();
+                for (const auto move : suggestion.moves) {
+                    line.append(notation::san(next, move));
+                    engine_apply_move(&next, move);
+                }
+                const double points = suggestion.evaluation / 100.0;
+                const auto score = suggestion.mateIn ? tr("Mate %1").arg(suggestion.mateIn)
+                    : (points > 0 ? QStringLiteral("+") : QString()) + QString::number(points, 'f', 2);
+                analysisLines_.append(QVariantMap{
+                    {QStringLiteral("score"), score},
+                    {QStringLiteral("line"), line.join(QLatin1Char(' '))},
+                    {QStringLiteral("depth"), suggestion.depth}});
+            }
+        }
+        emit changed();
+    });
     newBoard();
+}
+
+StudyController::~StudyController()
+{
+    analysisCanceled_ = true;
+    analysis_.waitForFinished();
 }
 
 void StudyController::refreshLibrary()
@@ -57,10 +90,13 @@ bool StudyController::openGame(const QString& id)
     if (record.contains(QStringLiteral("pgn"))) {
         notation::Game parsed;
         QString error;
-        if (!notation::parsePgn(record.value(QStringLiteral("pgn")).toString(), parsed, error))
+        const auto text = record.value(QStringLiteral("pgn")).toString();
+        if (!notation::parsePgn(text, parsed, error))
             return setMessage(error);
         const int end = static_cast<int>(parsed.moves.size());
         setGame(std::move(parsed), record.value(QStringLiteral("title")).toString(), end);
+        importedPgn_ = text;
+        replay_ = true;
         return true;
     }
 
@@ -80,6 +116,7 @@ bool StudyController::openGame(const QString& id)
     parsed.result = record.value(QStringLiteral("result")).toString(QStringLiteral("*"));
     parsed.tags.insert(QStringLiteral("Event"), tr("Chess37 match"));
     setGame(std::move(parsed), tr("Saved game"), cursor);
+    replay_ = true;
     return true;
 }
 
@@ -106,13 +143,15 @@ bool StudyController::pastePgn(const QString& text)
                                           parsed.tags.value(QStringLiteral("Black"), tr("Black")));
     const int end = static_cast<int>(parsed.moves.size());
     const QJsonObject record{
-        {QStringLiteral("schema"), 1}, {QStringLiteral("pgn"), notation::pgn(parsed)},
+        {QStringLiteral("schema"), 1}, {QStringLiteral("pgn"), text},
         {QStringLiteral("title"), title}, {QStringLiteral("cursor"), end},
         {QStringLiteral("finished"), true},
         {QStringLiteral("updated"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}};
     if (!game_record::write(QUuid::createUuid().toString(QUuid::WithoutBraces), record))
         return setMessage(tr("Could not save the imported game."));
     setGame(std::move(parsed), title, end);
+    importedPgn_ = text;
+    replay_ = true;
     refreshLibrary();
     return true;
 }
@@ -130,8 +169,11 @@ bool StudyController::exportPgn(const QUrl& url)
                       ? QString() : tr("Could not write the PGN file."));
 }
 
-QString StudyController::pgn() const { return notation::pgn(game_); }
-QString StudyController::fen() const { return notation::fen(position()); }
+QString StudyController::pgn() const
+{
+    return !variation_ && !importedPgn_.isEmpty() ? importedPgn_ : notation::pgn(game_);
+}
+QString StudyController::fen() const { return notation::fen(editing_ ? draft_ : position()); }
 
 bool StudyController::loadFen(const QString& fen)
 {
@@ -152,6 +194,9 @@ void StudyController::setGame(notation::Game game, const QString& title, int ply
 {
     puzzleId_.clear();
     puzzleSolved_ = false;
+    editing_ = false;
+    replay_ = false;
+    importedPgn_.clear();
     game_ = std::move(game);
     title_ = title;
     variation_ = false;
@@ -174,6 +219,7 @@ void StudyController::seek(int ply)
 {
     ply_ = std::clamp(ply, 0, static_cast<int>(positions_.size()) - 1);
     selection_ = promotionTarget_ = -1;
+    restartAnalysis();
     emit changed();
 }
 
@@ -190,25 +236,29 @@ QVariantList StudyController::cells() const
     QVariantList cells;
     cells.reserve(64);
     MoveList legal;
-    generate_legal_moves(&position(), &legal);
+    const Position& board = editing_ ? draft_ : position();
+    legal.count = 0;
+    if (!editing_) generate_legal_moves(&board, &legal);
+    const int king = !editing_ && engine_in_check(&board, board.side_to_move)
+        ? engine_find_king_square(&board, board.side_to_move) : -1;
     for (int index = 0; index < 64; ++index) {
         const int square = (7 - index / 8) * 8 + index % 8;
         Side side;
         PieceType kind;
         const auto coordinate = notation::square(square);
-        const bool occupied = position_piece_at(&position(), square, &side, &kind);
+        const bool occupied = position_piece_at(&board, square, &side, &kind);
         const QString code = occupied ? QStringLiteral("%1%2")
             .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'), QLatin1Char("pnbrqk"[kind])) : QString();
         const auto* begin = legal.moves;
         const bool destination = selection_ >= 0 && std::any_of(begin, begin + legal.count, [&](Move move) {
             return move.from == selection_ && move.to == square;
         });
-        const bool last = ply_ > 0 && (game_.moves[ply_ - 1].from == square || game_.moves[ply_ - 1].to == square);
+        const bool last = !editing_ && ply_ > 0 && (game_.moves[ply_ - 1].from == square || game_.moves[ply_ - 1].to == square);
         cells.append(QVariantMap{
             {QStringLiteral("square"), square}, {QStringLiteral("piece"), code},
             {QStringLiteral("label"), occupied ? coordinate + QStringLiteral(", ") + code : coordinate},
             {QStringLiteral("selected"), square == selection_}, {QStringLiteral("legal"), destination},
-            {QStringLiteral("last"), last}, {QStringLiteral("check"), false},
+            {QStringLiteral("last"), last}, {QStringLiteral("check"), square == king},
             {QStringLiteral("file"), index / 8 == 7 ? coordinate.left(1) : QString()},
             {QStringLiteral("rank"), index % 8 == 0 ? coordinate.right(1) : QString()}});
     }
@@ -218,6 +268,10 @@ QVariantList StudyController::cells() const
 void StudyController::selectSquare(int square)
 {
     if (square < 0 || square >= 64 || promotionPending()) return;
+    if (editing_) {
+        editSquare(square);
+        return;
+    }
     MoveList legal;
     generate_legal_moves(&position(), &legal);
     for (int i = 0; i < legal.count; ++i) {
@@ -266,7 +320,7 @@ void StudyController::play(Move move)
         seek(ply_ + 1);
         return;
     }
-    if (!variation_ && ply_ < static_cast<int>(game_.moves.size())) {
+    if (!variation_ && (replay_ || ply_ < static_cast<int>(game_.moves.size()))) {
         original_ = game_;
         originalPly_ = ply_;
         variation_ = true;
@@ -288,5 +342,10 @@ void StudyController::appendMove(Move move)
 
 void StudyController::returnToGame()
 {
-    if (variation_) setGame(std::move(original_), title_, originalPly_);
+    if (!variation_) return;
+    const auto text = importedPgn_;
+    const bool replay = replay_;
+    setGame(std::move(original_), title_, originalPly_);
+    importedPgn_ = text;
+    replay_ = replay;
 }

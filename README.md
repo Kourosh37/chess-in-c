@@ -6,6 +6,10 @@ Choose Practice to play the computer with Undo and Redo, or Serious game to play
 
 Practice reviews your moves locally while play continues. The board and move history show classifications from Book and Brilliant to Miss and Blunder. Chess37 compares the move against the best alternative it finds, using public expected-points cutoffs and its own engine and calibration.
 
+Play offers saved-game continuation, per-turn settings, and increment clocks. Pausing saves the board, clocks, history, and any practice takebacks. Games live in the local Library, where you can replay a game, try an alternate line, and import or export PGN. Imported PGN comments and variations remain in the original file, and the interactive board opens the main line.
+
+Puzzles includes a starter set of tactical and mating positions, plus retry positions for Miss and Blunder moves from saved practice games. Analysis lets you paste FEN, set up pieces manually, and inspect up to three lines from the local engine.
+
 Choose whether the board rotates after each turn or keeps White at the bottom. You can change that choice during a local match. During a match you can also change the board theme, preview and select one of four piece styles, or adjust the sound. Computer matches let you change difficulty while playing. Only move history scrolls on the match screen. The clock keeps running while Settings are open. Set the turn time and touch-move rules before starting a match.
 
 Choose Beginner, Casual, Challenging, or Expert in Settings. Existing difficulty percentages map to the nearest level. The game supports castling, en passant, and all four promotion choices. Draws can be claimed by repetition or the fifty-move rule. Fivefold repetition, seventy-five moves without a pawn move or capture, stalemate, and recognized insufficient material end the game automatically.
