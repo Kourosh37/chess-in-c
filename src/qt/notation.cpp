@@ -56,25 +56,8 @@ QString notation::fen(const Position& position)
 bool notation::parseFen(const QString& text, Position& position)
 {
     const auto value = text.simplified();
-    if (value.split(QLatin1Char(' ')).size() != 6 ||
-        !position_set_from_fen(&position, value.toLatin1().constData()))
-        return false;
-    constexpr uint64_t edgeRanks = UINT64_C(0xff000000000000ff);
-    for (const Side side : {SIDE_WHITE, SIDE_BLACK}) {
-        const auto kings = position.pieces[side][PIECE_KING];
-        if (!kings || (kings & (kings - 1)) || (position.pieces[side][PIECE_PAWN] & edgeRanks))
-            return false;
-    }
-    for (int bit = 0; bit < 4; ++bit) {
-        if (!(position.castling_rights & (1 << bit))) continue;
-        const auto side = bit < 2 ? SIDE_WHITE : SIDE_BLACK;
-        const int offset = side == SIDE_WHITE ? 0 : 56;
-        if (!(position.pieces[side][PIECE_KING] & (UINT64_C(1) << (offset + 4))) ||
-            !(position.pieces[side][PIECE_ROOK] & (UINT64_C(1) << (offset + (bit % 2 ? 0 : 7)))))
-            return false;
-    }
-    const Side other = position.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
-    return !engine_in_check(&position, other);
+    return value.split(QLatin1Char(' ')).size() == 6 &&
+        position_set_from_fen(&position, value.toLatin1().constData());
 }
 
 QString notation::san(const Position& position, Move move)

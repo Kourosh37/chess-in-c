@@ -165,7 +165,9 @@ static bool fen_parse_uint_field(const char** cursor, unsigned* out_value) {
 
     while (isdigit((unsigned char)*p) != 0) {
         has_digit = true;
-        value = value * 10U + (unsigned)(*p - '0');
+        const auto digit = static_cast<unsigned>(*p - '0');
+        if (value > (UINT16_MAX - digit) / 10U) return false;
+        value = value * 10U + digit;
         p++;
     }
 
@@ -311,6 +313,7 @@ void position_refresh_occupancy(Position* pos) {
 
 /* Loads standard chess starting position. */
 void position_set_start(Position* pos) {
+    engine_init();
     position_set_empty(pos);
 
     pos->pieces[SIDE_WHITE][PIECE_PAWN] = 0x000000000000FF00ULL;
@@ -337,8 +340,7 @@ void position_set_start(Position* pos) {
     pos->zobrist_key = position_compute_zobrist(pos);
 }
 
-/* Loads arbitrary legal/illegal setup from a FEN string for analysis/testing. */
-bool position_set_from_fen(Position* pos, const char* fen) {
+static bool parse_fen_fields(Position* pos, const char* fen) {
     const char* p;
     int rank = 7;
     int file = 0;
@@ -417,23 +419,16 @@ bool position_set_from_fen(Position* pos, const char* fen) {
     while (*p == ' ') {
         p++;
     }
-    pos->castling_rights = 0U;
     if (*p == '-') {
-        p++;
+        ++p;
     } else {
-        while (*p != '\0' && *p != ' ') {
-            if (*p == 'K') {
-                pos->castling_rights |= 0x01;
-            } else if (*p == 'Q') {
-                pos->castling_rights |= 0x02;
-            } else if (*p == 'k') {
-                pos->castling_rights |= 0x04;
-            } else if (*p == 'q') {
-                pos->castling_rights |= 0x08;
-            } else {
-                return false;
-            }
-            p++;
+        const char rights[] = "KQkq";
+        while (*p && *p != ' ') {
+            const auto* right = strchr(rights, *p++);
+            if (!right) return false;
+            const auto bit = static_cast<uint8_t>(1U << (right - rights));
+            if (pos->castling_rights & bit) return false;
+            pos->castling_rights |= bit;
         }
     }
     if (*p != ' ') {
@@ -467,54 +462,88 @@ bool position_set_from_fen(Position* pos, const char* fen) {
         p += 2;
     }
 
-    pos->halfmove_clock = 0;
-    pos->fullmove_number = 1;
+    if (*p && *p != ' ') return false;
 
-    if (*p != '\0') {
-        unsigned halfmove = 0U;
-        unsigned fullmove = 1U;
-
-        while (*p == ' ') {
-            p++;
-        }
-
-        if (*p != '\0') {
-            if (!fen_parse_uint_field(&p, &halfmove)) {
-                return false;
-            }
-            while (*p == ' ') {
-                p++;
-            }
-            if (*p != '\0') {
-                if (!fen_parse_uint_field(&p, &fullmove)) {
-                    return false;
-                }
-                while (*p == ' ') {
-                    p++;
-                }
-                if (*p != '\0') {
-                    return false;
-                }
-            }
-        }
-
-        pos->halfmove_clock = (halfmove > 65535U) ? 65535U : (uint16_t)halfmove;
-        pos->fullmove_number = (fullmove == 0U) ? 1U : ((fullmove > 65535U) ? 65535U : (uint16_t)fullmove);
+    // Four-field EPD input defaults to an opening clock. If a counter is supplied,
+    // require both counters and reject overflow or trailing fields.
+    while (*p == ' ') ++p;
+    if (*p) {
+        unsigned halfmove = 0, fullmove = 0;
+        if (!fen_parse_uint_field(&p, &halfmove) || *p != ' ' ||
+            !fen_parse_uint_field(&p, &fullmove) || fullmove == 0) return false;
+        while (*p == ' ') ++p;
+        if (*p) return false;
+        pos->halfmove_clock = static_cast<uint16_t>(halfmove);
+        pos->fullmove_number = static_cast<uint16_t>(fullmove);
     }
 
-    if (bit_count(pos->pieces[SIDE_WHITE][PIECE_KING]) != 1 ||
-        bit_count(pos->pieces[SIDE_BLACK][PIECE_KING]) != 1) {
-        return false;
-    }
-
-    if (((pos->pieces[SIDE_WHITE][PIECE_PAWN] | pos->pieces[SIDE_BLACK][PIECE_PAWN]) &
-         0xFF000000000000FFULL) != 0ULL) {
-        return false;
-    }
-
-    position_refresh_occupancy(pos);
-    pos->zobrist_key = position_compute_zobrist(pos);
     return true;
+}
+
+static bool validate_position(const Position* pos, bool strict_material) {
+    if (!pos || (pos->side_to_move != SIDE_WHITE && pos->side_to_move != SIDE_BLACK) ||
+        !pos->fullmove_number || (pos->castling_rights & 0xF0)) return false;
+    engine_init();
+    constexpr Bitboard backRanks = UINT64_C(0xff000000000000ff);
+    Bitboard occupied = 0;
+    for (const Side side : {SIDE_WHITE, SIDE_BLACK}) {
+        const auto& pieces = pos->pieces[side];
+        if (bit_count(pieces[PIECE_KING]) != 1 || (pieces[PIECE_PAWN] & backRanks))
+            return false;
+        const int pawns = bit_count(pieces[PIECE_PAWN]);
+        int promotions = 0;
+        Bitboard sideOccupancy = 0;
+        for (int type = PIECE_KNIGHT; type <= PIECE_QUEEN; ++type) {
+            const int extras = bit_count(pieces[type]) - (type == PIECE_QUEEN ? 1 : 2);
+            if (extras > 0) promotions += extras;
+        }
+        if (strict_material && pawns + promotions > 8) return false;
+        for (const auto bb : pieces) {
+            if (occupied & bb) return false;
+            occupied |= bb;
+            sideOccupancy |= bb;
+        }
+        if (sideOccupancy != pos->occupied[side]) return false;
+        const int home = side == SIDE_WHITE ? 0 : 56;
+        const int castle = (pos->castling_rights >> (2 * side)) & 3;
+        if (castle && (!(pieces[PIECE_KING] & bb_square(home + 4)) ||
+            ((castle & 1) && !(pieces[PIECE_ROOK] & bb_square(home + 7))) ||
+            ((castle & 2) && !(pieces[PIECE_ROOK] & bb_square(home))))) return false;
+    }
+    if (occupied != pos->all_occupied) return false;
+    const auto side = pos->side_to_move;
+    const auto other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const int ep = pos->en_passant_square;
+    if (ep != -1) {
+        const int offset = side == SIDE_WHITE ? 8 : -8;
+        if (ep < 0 || ep >= BOARD_SQUARES || ep / 8 != (side == SIDE_WHITE ? 5 : 2) ||
+            pos->halfmove_clock || (occupied & (bb_square(ep) | bb_square(ep + offset))) ||
+            !(pos->pieces[other][PIECE_PAWN] & bb_square(ep - offset))) return false;
+    }
+    // This also rejects adjacent kings. The moving side is allowed to be in check.
+    return !engine_in_check(pos, other);
+}
+
+bool position_is_playable(const Position* pos) {
+    return validate_position(pos, true);
+}
+
+static bool load_position(Position* pos, const char* fen, bool strict_material) {
+    Position candidate;
+    if (!pos || !parse_fen_fields(&candidate, fen)) return false;
+    position_refresh_occupancy(&candidate);
+    if (!validate_position(&candidate, strict_material)) return false;
+    candidate.zobrist_key = position_compute_zobrist(&candidate);
+    *pos = candidate;
+    return true;
+}
+
+bool position_set_from_fen(Position* pos, const char* fen) {
+    return load_position(pos, fen, true);
+}
+
+bool position_set_perft_fixture(Position* pos, const char* fen) {
+    return load_position(pos, fen, false);
 }
 
 /* Only a legal en passant capture changes which position is being repeated. */

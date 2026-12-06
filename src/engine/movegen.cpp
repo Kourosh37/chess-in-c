@@ -330,7 +330,8 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
     int castle_rook_to = -1;
     int castle_king_mid = -1;
 
-    if (move.from >= BOARD_SQUARES || move.to >= BOARD_SQUARES) {
+    if (move.from >= BOARD_SQUARES || move.to >= BOARD_SQUARES || move.from == move.to ||
+        ((pos->occupied[us] | pos->pieces[them][PIECE_KING]) & bb_square(move.to))) {
         return false;
     }
 
@@ -416,11 +417,12 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
 
     if (!is_castle && (move.flags & MOVE_FLAG_EN_PASSANT) != 0U) {
         int cap_square = (us == SIDE_WHITE) ? (move.to - 8) : (move.to + 8);
-        if (cap_square < 0 || cap_square >= BOARD_SQUARES) {
-            return false;
-        }
+        if (moved_piece != PIECE_PAWN || move.to != pos->en_passant_square ||
+            cap_square < 0 || cap_square >= BOARD_SQUARES ||
+            !(pos->pieces[them][PIECE_PAWN] & bb_square(cap_square)) ||
+            (pos->all_occupied & bb_square(move.to))) return false;
 
-        clear_piece_at(pos, them, cap_square);
+        pos->pieces[them][PIECE_PAWN] &= ~bb_square(cap_square);
         is_capture = true;
     } else if (!is_castle) {
         Side cap_side;
@@ -463,11 +465,11 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
 
     if (moved_piece == PIECE_PAWN || is_capture) {
         pos->halfmove_clock = 0;
-    } else {
+    } else if (pos->halfmove_clock < UINT16_MAX) {
         pos->halfmove_clock++;
     }
 
-    if (us == SIDE_BLACK) {
+    if (us == SIDE_BLACK && pos->fullmove_number < UINT16_MAX) {
         pos->fullmove_number++;
     }
 

@@ -102,10 +102,10 @@ static const TacticalCase g_tactical_cases[] = {
     },
     {
         "Mate In 1 (Qxg7#)",
-        "7k/6p1/6KQ/8/8/8/8/8 w - - 0 1",
+        "7k/5Qp1/6K1/8/8/8/8/8 w - - 0 1",
         4,
         800,
-        "h6g7"
+        "f7g7"
     },
     {
         "Win Queen Immediately",
@@ -214,7 +214,7 @@ static int run_perft_suite(bool quick_mode) {
         uint64_t elapsed_ms;
         uint64_t nodes;
 
-        if (!position_set_from_fen(&pos, cases[i].fen)) {
+        if (!position_set_perft_fixture(&pos, cases[i].fen)) {
             printf("[FAIL] %s | invalid FEN\n", cases[i].name);
             failures++;
             continue;
@@ -325,7 +325,35 @@ static int run_rules_suite() {
     report("Missing en passant pawn is rejected",
            !position_set_from_fen(&first, "4k3/8/8/4P3/8/8/8/4K3 w - d6 0 2"));
 
-    loaded = position_set_from_fen(&first, "7k/8/8/8/8/2B5/8/K7 w - - 0 50");
+    position_set_start(&first);
+    const auto startKey = first.zobrist_key;
+    const char* invalid[] = {
+        "8/8/8/8/8/8/4k3/4K3 w - - 0 1",
+        "4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1",
+        "4k3/8/8/8/8/8/4R3/4K3 w - - 0 1",
+        "4k3/8/8/8/8/8/8/4K3 w - - 65536 1",
+        "4k3/8/8/8/8/8/8/4K3 w - - 0 0",
+        "4k3/8/8/8/8/8/8/4K3 w - - 0",
+        "4k3/8/8/8/8/8/8/4K3 w - - 0 1 garbage",
+    };
+    for (const char* fen : invalid)
+        report(fen, !position_set_from_fen(&first, fen) && first.zobrist_key == startKey &&
+                    position_is_playable(&first));
+
+    Move attempt{};
+    loaded = position_set_from_fen(&first, "4k3/8/8/8/8/8/4R3/4K3 b - - 0 1");
+    report("A playable position may start with the moving king in check",
+           loaded && engine_in_check(&first, SIDE_BLACK));
+    if (loaded) {
+        first.side_to_move = SIDE_WHITE;
+        const auto key = first.zobrist_key;
+        report("Both application paths refuse king capture",
+               move_from_uci("e2e8", &attempt) && !engine_apply_move(&first, attempt) &&
+               !engine_make_move(&first, attempt) && first.zobrist_key == key &&
+               first.pieces[SIDE_BLACK][PIECE_KING] != 0);
+    }
+
+    loaded = position_set_from_fen(&first, "7k/8/8/8/8/1B6/8/K7 w - - 0 50");
     if (loaded) search_best_move(&first, &limits, &result);
     report("King and bishop versus king draws", loaded && engine_dead_material(&first) && result.score == 0);
 
@@ -469,8 +497,10 @@ static int run_position_bench(int argc, char** argv)
     std::vector<std::string> fens;
     if (!suite.empty()) {
         std::ifstream input(suite);
-        for (std::string line; std::getline(input, line);)
+        for (std::string line; std::getline(input, line);) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
             if (!line.empty() && line.front() != '#') fens.push_back(line);
+        }
         if (!input.eof() || fens.empty()) {
             std::cerr << "Could not read position suite: " << suite << '\n';
             return 2;
@@ -482,7 +512,9 @@ static int run_position_bench(int argc, char** argv)
 
     for (const auto& test : fens) {
         Position position{};
-        if (!position_set_from_fen(&position, test.c_str())) {
+        const bool loaded = perft ? position_set_perft_fixture(&position, test.c_str())
+                                  : position_set_from_fen(&position, test.c_str());
+        if (!loaded) {
             std::cerr << "Invalid FEN: " << test << '\n';
             return 2;
         }

@@ -59,7 +59,13 @@ void engine_reset_transposition_table(void);
 /* Position lifecycle helpers. */
 void position_set_empty(Position* pos);
 void position_set_start(Position* pos);
+/* Accepts six-field FEN or four position fields with default move counters.
+ * Invalid input leaves the destination unchanged.
+ */
 bool position_set_from_fen(Position* pos, const char* fen);
+bool position_is_playable(const Position* pos);
+/* Synthetic perft fixtures may violate historical material counts. */
+bool position_set_perft_fixture(Position* pos, const char* fen);
 void position_refresh_occupancy(Position* pos);
 uint64_t position_compute_zobrist(const Position* pos);
 
@@ -85,6 +91,9 @@ char piece_to_char(Side side, PieceType piece);
 /* Move generation and application. */
 void generate_legal_moves(const Position* pos, MoveList* list);
 bool engine_has_legal_move(const Position* pos);
+/* Fast path for a canonical move from the generator. External coordinates should
+ * go through engine_make_move, which checks geometry and king safety.
+ */
 bool engine_apply_move(Position* pos, Move move);
 bool engine_make_move(Position* pos, Move move);
 
