@@ -10,7 +10,7 @@ Let two players on reachable Wi-Fi or Ethernet devices play a friendly match wit
 - [ ] Let the host choose color and time control before starting. Show the guest the selected rules, and let the host approve one guest before revealing the board. Give each player a fixed board orientation based on their color.
 - [ ] Provide manual host address and port entry from the first milestone. Support reachable IPv4 and IPv6 addresses. Show the host's relevant interface addresses without assuming the name of the Wi-Fi or Ethernet interface.
 - [ ] Put networking in a C++ session alongside the existing game controller. Add Qt Network and use asynchronous TCP with `QTcpServer` and `QTcpSocket`. Keep QML responsible for presentation and reuse the engine's legal moves, results, repetition handling, and saved-game plumbing.
-- [ ] Start listening when the user creates or restores a room, and stop advertising when the room closes or fills. Support local connections over Wi-Fi, Ethernet and reachable hotspots. Keep the port local to the network.
+- [ ] Start listening when the user creates or restores a room. Hide full rooms from the join list, but keep them discoverable by match ID for returning players. Stop listening and advertising when the room closes. Support local connections over Wi-Fi, Ethernet and reachable hotspots. Keep the port local to the network.
 
 ### 2. Make the host authoritative
 
