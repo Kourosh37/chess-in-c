@@ -105,6 +105,9 @@ typedef struct Position {
     uint16_t fullmove_number;
     uint64_t zobrist_key;
     uint64_t pawn_key;
+    int evaluation_mg;
+    int evaluation_eg;
+    int phase;
     uint8_t squares[BOARD_SQUARES];
 } Position;
 

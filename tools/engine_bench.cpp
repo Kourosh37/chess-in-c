@@ -194,6 +194,7 @@ static bool same_position(const Position& a, const Position& b)
            a.en_passant_square == b.en_passant_square && a.halfmove_clock == b.halfmove_clock &&
            a.fullmove_number == b.fullmove_number && a.zobrist_key == b.zobrist_key &&
            a.pawn_key == b.pawn_key && a.all_occupied == b.all_occupied &&
+           a.evaluation_mg == b.evaluation_mg && a.evaluation_eg == b.evaluation_eg && a.phase == b.phase &&
            memcmp(a.pieces, b.pieces, sizeof(a.pieces)) == 0 &&
            memcmp(a.occupied, b.occupied, sizeof(a.occupied)) == 0 &&
            memcmp(a.squares, b.squares, sizeof(a.squares)) == 0;
@@ -669,6 +670,14 @@ static int run_position_bench(int argc, char** argv)
                                         !position_is_playable(&next)))) {
                             std::cerr << "Illegal or inconsistent child of " << test << '\n';
                             return 1;
+                        }
+                        if (verify) {
+                            auto rebuilt = next;
+                            position_refresh_occupancy(&rebuilt);
+                            if (!same_position(rebuilt, next)) {
+                                std::cerr << "Incremental board evaluation drifted for " << test << '\n';
+                                return 1;
+                            }
                         }
                         const auto count = unmake ? perft_unmake(next, perft - 1) : perft_recursive(&next, perft - 1);
                         position_state::unmake(next, move, undo);

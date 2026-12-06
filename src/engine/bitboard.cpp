@@ -390,12 +390,18 @@ void position_refresh_occupancy(Position* pos) {
     pos->occupied[SIDE_WHITE] = 0;
     pos->occupied[SIDE_BLACK] = 0;
     pos->all_occupied = 0;
+    pos->evaluation_mg = pos->evaluation_eg = pos->phase = 0;
     memset(pos->squares, 0, sizeof(pos->squares));
     for (const Side side : {SIDE_WHITE, SIDE_BLACK}) {
         for (int type = PIECE_PAWN; type <= PIECE_KING; ++type) {
             auto pieces = pos->pieces[side][type];
             pos->occupied[side] |= pieces;
-            while (pieces) pos->squares[pop_lsb(&pieces)] = position_state::encode(side, static_cast<PieceType>(type));
+            while (pieces) {
+                const int square = pop_lsb(&pieces);
+                const auto piece = static_cast<PieceType>(type);
+                pos->squares[square] = position_state::encode(side, piece);
+                position_state::update_evaluation(*pos, side, piece, square, 1);
+            }
         }
         pos->all_occupied |= pos->occupied[side];
     }

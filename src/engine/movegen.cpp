@@ -392,11 +392,12 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
     }
 
     uint64_t key = update_key ? pos->zobrist_key ^ position_state::state_key(*pos) : 0;
-    auto toggle_key = [&](Side side, PieceType piece, int square) {
+    auto toggle_key = [&](Side side, PieceType piece, int square, int delta) {
         if (!update_key) return;
-        const auto delta = position_state::piece_key(side, piece, square);
-        key ^= delta;
-        if (piece == PIECE_PAWN) pos->pawn_key ^= delta;
+        const auto hash_delta = position_state::piece_key(side, piece, square);
+        key ^= hash_delta;
+        if (piece == PIECE_PAWN) pos->pawn_key ^= hash_delta;
+        position_state::update_evaluation(*pos, side, piece, square, delta);
     };
 
     if (!is_castle && (move.flags & MOVE_FLAG_EN_PASSANT) != 0U) {
@@ -406,7 +407,7 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
             !(pos->pieces[them][PIECE_PAWN] & bb_square(cap_square)) ||
             (pos->all_occupied & bb_square(move.to))) return false;
 
-        toggle_key(them, PIECE_PAWN, cap_square);
+        toggle_key(them, PIECE_PAWN, cap_square, -1);
         position_state::remove(*pos, them, PIECE_PAWN, cap_square);
         is_capture = true;
     } else if (!is_castle) {
@@ -414,13 +415,13 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
         PieceType cap_piece;
 
         if (position_piece_at(pos, move.to, &cap_side, &cap_piece) && cap_side == them) {
-            toggle_key(them, cap_piece, move.to);
+            toggle_key(them, cap_piece, move.to, -1);
             position_state::remove(*pos, them, cap_piece, move.to);
             is_capture = true;
         }
     }
 
-    toggle_key(us, moved_piece, move.from);
+    toggle_key(us, moved_piece, move.from, -1);
     position_state::remove(*pos, us, moved_piece, move.from);
 
     {
@@ -434,13 +435,13 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
             }
         }
 
-        toggle_key(us, placed_piece, move.to);
+        toggle_key(us, placed_piece, move.to, 1);
         position_state::put(*pos, us, placed_piece, move.to);
     }
 
     if (is_castle) {
-        toggle_key(us, PIECE_ROOK, castle_rook_from);
-        toggle_key(us, PIECE_ROOK, castle_rook_to);
+        toggle_key(us, PIECE_ROOK, castle_rook_from, -1);
+        toggle_key(us, PIECE_ROOK, castle_rook_to, 1);
         position_state::remove(*pos, us, PIECE_ROOK, castle_rook_from);
         position_state::put(*pos, us, PIECE_ROOK, castle_rook_to);
     }
@@ -474,7 +475,8 @@ bool position_state::make(Position& position, Move move, Undo& undo) {
     const auto captured = move.flags & MOVE_FLAG_EN_PASSANT
         ? encode(position.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE, PIECE_PAWN)
         : position.squares[move.to];
-    undo = {position.zobrist_key, position.pawn_key, position.halfmove_clock,
+    undo = {position.zobrist_key, position.pawn_key, position.evaluation_mg, position.evaluation_eg,
+            position.phase, position.halfmove_clock,
             position.fullmove_number, position.castling_rights, position.en_passant_square, captured};
     return apply_move_internal(&position, move);
 }
@@ -503,6 +505,9 @@ void position_state::unmake(Position& position, Move move, const Undo& undo) {
     position.halfmove_clock = undo.halfmove;
     position.fullmove_number = undo.fullmove;
     position.pawn_key = undo.pawn_key;
+    position.evaluation_mg = undo.evaluation_mg;
+    position.evaluation_eg = undo.evaluation_eg;
+    position.phase = undo.phase;
     position.zobrist_key = undo.key;
 }
 

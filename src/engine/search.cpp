@@ -83,6 +83,19 @@ static PrincipalLine prepend_move(Move move, const PrincipalLine& child, int ply
     return line;
 }
 
+struct PawnFeatures {
+    Bitboard passed;
+    Bitboard supported;
+    int score;
+};
+
+struct PawnEntry {
+    Bitboard pawns[2];
+    PawnFeatures features[2];
+};
+
+constexpr unsigned pawn_cache_entries = 2048;
+
 /* Shared recursive-search context. */
 typedef struct SearchContext {
     SearchLimits limits;
@@ -91,6 +104,7 @@ typedef struct SearchContext {
     uint64_t nodes;
     SearchStats stats;
     std::unique_ptr<PrincipalLine[]> pv;
+    std::unique_ptr<PawnEntry[]> pawn_cache;
     bool stop;
     const std::atomic_bool* canceled;
     uint8_t generation;
@@ -126,152 +140,8 @@ static uint8_t g_tt_generation = 1;
 
 /* Capture ordering values (king remains very high for MVV/LVA ranking). */
 static const int g_capture_values[6] = {100, 320, 330, 500, 900, 20000};
-/* Evaluation values (king excluded to avoid giant cancelling constants). */
-static const int g_eval_values[6] = {100, 320, 330, 500, 900, 0};
-/* Game-phase interpolation weights (max total = 24). */
-static const int g_phase_weights[6] = {0, 1, 1, 2, 4, 0};
+using evaluation_terms::g_eval_values;
 
-/* Midgame PST values in PeSTO order, from White’s perspective (a8..h1). */
-static const int g_pst_mg[6][64] = {
-    /* Pawn */
-    {
-          0,   0,   0,   0,   0,   0,   0,   0,
-         98, 134,  61,  95,  68, 126,  34, -11,
-         -6,   7,  26,  31,  65,  56,  25, -20,
-        -14,  13,   6,  21,  23,  12,  17, -23,
-        -27,  -2,  -5,  12,  17,   6,  10, -25,
-        -26,  -4,  -4, -10,   3,   3,  33, -12,
-        -35,  -1, -20, -23, -15,  24,  38, -22,
-          0,   0,   0,   0,   0,   0,   0,   0
-    },
-    /* Knight */
-    {
-       -167, -89, -34, -49,  61, -97, -15,-107,
-        -73, -41,  72,  36,  23,  62,   7, -17,
-        -47,  60,  37,  65,  84, 129,  73,  44,
-         -9,  17,  19,  53,  37,  69,  18,  22,
-        -13,   4,  16,  13,  28,  19,  21,  -8,
-        -23,  -9,  12,  10,  19,  17,  25, -16,
-        -29, -53, -12,  -3,  -1,  18, -14, -19,
-       -105, -21, -58, -33, -17, -28, -19, -23
-    },
-    /* Bishop */
-    {
-        -29,   4, -82, -37, -25, -42,   7,  -8,
-        -26,  16, -18, -13,  30,  59,  18, -47,
-        -16,  37,  43,  40,  35,  50,  37,  -2,
-         -4,   5,  19,  50,  37,  37,   7,  -2,
-         -6,  13,  13,  26,  34,  12,  10,   4,
-          0,  15,  15,  15,  14,  27,  18,  10,
-          4,  15,  16,   0,   7,  21,  33,   1,
-        -33,  -3, -14, -21, -13, -12, -39, -21
-    },
-    /* Rook */
-    {
-         32,  42,  32,  51,  63,   9,  31,  43,
-         27,  32,  58,  62,  80,  67,  26,  44,
-         -5,  19,  26,  36,  17,  45,  61,  16,
-        -24, -11,   7,  26,  24,  35,  -8, -20,
-        -36, -26, -12,  -1,   9,  -7,   6, -23,
-        -45, -25, -16, -17,   3,   0,  -5, -33,
-        -44, -16, -20,  -9,  -1,  11,  -6, -71,
-        -19, -13,   1,  17,  16,   7, -37, -26
-    },
-    /* Queen */
-    {
-        -28,   0,  29,  12,  59,  44,  43,  45,
-        -24, -39,  -5,   1, -16,  57,  28,  54,
-        -13, -17,   7,   8,  29,  56,  47,  57,
-        -27, -27, -16, -16,  -1,  17,  -2,   1,
-         -9, -26,  -9, -10,  -2,  -4,   3,  -3,
-        -14,   2, -11,  -2,  -5,   2,  14,   5,
-        -35,  -8,  11,   2,   8,  15,  -3,   1,
-         -1, -18,  -9,  10, -15, -25, -31, -50
-    },
-    /* King (midgame) */
-    {
-        -65,  23,  16, -15, -56, -34,   2,  13,
-         29,  -1, -20,  -7,  -8,  -4, -38, -29,
-         -9,  24,   2, -16, -20,   6,  22, -22,
-        -17, -20, -12, -27, -30, -25, -14, -36,
-        -49,  -1, -27, -39, -46, -44, -33, -51,
-        -14, -14, -22, -46, -44, -30, -15, -27,
-          1,   7,  -8, -64, -43, -16,   9,   8,
-        -15,  36,  12, -54,   8, -28,  24,  14
-    }
-};
-
-/* Endgame PST values in PeSTO order, from White’s perspective (a8..h1). */
-static const int g_pst_eg[6][64] = {
-    /* Pawn */
-    {
-          0,   0,   0,   0,   0,   0,   0,   0,
-        178, 173, 158, 134, 147, 132, 165, 187,
-         94, 100,  85,  67,  56,  53,  82,  84,
-         32,  24,  13,   5,  -2,   4,  17,  17,
-         13,   9,  -3,  -7,  -7,  -8,   3,  -1,
-          4,   7,  -6,   1,   0,  -5,  -1,  -8,
-         13,   8,   8,  10,  13,   0,   2,  -7,
-          0,   0,   0,   0,   0,   0,   0,   0
-    },
-    /* Knight */
-    {
-        -58, -38, -13, -28, -31, -27, -63, -99,
-        -25,  -8, -25,  -2,  -9, -25, -24, -52,
-        -24, -20,  10,   9,  -1,  -9, -19, -41,
-        -17,   3,  22,  22,  22,  11,   8, -18,
-        -18,  -6,  16,  25,  16,  17,   4, -18,
-        -23,  -3,  -1,  15,  10,  -3, -20, -22,
-        -42, -20, -10,  -5,  -2, -20, -23, -44,
-        -29, -51, -23, -15, -22, -18, -50, -64
-    },
-    /* Bishop */
-    {
-        -14, -21, -11,  -8,  -7,  -9, -17, -24,
-         -8,  -4,   7, -12,  -3, -13,  -4, -14,
-          2,  -8,   0,  -1,  -2,   6,   0,   4,
-         -3,   9,  12,   9,  14,  10,   3,   2,
-         -6,   3,  13,  19,   7,  10,  -3,  -9,
-        -12,  -3,   8,  10,  13,   3,  -7, -15,
-        -14, -18,  -7,  -1,   4,  -9, -15, -27,
-        -23,  -9, -23,  -5,  -9, -16,  -5, -17
-    },
-    /* Rook */
-    {
-         13,  10,  18,  15,  12,  12,   8,   5,
-         11,  13,  13,  11,  -3,   3,   8,   3,
-          7,   7,   7,   5,   4,  -3,  -5,  -3,
-          4,   3,  13,   1,   2,   1,  -1,   2,
-          3,   5,   8,   4,  -5,  -6,  -8, -11,
-         -4,   0,  -5,  -1,  -7, -12,  -8, -16,
-         -6,  -6,   0,   2,  -9,  -9, -11,  -3,
-         -9,   2,   3,  -1,  -5, -13,   4, -20
-    },
-    /* Queen */
-    {
-         -9,  22,  22,  27,  27,  19,  10,  20,
-        -17,  20,  32,  41,  58,  25,  30,   0,
-        -20,   6,   9,  49,  47,  35,  19,   9,
-          3,  22,  24,  45,  57,  40,  57,  36,
-        -18,  28,  19,  47,  31,  34,  39,  23,
-        -16, -27,  15,   6,   9,  17,  10,   5,
-        -22, -23, -30, -16, -16, -23, -36, -32,
-        -33, -28, -22, -43,  -5, -32, -20, -41
-    },
-    /* King (endgame) */
-    {
-        -74, -35, -18, -18, -11,  15,   4, -17,
-        -12,  17,  14,  17,  17,  38,  23,  11,
-         10,  17,  23,  15,  20,  45,  44,  13,
-         -8,  22,  24,  27,  26,  33,  26,   3,
-        -18,  -4,  21,  24,  27,  23,   9, -11,
-        -19,  -3,  11,  21,  23,  16,   7,  -9,
-        -27, -11,   4,  13,  14,   4,  -5, -17,
-        -53, -34, -21, -11, -28, -14, -24, -43
-    }
-};
-
-/* Curated opening lines (UCI format) with relative selection weights. */
 static const OpeningBookSeed g_opening_book_seeds[] = {
     {"e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7", 90},
     {"e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8", 88},
@@ -638,11 +508,6 @@ static bool opening_book_pick_move(const Position* pos, bool vary_opening, Move*
     return true;
 }
 
-/* Mirrors square index around horizontal axis (white<->black perspective). */
-static int mirror_square(int square) {
-    return square ^ 56;
-}
-
 /* Monotonic-ish millisecond timestamp for search time control. */
 static uint64_t now_ms(void) {
     using namespace std::chrono;
@@ -925,99 +790,71 @@ static int king_distance(int a, int b) {
     return files > ranks ? files : ranks;
 }
 
-/* Pawn-structure evaluation for one side. */
-static int pawn_structure_score(const Position* pos, Side side, int& endgame_bonus) {
-    Side them = (side == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
-    Bitboard pawns = pos->pieces[side][PIECE_PAWN];
-    Bitboard enemy_pawns = pos->pieces[them][PIECE_PAWN];
-    int file_counts[8] = {0};
-    int score = 0;
-    Bitboard scan = pawns;
-    const int own_king = engine_find_king_square(pos, side);
-    const int enemy_king = engine_find_king_square(pos, them);
-    endgame_bonus = 0;
-
-    while (scan != 0ULL) {
-        int sq = pop_lsb(&scan);
-        file_counts[sq & 7]++;
-    }
-
+static PawnFeatures analyze_pawns(const Position& position, Side side) {
+    const auto other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const auto own = position.pieces[side][PIECE_PAWN];
+    const auto enemy = position.pieces[other][PIECE_PAWN];
+    PawnFeatures features{};
+    Bitboard scan = own;
     for (int file = 0; file < 8; ++file) {
-        if (file_counts[file] > 1) {
-            score -= 14 * (file_counts[file] - 1);
+        const int count = bit_count(own & file_mask(file));
+        if (count > 1) features.score -= 14 * (count - 1);
+    }
+    while (scan) {
+        const int square = pop_lsb(&scan);
+        const int file = square & 7;
+        const int rank = square >> 3;
+        const auto adjacent = (file ? file_mask(file - 1) : 0) | (file < 7 ? file_mask(file + 1) : 0);
+        const auto column = file_mask(file);
+        const auto ahead = side == SIDE_WHITE ? ~UINT64_C(0) << (8 * (rank + 1))
+                                              : (UINT64_C(1) << (8 * rank)) - 1;
+        if (!(own & adjacent)) features.score -= 11;
+        if (engine_get_pawn_attacks(other, square) & own) {
+            features.supported |= bb_square(square);
+            features.score += 4;
+        }
+        if (!(own & column & ahead) && !(enemy & (column | adjacent) & ahead)) {
+            features.passed |= bb_square(square);
+            const int advance = side == SIDE_WHITE ? rank : 7 - rank;
+            features.score += 18 + advance * 8;
         }
     }
+    return features;
+}
 
-    scan = pawns;
-    while (scan != 0ULL) {
-        int sq = pop_lsb(&scan);
-        int file = sq & 7;
-        int rank = sq >> 3;
-        bool isolated = ((file == 0 || file_counts[file - 1] == 0) &&
-                         (file == 7 || file_counts[file + 1] == 0));
-        const int file_step = side == SIDE_WHITE ? 8 : -8;
-        const Bitboard ahead = side == SIDE_WHITE ? ~((bb_square(sq) - 1) | bb_square(sq)) : bb_square(sq) - 1;
-        const Bitboard own_ahead = pawns & file_mask(file) & ahead;
-        bool passed = own_ahead == 0;
-        bool supported = false;
-        Bitboard ep = enemy_pawns;
-
-        if (isolated) {
-            score -= 11;
-        }
-
-        while (passed && ep != 0ULL) {
-            int esq = pop_lsb(&ep);
-            int efile = esq & 7;
-            int erank = esq >> 3;
-
-            if (efile < file - 1 || efile > file + 1) {
-                continue;
-            }
-
-            if ((side == SIDE_WHITE && erank > rank) ||
-                (side == SIDE_BLACK && erank < rank)) {
-                passed = false;
-                break;
-            }
-        }
-
-        if (side == SIDE_WHITE) {
-            if (rank > 0 && file > 0 && (pawns & bb_square((rank - 1) * 8 + (file - 1))) != 0ULL) {
-                supported = true;
-            }
-            if (rank > 0 && file < 7 && (pawns & bb_square((rank - 1) * 8 + (file + 1))) != 0ULL) {
-                supported = true;
-            }
-        } else {
-            if (rank < 7 && file > 0 && (pawns & bb_square((rank + 1) * 8 + (file - 1))) != 0ULL) {
-                supported = true;
-            }
-            if (rank < 7 && file < 7 && (pawns & bb_square((rank + 1) * 8 + (file + 1))) != 0ULL) {
-                supported = true;
-            }
-        }
-
-        if (supported) {
-            score += 4;
-        }
-
-        if (passed) {
-            int advance = (side == SIDE_WHITE) ? rank : (7 - rank);
-            score += 18 + advance * 8;
-            if (advance >= 3 && own_king >= 0 && enemy_king >= 0) {
-                const int next = sq + file_step;
-                endgame_bonus += advance * (king_distance(enemy_king, next) - king_distance(own_king, next));
-                if (pos->all_occupied & bb_square(next)) endgame_bonus -= advance * 3;
-                if (supported) endgame_bonus += advance * 3;
-                const Bitboard behind = side == SIDE_WHITE ? bb_square(sq) - 1 : ~(bb_square(sq) - 1);
-                const Bitboard ray = engine_get_rook_attacks(sq, pos->all_occupied) & file_mask(file) & behind;
-                if (ray & pos->pieces[side][PIECE_ROOK]) endgame_bonus += 14;
-                if (ray & pos->pieces[them][PIECE_ROOK]) endgame_bonus -= 14;
-            }
-        }
+static PawnEntry pawn_features(const Position& position, SearchContext* ctx) {
+    const auto white = position.pieces[SIDE_WHITE][PIECE_PAWN];
+    const auto black = position.pieces[SIDE_BLACK][PIECE_PAWN];
+    if (!ctx) return {{white, black}, {analyze_pawns(position, SIDE_WHITE), analyze_pawns(position, SIDE_BLACK)}};
+    if (!ctx->pawn_cache) ctx->pawn_cache = std::make_unique<PawnEntry[]>(pawn_cache_entries);
+    auto& entry = ctx->pawn_cache[position.pawn_key & (pawn_cache_entries - 1)];
+    if (entry.pawns[SIDE_WHITE] != white || entry.pawns[SIDE_BLACK] != black) {
+        entry = {{white, black}, {analyze_pawns(position, SIDE_WHITE), analyze_pawns(position, SIDE_BLACK)}};
     }
+    return entry;
+}
 
+static int passed_pawn_endgame(const Position& position, Side side, const PawnFeatures& features) {
+    if (!features.passed) return 0;
+    const auto them = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const int own_king = engine_find_king_square(&position, side);
+    const int enemy_king = engine_find_king_square(&position, them);
+    if (own_king < 0 || enemy_king < 0) return 0;
+    int score = 0;
+    auto passed = features.passed;
+    while (passed) {
+        const int square = pop_lsb(&passed);
+        const int advance = side == SIDE_WHITE ? square / 8 : 7 - square / 8;
+        if (advance < 3) continue;
+        const int next = square + (side == SIDE_WHITE ? 8 : -8);
+        score += advance * (king_distance(enemy_king, next) - king_distance(own_king, next));
+        if (position.all_occupied & bb_square(next)) score -= advance * 3;
+        if (features.supported & bb_square(square)) score += advance * 3;
+        const auto behind = side == SIDE_WHITE ? bb_square(square) - 1 : ~(bb_square(square) - 1);
+        const auto ray = engine_get_rook_attacks(square, position.all_occupied) & file_mask(square & 7) & behind;
+        if (ray & position.pieces[side][PIECE_ROOK]) score += 14;
+        if (ray & position.pieces[them][PIECE_ROOK]) score -= 14;
+    }
     return score;
 }
 
@@ -1288,50 +1125,28 @@ static int conversion_bonus(const Position* pos, Side side) {
 }
 
 /* Blend MG/EG PST-evaluation and convert to side-to-move perspective. */
-static int evaluate_for_side(const Position* pos) {
-    int mg = 0;
-    int eg = 0;
-    int phase = 0;
-
+static int evaluate_for_side(const Position* pos, SearchContext* ctx = nullptr) {
+    int mg = pos->evaluation_mg;
+    int eg = pos->evaluation_eg;
+    const int phase = std::min(24, pos->phase);
+    const auto pawns = pawn_features(*pos, ctx);
     for (int side = SIDE_WHITE; side <= SIDE_BLACK; ++side) {
-        for (int piece = PIECE_PAWN; piece <= PIECE_QUEEN; ++piece) {
-            phase += g_phase_weights[piece] * bit_count(pos->pieces[side][piece]);
-        }
-    }
-
-    if (phase > 24) {
-        phase = 24;
-    }
-
-    for (int side = SIDE_WHITE; side <= SIDE_BLACK; ++side) {
-        int sign = (side == SIDE_WHITE) ? 1 : -1;
-
-        for (int piece = PIECE_PAWN; piece <= PIECE_KING; ++piece) {
-            Bitboard bb = pos->pieces[side][piece];
-
-            while (bb != 0ULL) {
-                int sq = pop_lsb(&bb);
-                int pst_sq = (side == SIDE_WHITE) ? mirror_square(sq) : sq;
-                mg += sign * (g_eval_values[piece] + g_pst_mg[piece][pst_sq]);
-                eg += sign * (g_eval_values[piece] + g_pst_eg[piece][pst_sq]);
-            }
-        }
-
+        const int sign = side == SIDE_WHITE ? 1 : -1;
         if (bit_count(pos->pieces[side][PIECE_BISHOP]) >= 2) {
             mg += sign * 35;
             eg += sign * 45;
         }
 
         {
-            int passed_endgame;
-            int pawn = pawn_structure_score(pos, (Side)side, passed_endgame);
+            const auto& pawn = pawns.features[side];
+            const int passed_endgame = passed_pawn_endgame(*pos, static_cast<Side>(side), pawn);
             int mobility = mobility_score(pos, (Side)side);
             int king = king_safety_score(pos, (Side)side, phase);
             int safety = piece_safety_score(pos, (Side)side);
             int development = opening_development_score(pos, (Side)side, phase);
 
-            mg += sign * (pawn + mobility + king + safety + development);
-            eg += sign * (pawn + passed_endgame + mobility + (phase >= 6 ? king / 2 : 0) + safety +
+            mg += sign * (pawn.score + mobility + king + safety + development);
+            eg += sign * (pawn.score + passed_endgame + mobility + (phase >= 6 ? king / 2 : 0) + safety +
                           conversion_bonus(pos, static_cast<Side>(side)));
         }
     }
@@ -1456,7 +1271,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     if (!reference && ctx->limits.use_selectivity && in_check && depth < SEARCH_MAX_DEPTH + 2) ++depth;
 
     if (ply >= MAX_SEARCH_PLY - 1) {
-        return evaluate_for_side(pos);
+        return evaluate_for_side(pos, ctx);
     }
 
     if (ctx->path_len < MAX_HISTORY_PLY) {
@@ -1479,7 +1294,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         }
     }
 
-    static_eval = evaluate_for_side(pos);
+    static_eval = evaluate_for_side(pos, ctx);
 
     if (selective && depth <= 2) {
         const int margin = 130 * depth;
@@ -1646,7 +1461,7 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
                              engine_dead_material(pos) || (may_claim && beta <= 0);
     const bool table_score = !ctx->null_ancestor && repeat_count == 1 &&
                              ctx->limits.use_kpk && exact_kpk_score(pos, exact);
-    stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos);
+    stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos, ctx);
     if (forced_draw || table_score || stand_pat >= beta || ply >= MAX_SEARCH_PLY - 1) {
         if (!engine_has_legal_move(pos)) return in_check ? -MATE_SCORE + ply : 0;
         if (forced_draw) return 0;
@@ -1654,7 +1469,7 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
             ++ctx->stats.tablebase_hits;
             return may_claim && exact < 0 ? 0 : exact;
         }
-        return in_check ? evaluate_for_side(pos) : stand_pat;
+        return in_check ? evaluate_for_side(pos, ctx) : stand_pat;
     }
 
     if (!in_check && qdepth >= 2) {
@@ -1873,7 +1688,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         auto next = *pos;
         engine_apply_move(&next, result.best_move);
         result.pv[0] = result.best_move;
-        result.score = -evaluate_for_side(&next);
+        result.score = -evaluate_for_side(&next, &ctx);
         result.source = SEARCH_BOOK;
         return;
     }
@@ -2034,7 +1849,7 @@ int score_roots(const Position& before, const MoveList& moves, SearchContext& ct
         if (!engine_has_legal_move(&next))
             completed[i] = engine_in_check(&next, next.side_to_move) ? MATE_SCORE - 1 : 0;
         else if (!engine_dead_material(&next) && next.halfmove_clock < 150)
-            completed[i] = -evaluate_for_side(&next);
+            completed[i] = -evaluate_for_side(&next, &ctx);
     }
     int completedDepth = 0;
     for (int depth = 1; depth <= ctx.limits.depth; ++depth) {
