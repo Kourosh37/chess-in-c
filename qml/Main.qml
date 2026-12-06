@@ -326,8 +326,10 @@ ApplicationWindow {
         modal: true
         title: qsTr("Pause this game?")
         standardButtons: Dialog.Yes | Dialog.Cancel
-        Label {
-            width: parent.width
+        implicitHeight: window.compact ? 174 : 146
+        contentItem: Label {
+            width: leaveDialog.width - leaveDialog.leftPadding - leaveDialog.rightPadding
+            verticalAlignment: Text.AlignVCenter
             wrapMode: Text.WordWrap
             text: qsTr("Continue from the home screen when you’re ready.")
         }
@@ -341,8 +343,10 @@ ApplicationWindow {
         modal: true
         title: qsTr("Exit Chess37?")
         standardButtons: Dialog.Yes | Dialog.Cancel
-        Label {
-            width: parent.width
+        implicitHeight: window.compact ? 174 : 146
+        contentItem: Label {
+            width: exitDialog.width - exitDialog.leftPadding - exitDialog.rightPadding
+            verticalAlignment: Text.AlignVCenter
             wrapMode: Text.WordWrap
             text: qsTr("Your game will be saved so you can continue later.")
         }

@@ -11,6 +11,7 @@ ScrollView {
     required property string section
     readonly property var study: game.study
     readonly property bool wide: width >= 820
+    readonly property real bodyWidth: Math.min(1080, Math.max(0, availableWidth - 2 * gutter))
     contentWidth: availableWidth
     clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -36,7 +37,7 @@ ScrollView {
     Component.onDestruction: study.setAnalysisEnabled(false)
 
     ColumnLayout {
-        width: Math.min(1080, page.availableWidth - 2 * page.gutter)
+        width: page.bodyWidth
         x: (page.availableWidth - width) / 2
         spacing: 12
 
@@ -229,10 +230,12 @@ ScrollView {
             rowSpacing: 12
             ChessBoard {
                 objectName: "studyBoard"
-                readonly property real sideLength: Math.min(page.wide ? reviewLayout.width * 0.62 : reviewLayout.width,
+                readonly property real sideLength: Math.min(page.wide ? page.bodyWidth * 0.62 : page.bodyWidth,
                                                             page.width > page.height ? Math.max(220, page.height - 155) : 640)
-                Layout.preferredWidth: sideLength
-                Layout.preferredHeight: sideLength
+                Layout.minimumWidth: sideLength
+                Layout.maximumWidth: sideLength
+                Layout.minimumHeight: sideLength
+                Layout.maximumHeight: sideLength
                 Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
                 paletteColors: page.colors
                 cells: page.study.cells

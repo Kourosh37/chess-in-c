@@ -139,8 +139,8 @@ Item {
             Label {
                 Layout.fillWidth: true
                 visible: !page.wide
-                text: page.game.status
-                color: page.colors.accent
+                text: page.game.storageMessage || page.game.status
+                color: page.game.storageMessage ? "#ffc4bc" : page.colors.accent
                 Layout.preferredHeight: page.statusHeight
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
@@ -185,8 +185,8 @@ Item {
                 Label {
                     visible: page.wide
                     Layout.fillWidth: true
-                    text: page.game.status
-                    color: page.colors.accent
+                    text: page.game.storageMessage || page.game.status
+                    color: page.game.storageMessage ? "#ffc4bc" : page.colors.accent
                     wrapMode: Text.WordWrap
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
