@@ -18,7 +18,11 @@
 #include <vector>
 
 /* Transposition-table size (must be power-of-two for mask indexing). */
-#define TT_SIZE (1U << 21)
+#if defined(__ANDROID__) || (defined(__APPLE__) && defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__))
+#define TT_SIZE (1U << 17)
+#else
+#define TT_SIZE (1U << 19)
+#endif
 
 /* Search score sentinels. */
 #define INF_SCORE 300000
@@ -50,14 +54,20 @@ typedef enum TTFlag {
 } TTFlag;
 
 /* One transposition-table entry. */
-typedef struct TTEntry {
+struct TTEntry {
+    uint64_t board;
     uint64_t key;
-    int depth;
+    Move best_move;
     int score;
+    int16_t depth;
     uint8_t generation;
     uint8_t flag;
-    Move best_move;
-} TTEntry;
+};
+static_assert(sizeof(TTEntry) == 32, "Keep four TT entries in two cache lines");
+
+struct alignas(64) TTBucket {
+    TTEntry entries[4];
+};
 
 struct PrincipalLine {
     Move moves[MAX_SEARCH_PLY];
@@ -84,7 +94,7 @@ typedef struct SearchContext {
     bool stop;
     const std::atomic_bool* canceled;
     uint8_t generation;
-    TTEntry* table;
+    TTBucket* table;
     unsigned table_mask;
 
     uint64_t path_keys[MAX_HISTORY_PLY];
@@ -108,7 +118,7 @@ typedef struct OpeningBookEntry {
 } OpeningBookEntry;
 
 static std::mutex g_search_mutex;
-static std::vector<TTEntry> g_tt(TT_SIZE);
+static std::vector<TTBucket> g_tt(TT_SIZE);
 static OpeningBookEntry g_opening_book[OPENING_BOOK_MAX_ENTRIES];
 static int g_opening_book_count = 0;
 static std::once_flag g_opening_book_once;
@@ -425,6 +435,42 @@ static uint64_t search_key(const Position* pos, const SearchContext* ctx) {
                              (ctx->limits.use_selectivity ? 0 : UINT64_C(0x4768ad94983e5876));
     return pos->zobrist_key ^ options ^
         ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
+}
+
+static const TTEntry* probe(const SearchContext& ctx, uint64_t board, uint64_t key,
+                            Move* ordering = nullptr) {
+    const TTEntry* legal_hint = nullptr;
+    for (const auto& entry : ctx.table[board & ctx.table_mask].entries) {
+        if (!entry.generation || entry.board != board) continue;
+        if (entry.key == key) {
+            if (ordering) *ordering = entry.best_move;
+            return &entry;
+        }
+        if (!legal_hint || entry.depth > legal_hint->depth) legal_hint = &entry;
+    }
+    if (ordering && legal_hint) *ordering = legal_hint->best_move;
+    return nullptr;
+}
+
+static void store(SearchContext& ctx, uint64_t board, uint64_t key, Move move,
+                  int score, int depth, uint8_t flag) {
+    auto& entries = ctx.table[board & ctx.table_mask].entries;
+    auto* slot = &entries[0];
+    const auto quality = [&](const TTEntry& entry) {
+        if (!entry.generation) return -10000;
+        const auto age = static_cast<uint8_t>(ctx.generation - entry.generation);
+        return entry.depth + (entry.flag == TT_FLAG_EXACT ? 4 : 0) - 4 * age;
+    };
+    for (auto& entry : entries) {
+        if (entry.generation && entry.board == board && entry.key == key) {
+            if (entry.depth > depth + (flag == TT_FLAG_EXACT ? 2 : 0) &&
+                entry.generation == ctx.generation) return;
+            slot = &entry;
+            break;
+        }
+        if (quality(entry) < quality(*slot)) slot = &entry;
+    }
+    *slot = {board, key, move, score, static_cast<int16_t>(depth), ctx.generation, flag};
 }
 
 static void push_position(SearchContext* ctx, uint64_t key) {
@@ -1355,7 +1401,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     int beta_orig;
     int result = 0;
     bool pushed = false;
-    TTEntry* entry;
+    const TTEntry* entry;
     Move tt_move{};
     bool in_check;
     int static_eval = 0;
@@ -1418,12 +1464,11 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         pushed = true;
     }
 
-    entry = &ctx->table[key & ctx->table_mask];
-    ++ctx->stats.tt_probes;
-    if (!reference && entry->generation && entry->key == key) {
+    entry = reference ? nullptr : probe(*ctx, pos->zobrist_key, key, &tt_move);
+    ctx->stats.tt_probes += !reference;
+    if (entry) {
         ++ctx->stats.tt_hits;
         const int tt_score = score_from_tt(entry->score, ply);
-        tt_move = entry->best_move;
         if (!ctx->null_ancestor && (!ctx->pv || beta == alpha + 1) && entry->depth >= depth &&
             (entry->flag == TT_FLAG_EXACT ||
              (entry->flag == TT_FLAG_LOWER && tt_score >= beta) ||
@@ -1560,28 +1605,10 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     }
 
     {
-        uint8_t new_flag;
-        bool exact = false;
-
-        if (best_score <= alpha_orig) {
-            new_flag = TT_FLAG_UPPER;
-        } else if (best_score >= beta_orig) {
-            new_flag = TT_FLAG_LOWER;
-        } else {
-            new_flag = TT_FLAG_EXACT;
-            exact = true;
-        }
-
-        if (!reference && !ctx->null_ancestor && (entry->key != key ||
-            depth + (exact ? 1 : 0) >= entry->depth ||
-            entry->generation != ctx->generation)) {
-            entry->key = key;
-            entry->depth = depth;
-            entry->score = score_to_tt(best_score, ply);
-            entry->generation = ctx->generation;
-            entry->best_move = best_move;
-            entry->flag = new_flag;
-        }
+        const auto bound = best_score <= alpha_orig ? TT_FLAG_UPPER
+            : best_score >= beta_orig ? TT_FLAG_LOWER : TT_FLAG_EXACT;
+        if (!reference && !ctx->null_ancestor)
+            store(*ctx, pos->zobrist_key, key, best_move, score_to_tt(best_score, ply), depth, bound);
     }
 
     result = best_score;
@@ -1702,18 +1729,18 @@ cleanup:
 /* Clears transposition table content. */
 void engine_reset_transposition_table(void) {
     const std::lock_guard<std::mutex> lock(g_search_mutex);
-    std::fill(g_tt.begin(), g_tt.end(), TTEntry{});
+    std::fill(g_tt.begin(), g_tt.end(), TTBucket{});
     g_tt_generation = 1;
 }
 
 bool engine_set_hash_size(unsigned mib) {
     if (mib < 1 || mib > 256) return false;
-    const size_t max_entries = (size_t(mib) << 20) / sizeof(TTEntry);
+    const size_t max_entries = (size_t(mib) << 20) / sizeof(TTBucket);
     size_t entries = 1;
     while (entries <= max_entries / 2) entries *= 2;
     const std::lock_guard<std::mutex> lock(g_search_mutex);
     try {
-        std::vector<TTEntry>(entries).swap(g_tt);
+        std::vector<TTBucket>(entries).swap(g_tt);
     } catch (const std::bad_alloc&) {
         return false;
     }
@@ -1871,8 +1898,8 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
     std::vector<PrincipalLine> variations(varied ? root.count : 0);
 
     for (int depth = 1; depth <= ctx.limits.depth && !search_should_stop(&ctx, true); ++depth) {
-        const auto move_entry = ctx.table[root_key & ctx.table_mask];
-        const Move tt_move = move_entry.generation && move_entry.key == root_key ? move_entry.best_move : Move{};
+        Move tt_move{};
+        if (!limits->reference_search) probe(ctx, pos->zobrist_key, root_key, &tt_move);
         int window = ASPIRATION_BASE_WINDOW + depth * 8;
         bool aspiration = !full_window && depth >= ASPIRATION_MIN_DEPTH && std::abs(result.score) < MATE_BOUND;
 
@@ -1924,9 +1951,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
             std::copy_n(scores, root.count, previous_scores);
             if (!limits->reference_search && !limits->root_moves && !claim_available) {
-                auto& entry = ctx.table[root_key & ctx.table_mask];
-                if (entry.key != root_key || entry.depth <= depth || entry.generation != ctx.generation)
-                    entry = {root_key, depth, score_to_tt(best, 0), ctx.generation, TT_FLAG_EXACT, best_line.moves[0]};
+                store(ctx, pos->zobrist_key, root_key, best_line.moves[0], score_to_tt(best, 0), depth, TT_FLAG_EXACT);
             }
             if (varied && std::abs(best) < MATE_BOUND) {
                 int candidates[MAX_MOVES], count = 0;
@@ -2067,7 +2092,7 @@ MoveReview engine_review_move(const Position& before, Move played, const Positio
     }
 
     // A separate table lets review run alongside the computer opponent without sharing search state.
-    std::vector<TTEntry> table(1U << 14);
+    std::vector<TTBucket> table(1U << 12);
     SearchContext ctx{};
     ctx.limits = {5, 400, 0, false};
     ctx.table = table.data();
@@ -2130,7 +2155,7 @@ std::vector<AnalysisLine> engine_analyse(const Position& position, const std::at
     generate_legal_moves(&position, &moves);
     if (!moves.count || engine_dead_material(&position) || position.halfmove_clock >= 150) return {};
 
-    std::vector<TTEntry> table(1U << 15);
+    std::vector<TTBucket> table(1U << 13);
     SearchContext ctx{};
     ctx.limits = {6, 750, 0, false};
     ctx.table = table.data();
@@ -2164,12 +2189,12 @@ std::vector<AnalysisLine> engine_analyse(const Position& position, const std::at
         ctx.path_len = 1;
         for (int ply = 1; ply < depth; ++ply) {
             const auto key = search_key(&next, &ctx);
-            const auto& entry = table[key & ctx.table_mask];
-            if (entry.key != key || entry.flag != TT_FLAG_EXACT) break;
+            const auto* entry = probe(ctx, next.zobrist_key, key);
+            if (!entry || entry->flag != TT_FLAG_EXACT) break;
             auto current = next;
-            if (!engine_make_move(&next, entry.best_move)) break;
+            if (!engine_make_move(&next, entry->best_move)) break;
             push_position(&ctx, current.zobrist_key);
-            line.moves.push_back(entry.best_move);
+            line.moves.push_back(entry->best_move);
         }
         lines.push_back(std::move(line));
     }
