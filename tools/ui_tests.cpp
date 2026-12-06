@@ -451,6 +451,37 @@ private slots:
         });
     }
 
+    void offlinePuzzlesCanBeSolvedAndRetried()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            click(window, QStringLiteral("openPuzzlesButton"));
+            QVERIFY(item(window, QStringLiteral("studyPuzzlesTab")));
+            auto* study = game.study();
+            QVERIFY(study->puzzles().size() >= 6);
+            for (const auto& entry : study->puzzles()) {
+                const auto id = entry.toMap().value(QStringLiteral("id")).toString();
+                if (!id.startsWith(QStringLiteral("retry/"))) QVERIFY(study->openPuzzle(id));
+            }
+            QVERIFY(study->openPuzzle(QStringLiteral("smothered")));
+            study->selectSquare(44);
+            study->selectSquare(62);
+            QCOMPARE(study->ply(), 2);
+            QVERIFY(!study->puzzleSolved());
+            study->selectSquare(47);
+            study->selectSquare(53);
+            QVERIFY(study->puzzleSolved());
+            study->restartPuzzle();
+            QVERIFY(study->puzzleActive() && !study->puzzleSolved());
+            QCOMPARE(study->ply(), 0);
+            study->refreshPuzzles();
+            bool recorded = false;
+            for (const auto& entry : study->puzzles())
+                if (entry.toMap().value(QStringLiteral("id")) == QStringLiteral("smothered"))
+                    recorded = entry.toMap().value(QStringLiteral("solved")).toBool();
+            QVERIFY(recorded);
+        });
+    }
+
     void pacedComputerMoveAndCancellation()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {

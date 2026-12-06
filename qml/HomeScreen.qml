@@ -198,6 +198,13 @@ ScrollView {
                 text: qsTr("Analysis")
                 onClicked: page.openStudy("analysis")
             }
+            ActionButton {
+                objectName: "openPuzzlesButton"
+                Layout.fillWidth: true
+                paletteColors: page.colors
+                text: qsTr("Puzzles")
+                onClicked: page.openStudy("puzzles")
+            }
         }
 
         Rectangle {

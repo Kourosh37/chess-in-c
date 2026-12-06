@@ -74,6 +74,7 @@ if(CHESS_BUILD_APP)
         src/qt/notation.cpp
         src/qt/study_controller.cpp
         src/qt/study_controller.hpp
+        src/qt/puzzles.cpp
         src/core/game_state.cpp
         ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES})

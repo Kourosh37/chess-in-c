@@ -150,6 +150,8 @@ void StudyController::newBoard()
 
 void StudyController::setGame(notation::Game game, const QString& title, int ply)
 {
+    puzzleId_.clear();
+    puzzleSolved_ = false;
     game_ = std::move(game);
     title_ = title;
     variation_ = false;
@@ -255,6 +257,10 @@ void StudyController::cancelPromotion()
 
 void StudyController::play(Move move)
 {
+    if (puzzleActive()) {
+        playPuzzle(move);
+        return;
+    }
     if (ply_ < static_cast<int>(game_.moves.size()) &&
         game_record::uci(game_.moves[ply_]) == game_record::uci(move)) {
         seek(ply_ + 1);
@@ -265,6 +271,11 @@ void StudyController::play(Move move)
         originalPly_ = ply_;
         variation_ = true;
     }
+    appendMove(move);
+}
+
+void StudyController::appendMove(Move move)
+{
     game_.moves.resize(ply_);
     game_.moves.push_back(move);
     positions_.resize(static_cast<std::size_t>(ply_) + 1);

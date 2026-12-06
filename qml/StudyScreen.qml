@@ -16,14 +16,18 @@ ScrollView {
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
     function show(section) {
+        if (section !== "puzzles")
+            study.closePuzzle()
         page.section = section
         if (section === "library")
             study.refreshLibrary()
+        if (section === "puzzles")
+            study.refreshPuzzles()
         if (contentItem)
             contentItem.contentY = 0
     }
 
-    Component.onCompleted: if (section === "library") study.refreshLibrary()
+    Component.onCompleted: show(section)
 
     ColumnLayout {
         width: Math.min(1080, page.availableWidth - 2 * page.gutter)
@@ -52,11 +56,22 @@ ScrollView {
                 text: qsTr("Analysis")
                 onClicked: page.show("analysis")
             }
+            ActionButton {
+                objectName: "studyPuzzlesTab"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                paletteColors: page.colors
+                primary: page.section === "puzzles"
+                text: qsTr("Puzzles")
+                onClicked: page.show("puzzles")
+            }
         }
 
         Label {
             Layout.fillWidth: true
-            text: page.section === "library" ? qsTr("Saved games") : page.study.title
+            text: page.section === "library" ? qsTr("Saved games")
+                : page.section === "puzzles" && !page.study.puzzleActive ? qsTr("Offline puzzles")
+                : page.study.title
             color: page.colors.text
             font.pixelSize: page.wide ? 40 : 30
             font.weight: Font.DemiBold
@@ -67,7 +82,7 @@ ScrollView {
             Layout.fillWidth: true
             visible: text.length > 0
             text: page.study.message || page.game.storageMessage
-            color: "#ffc4bc"
+            color: page.section === "puzzles" && page.study.puzzleSolved ? page.colors.accent : "#ffc4bc"
             wrapMode: Text.Wrap
         }
 
@@ -147,9 +162,35 @@ ScrollView {
             }
         }
 
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: page.section === "puzzles" && !page.study.puzzleActive
+            Repeater {
+                model: page.study.puzzles
+                delegate: ItemDelegate {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 52
+                    text: (modelData.solved ? "✓  " : "") + modelData.title
+                    Accessible.description: modelData.category
+                    background: Rectangle {
+                        color: parent.hovered ? page.colors.raised : page.colors.panel
+                        border.color: parent.visualFocus ? page.colors.accent : page.colors.rule
+                        radius: 8
+                    }
+                    contentItem: RowLayout {
+                        Label { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight }
+                        Label { text: modelData.category; color: page.colors.muted; font.pixelSize: 13 }
+                        Label { visible: modelData.solved; text: "✓"; color: page.colors.accent }
+                    }
+                    onClicked: if (page.study.openPuzzle(modelData.id)) page.contentItem.contentY = 0
+                }
+            }
+        }
+
         GridLayout {
             id: reviewLayout
-            visible: page.section === "analysis"
+            visible: page.section === "analysis" || (page.section === "puzzles" && page.study.puzzleActive)
             Layout.fillWidth: true
             columns: page.wide ? 2 : 1
             columnSpacing: 14
@@ -164,9 +205,11 @@ ScrollView {
                 paletteColors: page.colors
                 cells: page.study.cells
                 pieceSet: page.game.settings.pieceSet
+                playable: !page.study.puzzleSolved
                 onSquareChosen: function(square) { page.study.selectSquare(square) }
             }
             ColumnLayout {
+                visible: page.section === "analysis"
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignTop
@@ -236,6 +279,42 @@ ScrollView {
                         paletteColors: page.colors
                         text: qsTr("Export PGN")
                         onClicked: savePgn.open()
+                    }
+                }
+            }
+            ColumnLayout {
+                visible: page.section === "puzzles"
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                Label {
+                    Layout.fillWidth: true
+                    text: page.study.puzzlePrompt
+                    color: page.colors.muted
+                    wrapMode: Text.Wrap
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    ActionButton {
+                        Layout.fillWidth: true
+                        paletteColors: page.colors
+                        text: qsTr("Hint")
+                        enabled: !page.study.puzzleSolved
+                        onClicked: page.study.showHint()
+                    }
+                    ActionButton {
+                        Layout.fillWidth: true
+                        paletteColors: page.colors
+                        text: qsTr("Retry")
+                        onClicked: page.study.restartPuzzle()
+                    }
+                }
+                ActionButton {
+                    Layout.fillWidth: true
+                    paletteColors: page.colors
+                    text: qsTr("Puzzle list")
+                    onClicked: {
+                        page.study.closePuzzle()
+                        page.show("puzzles")
                     }
                 }
             }
