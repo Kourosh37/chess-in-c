@@ -1,6 +1,6 @@
 # Chess37 engine implementation and checks
 
-The [engine roadmap](../Chess37_Engine_Improvement_Roadmap.md) is the original specification. This page records the implementation, experiments, and outstanding acceptance checks.
+This page records the engine implementation, experiments, and outstanding acceptance checks. The identifiers in the table correspond to the original engine roadmap, which is available in the repository history.
 
 | Roadmap scope | State |
 |---|---|
