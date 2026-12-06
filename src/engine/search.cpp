@@ -7,7 +7,11 @@
 #include <intrin.h>
 #endif
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <mutex>
+#include <vector>
 
 /* Transposition-table size (must be power-of-two for mask indexing). */
 #define TT_SIZE (1U << 21)
@@ -59,6 +63,8 @@ typedef struct SearchContext {
     bool stop;
     const std::atomic_bool* canceled;
     uint8_t generation;
+    TTEntry* table;
+    unsigned table_mask;
 
     uint64_t path_keys[MAX_HISTORY_PLY];
     uint64_t path_sums[MAX_HISTORY_PLY + 1];
@@ -83,7 +89,7 @@ typedef struct OpeningBookEntry {
 static TTEntry g_tt[TT_SIZE];
 static OpeningBookEntry g_opening_book[OPENING_BOOK_MAX_ENTRIES];
 static int g_opening_book_count = 0;
-static bool g_opening_book_ready = false;
+static std::once_flag g_opening_book_once;
 static uint8_t g_tt_generation = 1;
 
 /* Capture ordering values (king remains very high for MVV/LVA ranking). */
@@ -461,13 +467,6 @@ static bool parse_next_uci_token(const char** cursor, char out[6]) {
 /* Ignore unavailable en passant captures when matching opening transpositions. */
 /* Builds key->move opening map from curated opening seeds. */
 static void opening_book_build(void) {
-    if (g_opening_book_ready) {
-        return;
-    }
-
-    g_opening_book_ready = true;
-    g_opening_book_count = 0;
-
     for (int i = 0; i < (int)(sizeof(g_opening_book_seeds) / sizeof(g_opening_book_seeds[0])); ++i) {
         Position pos;
         const char* cursor = g_opening_book_seeds[i].line;
@@ -527,7 +526,7 @@ static bool opening_book_pick_move(const Position* pos, bool vary_opening, Move*
         return false;
     }
 
-    opening_book_build();
+    std::call_once(g_opening_book_once, opening_book_build);
     key = pos->zobrist_key;
     generate_legal_moves(pos, &legal);
 
@@ -1367,7 +1366,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         pushed = true;
     }
 
-    entry = &g_tt[key & (TT_SIZE - 1)];
+    entry = &ctx->table[key & ctx->table_mask];
     if (entry->key == key) {
         const int tt_score = score_from_tt(entry->score, ply);
         tt_move = entry->best_move;
@@ -1662,6 +1661,8 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
 
     memset(&ctx, 0, sizeof(ctx));
     ctx.limits = local_limits;
+    ctx.table = g_tt;
+    ctx.table_mask = TT_SIZE - 1;
     ctx.canceled = canceled;
     ctx.start_ms = now_ms();
     g_tt_generation++;
@@ -1894,4 +1895,153 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
     result.nodes = ctx.nodes;
 
     *out_result = result;
+}
+
+namespace {
+double expected_points(int score)
+{
+    if (score >= MATE_BOUND) return 1.0;
+    if (score <= -MATE_BOUND) return 0.0;
+    // Chess37 calibration of centipawns to expected points, symmetric for both colours.
+    return 1.0 / (1.0 + std::exp(-score / 210.0));
+}
+
+bool offers_piece(const Position& before, const Position& after, Move played)
+{
+    if (played.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) return false;
+    PieceType victim;
+    int alreadyWon = 0;
+    if (played.flags & MOVE_FLAG_EN_PASSANT)
+        alreadyWon = g_eval_values[PIECE_PAWN];
+    else if (position_piece_at(&before, played.to, nullptr, &victim))
+        alreadyWon = g_eval_values[victim];
+    for (int kind = PIECE_KNIGHT; kind <= PIECE_QUEEN; ++kind) {
+        const auto piece = static_cast<PieceType>(kind);
+        auto pieces = after.pieces[before.side_to_move][piece];
+        while (pieces) {
+            const int square = pop_lsb(&pieces);
+            if (square == played.to && (played.flags & MOVE_FLAG_PROMOTION)) continue;
+            const int gain = recapture_gain(after, after.side_to_move, piece, square);
+            const int origin = square == played.to ? played.from : square;
+            // Look for a new material offer, including a piece exposed by moving another one.
+            if (gain - alreadyWon >= 150 &&
+                gain - recapture_gain(before, after.side_to_move, piece, origin) >= 150)
+                return true;
+        }
+    }
+    return false;
+}
+
+bool winning_chance_is_new(const Position* beforeOpponent, SearchContext& ctx)
+{
+    if (!beforeOpponent) return false;
+    // The opponent could still choose their best reply in the preceding position.
+    ctx.path_len = 0;
+    ctx.path_sums[0] = 0;
+    ctx.start_ms = now_ms();
+    ctx.limits.max_time_ms = 80;
+    ctx.stop = false;
+    const int score = -negamax(beforeOpponent, 3, -INF_SCORE, INF_SCORE, 0, &ctx);
+    return !ctx.stop && expected_points(score) < 0.65;
+}
+}
+
+MoveReview engine_review_move(const Position& before, Move played, const Position* beforeOpponent,
+                              const uint64_t* history, int historyCount,
+                              const std::atomic_bool* canceled)
+{
+    MoveList moves;
+    generate_legal_moves(&before, &moves);
+    int playedIndex = -1;
+    for (int i = 0; i < moves.count; ++i) {
+        if (move_same(moves.moves[i], played))
+            playedIndex = i;
+    }
+    if (playedIndex < 0 || (canceled && canceled->load()))
+        return {};
+    played = moves.moves[playedIndex];
+
+    if (before.fullmove_number <= 16 &&
+        (!history || engine_repetition_count(before.zobrist_key, history, historyCount) < 2)) {
+        std::call_once(g_opening_book_once, opening_book_build);
+        const auto key = before.zobrist_key;
+        for (int i = 0; i < g_opening_book_count; ++i) {
+            if (g_opening_book[i].key == key && move_same(g_opening_book[i].move, played))
+                return {MoveGrade::Book, played, 0.0};
+        }
+    }
+
+    // A separate table lets review run alongside the computer opponent without sharing search state.
+    std::vector<TTEntry> table(1U << 14);
+    SearchContext ctx{};
+    ctx.limits = {5, 400, 0, false};
+    ctx.table = table.data();
+    ctx.table_mask = static_cast<unsigned>(table.size() - 1);
+    ctx.canceled = canceled;
+    ctx.generation = 1;
+    ctx.start_ms = now_ms();
+    if (history && historyCount > 1) {
+        for (int i = std::max(0, historyCount - REVERSIBLE_HISTORY_MAX); i + 1 < historyCount; ++i)
+            push_position(&ctx, history[i]);
+    }
+    push_position(&ctx, before.zobrist_key);
+
+    int completed[MAX_MOVES]{};
+    for (int i = 0; i < moves.count; ++i) {
+        Position next = before;
+        engine_apply_move(&next, moves.moves[i]);
+        if (!engine_has_legal_move(&next))
+            completed[i] = engine_in_check(&next, next.side_to_move) ? MATE_SCORE - 1 : 0;
+        else if (!engine_dead_material(&next) && next.halfmove_clock < 150)
+            completed[i] = -evaluate_for_side(&next);
+    }
+    for (int depth = 1; depth <= ctx.limits.depth; ++depth) {
+        int scores[MAX_MOVES]{};
+        for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
+            Position next = before;
+            engine_apply_move(&next, moves.moves[i]);
+            scores[i] = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
+        }
+        if (ctx.stop) break;
+        std::copy_n(scores, moves.count, completed);
+    }
+    if (canceled && canceled->load()) return {};
+
+    const int best = static_cast<int>(std::max_element(completed, completed + moves.count) - completed);
+    const double bestPoints = expected_points(completed[best]);
+    const double playedPoints = expected_points(completed[playedIndex]);
+    const double loss = bestPoints - playedPoints;
+    double alternative = 0.0;
+    for (int i = 0; i < moves.count; ++i) {
+        if (i != playedIndex)
+            alternative = std::max(alternative, expected_points(completed[i]));
+    }
+
+    Position after = before;
+    engine_apply_move(&after, played);
+    MoveGrade grade;
+    if (moves.count > 1 && loss < 0.02 && playedPoints >= 0.48 && alternative < 0.86 &&
+        offers_piece(before, after, played)) {
+        grade = MoveGrade::Brilliant;
+    } else if (moves.count > 1 && loss < 0.02 && playedPoints >= 0.45 &&
+               (playedPoints - alternative >= 0.15 ||
+                (playedPoints >= 0.72 && alternative < 0.58))) {
+        grade = MoveGrade::Great;
+    } else if (bestPoints >= 0.72 && playedPoints < 0.64 && loss >= 0.10 &&
+               winning_chance_is_new(beforeOpponent, ctx)) {
+        grade = MoveGrade::Miss;
+    } else if (completed[playedIndex] == completed[best]) {
+        grade = MoveGrade::Best;
+    } else if (loss < 0.02) {
+        grade = MoveGrade::Excellent;
+    } else if (loss < 0.05) {
+        grade = MoveGrade::Good;
+    } else if (loss < 0.10) {
+        grade = MoveGrade::Inaccuracy;
+    } else if (loss < 0.20) {
+        grade = MoveGrade::Mistake;
+    } else {
+        grade = MoveGrade::Blunder;
+    }
+    return {grade, moves.moves[best], loss};
 }

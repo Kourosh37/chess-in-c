@@ -398,6 +398,43 @@ static int run_opening_suite(void) {
 }
 
 /* Prints CLI usage for bench tool. */
+static int run_move_review_suite() {
+    constexpr auto hangingQueen = "4k3/8/8/8/4q3/8/4Q3/4K3 w - - 0 40";
+    struct ReviewCase {
+        const char* fen;
+        const char* move;
+        const char* beforeOpponent;
+        MoveGrade grade;
+    };
+    const ReviewCase cases[] = {
+        {"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "e2e4", nullptr, MoveGrade::Book},
+        {hangingQueen, "e1d1", nullptr, MoveGrade::Blunder},
+        {hangingQueen, "e1d1", "4k3/8/8/8/3q4/8/4Q3/4K3 b - - 0 39", MoveGrade::Miss},
+        {hangingQueen, "e2e4", nullptr, MoveGrade::Great},
+        {"3q1r1k/6pp/4Q2N/8/8/8/8/K7 w - - 0 42", "e6g8", nullptr, MoveGrade::Brilliant},
+        {"7k/8/5KQ1/8/8/8/8/8 w - - 0 50", "g6g7", nullptr, MoveGrade::Best},
+    };
+    int failures = 0;
+    for (const auto& test : cases) {
+        Position before{};
+        Position beforeOpponent{};
+        Move move{};
+        if (!position_set_from_fen(&before, test.fen) || !move_from_uci(test.move, &move) ||
+            (test.beforeOpponent && !position_set_from_fen(&beforeOpponent, test.beforeOpponent))) {
+            ++failures;
+            continue;
+        }
+        const auto result = engine_review_move(before, move,
+            test.beforeOpponent ? &beforeOpponent : nullptr, nullptr, 0);
+        if (result.grade != test.grade || result.expectedPointsLost < 0 || result.expectedPointsLost > 1) {
+            printf("FAIL review %s got grade %d, expected %d\n", test.move,
+                   static_cast<int>(result.grade), static_cast<int>(test.grade));
+            ++failures;
+        }
+    }
+    return failures;
+}
+
 static void print_usage(const char* exe_name) {
     printf("Usage: %s [--quick] [--perft] [--tactics]\n", exe_name);
     printf("  --quick   Run reduced perft depths (faster)\n");
@@ -442,6 +479,7 @@ int main(int argc, char** argv) {
         failures += run_tactical_suite();
         failures += run_rules_suite();
         failures += run_opening_suite();
+        failures += run_move_review_suite();
     }
 
     if (failures == 0) {

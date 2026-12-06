@@ -16,6 +16,20 @@
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
                                  SearchResult* result, const std::atomic_bool* canceled,
                                  const uint64_t* history = nullptr, int history_count = 0);
+
+enum class MoveGrade {
+    None, Pending, Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder, Miss
+};
+
+struct MoveReview {
+    MoveGrade grade = MoveGrade::None;
+    Move bestMove{};
+    double expectedPointsLost = 0.0;
+};
+
+MoveReview engine_review_move(const Position& before, Move played, const Position* beforeOpponent,
+                              const uint64_t* history, int historyCount,
+                              const std::atomic_bool* canceled = nullptr);
 #endif
 
 #ifdef __cplusplus
