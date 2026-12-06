@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "../src/engine/position_state.hpp"
+#include "../src/engine/nnue_reference.hpp"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -637,7 +638,7 @@ static int run_position_bench(int argc, char** argv)
 {
     SearchLimits limits{5, 0, 0, false};
     limits.use_book = limits.use_kpk = false;
-    std::string fen, suite;
+    std::string fen, suite, network_path;
     bool json = false, divide = false, verify = false, unmake = false, evaluation = false;
     int perft = 0, repeats = 1;
     for (int i = 1; i < argc; ++i) {
@@ -652,6 +653,7 @@ static int run_position_bench(int argc, char** argv)
         if (i + 1 == argc) return 2;
         const std::string_view operand = argv[++i];
         if (option == "--fen") { fen = operand; continue; }
+        if (option == "--nnue-reference") { network_path = operand; continue; }
         if (option == "--suite") { suite = operand; continue; }
         uint64_t value = 0;
         if (!parse_number(operand, value) || !value) return 2;
@@ -665,6 +667,11 @@ static int run_position_bench(int argc, char** argv)
         } else return 2;
     }
     if (!fen.empty() && !suite.empty()) return 2;
+    NnueReference network;
+    if (!network_path.empty() && (!evaluation || !network.load(network_path))) {
+        std::cerr << "Could not load a valid reference model for --eval.\n";
+        return 2;
+    }
     std::vector<std::string> fens;
     if (!suite.empty()) {
         std::ifstream input(suite);
@@ -703,7 +710,10 @@ static int run_position_bench(int argc, char** argv)
             std::cout << "],\"endgame\":[";
             for (int i = 0; i < EngineEvaluationTerms; ++i)
                 std::cout << (i ? "," : "") << trace.endgame[i];
-            std::cout << "]}\n";
+            std::cout << "]";
+            if (!network_path.empty())
+                std::cout << ",\"nnue_reference\":" << std::setprecision(9) << network.evaluate(position);
+            std::cout << "}\n";
             continue;
         }
         for (int run = 1; run <= repeats; ++run) {

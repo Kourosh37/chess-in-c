@@ -448,6 +448,7 @@ endif()
 if(CHESS_BUILD_ENGINE_BENCH)
     add_executable(chess_engine_bench
         tools/engine_bench.cpp
+        src/engine/nnue_reference.cpp
     )
     target_include_directories(chess_engine_bench PRIVATE include)
     target_link_libraries(chess_engine_bench PRIVATE chess_engine_core)
