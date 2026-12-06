@@ -431,7 +431,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP AND NOT CMAKE_CROSSCOM
     set(CPACK_DEBIAN_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_DEBIAN_PACKAGE_SECTION "games")
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "qt6-qpa-plugins, qml6-module-qtmultimedia, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript")
+        "qt6-qpa-plugins, qml6-module-qtmultimedia, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_RPM_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
