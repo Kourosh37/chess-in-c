@@ -45,8 +45,7 @@ typedef enum GameMode {
 /* Top-level GUI screens. */
 typedef enum AppScreen {
     SCREEN_MENU = 0,
-    SCREEN_PLAY = 1,
-    SCREEN_SETTINGS = 2
+    SCREEN_PLAY = 1
 } AppScreen;
 
 /* Built-in visual themes exposed in the settings screen. */

@@ -123,7 +123,6 @@ Item {
     }
 
     GridLayout {
-        id: match
         width: page.wide ? page.boardSize + page.columnGap + page.panelWidth : page.panelWidth
         anchors.horizontalCenter: parent.horizontalCenter
         y: page.rowGap

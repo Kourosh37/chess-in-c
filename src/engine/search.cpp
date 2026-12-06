@@ -1244,13 +1244,6 @@ static int evaluate_for_side(const Position* pos) {
     }
 }
 
-/* Public evaluation from White perspective. */
-int evaluate_position(const Position* pos) {
-    Position white_pov = *pos;
-    white_pov.side_to_move = SIDE_WHITE;
-    return evaluate_for_side(&white_pov);
-}
-
 /* Lightweight killer/history update after quiet beta cutoff. */
 static void update_cutoff_heuristics(SearchContext* ctx,
                                      const Position* pos,

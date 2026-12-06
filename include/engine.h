@@ -81,8 +81,7 @@ bool engine_has_legal_move(const Position* pos);
 bool engine_apply_move(Position* pos, Move move);
 bool engine_make_move(Position* pos, Move move);
 
-/* Evaluation and search entry points. */
-int evaluate_position(const Position* pos);
+/* Search entry point. */
 void search_best_move(const Position* pos, const SearchLimits* limits, SearchResult* out_result);
 
 /* UCI coordinate helpers (e.g. e2e4, e7e8q). */

@@ -312,14 +312,12 @@ void GameController::restoreBoard()
     app_.last_move_to = state.to;
     app_.has_selection = false;
     app_.selected_square = -1;
-    app_.move_animating = false;
     app_.delayed_sfx_pending = false;
     captures_[SIDE_WHITE] = state.captures[SIDE_WHITE];
     captures_[SIDE_BLACK] = state.captures[SIDE_BLACK];
 
     const std::size_t start = cursor_ > MOVE_LOG_MAX ? cursor_ - MOVE_LOG_MAX : 0;
     app_.move_log_count = static_cast<int>(cursor_ - start);
-    app_.move_log_scroll = app_.move_log_count;
     for (std::size_t i = start; i < cursor_; ++i) {
         auto& line = app_.move_log[i - start];
         const auto text = timeline_[i + 1].moveText.toUtf8();
@@ -478,7 +476,6 @@ void GameController::leave()
     reviewCanceled_ = true;
     promotionTarget_ = -1;
     app_.screen = SCREEN_MENU;
-    app_.move_animating = false;
     app_.delayed_sfx_pending = false;
     updateAudio();
     emit boardChanged();

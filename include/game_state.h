@@ -35,9 +35,7 @@ typedef struct ChessApp {
     DrawReason draw_reason;
     uint64_t position_history[REVERSIBLE_HISTORY_MAX];
     int position_history_count;
-    bool ai_thinking;
     Side human_side;
-    unsigned game_id;
     bool touch_move_enabled;
     bool turn_timer_enabled;
     int turn_time_seconds;
@@ -50,7 +48,6 @@ typedef struct ChessApp {
 
     SearchLimits ai_limits;
     int ai_difficulty;
-    SearchResult last_ai_result;
 
     Profile profile;
     bool settings_dirty;
@@ -64,28 +61,16 @@ typedef struct ChessApp {
     float menu_music_volume;
     float game_music_volume;
     bool delayed_sfx_pending;
-    AudioSfx delayed_sfx_id;
     float delayed_sfx_timer;
 
     int last_move_from;
     int last_move_to;
 
-    bool move_animating;
-    int move_anim_from;
-    int move_anim_to;
     Side move_anim_side;
     PieceType move_anim_piece;
-    float move_anim_progress;
-    float move_anim_duration;
-
-    bool leave_confirm_open;
-    bool side_picker_open;
-    bool exit_confirm_open;
-    bool exit_requested;
 
     char move_log[MOVE_LOG_MAX][64];
     int move_log_count;
-    int move_log_scroll;
 } ChessApp;
 
 /* App lifecycle and game flow helpers. */

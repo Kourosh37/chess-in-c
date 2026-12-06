@@ -222,7 +222,6 @@ ScrollView {
         }
 
         GridLayout {
-            id: reviewLayout
             visible: page.section === "analysis" || (page.section === "puzzles" && page.study.puzzleActive)
             Layout.fillWidth: true
             columns: page.wide ? 2 : 1

@@ -210,19 +210,6 @@ bool file_io_working_directory(char out[CHESS_PATH_MAX]) {
 #endif
 }
 
-bool file_io_change_directory(const char* path) {
-#ifdef _WIN32
-    wchar_t* wide = wide_path(path);
-    int result;
-    if (wide == NULL) return false;
-    result = _wchdir(wide);
-    free(wide);
-    return result == 0 || fail("Could not open the application directory");
-#else
-    return chdir(path) == 0 || fail("Could not open the application directory");
-#endif
-}
-
 bool file_io_read(const char* path, void** data, size_t* size) {
     FILE* file;
     long length;

@@ -177,7 +177,6 @@ static void square_to_text(int square, char out[3]) {
 /* Appends one human-readable move entry into a move log array. */
 static void append_move_log_line(char logs[MOVE_LOG_MAX][64],
                                  int* io_count,
-                                 int* io_scroll,
                                  Side side,
                                  Move move) {
     char from[3];
@@ -209,7 +208,6 @@ static void append_move_log_line(char logs[MOVE_LOG_MAX][64],
 
     copy_text(logs[*io_count], sizeof(logs[0]), line);
     (*io_count)++;
-    *io_scroll = *io_count;
 }
 
 int app_ai_level(const ChessApp* app) {
@@ -521,18 +519,12 @@ void app_init(ChessApp* app) {
     app->selected_square = -1;
     app->last_move_from = -1;
     app->last_move_to = -1;
-    app->move_anim_duration = 0.18f;
-    app->move_anim_progress = 1.0f;
-    app->delayed_sfx_pending = false;
-    app->delayed_sfx_timer = 0.0f;
-    app->delayed_sfx_id = AUDIO_SFX_MOVE;
     app_refresh_legal_moves(app);
     reset_turn_clock(app);
 }
 
 /* Starts a fresh game for the selected mode. */
 void app_start_game(ChessApp* app, GameMode mode) {
-    app->game_id++;
     app->mode = mode;
     app->screen = SCREEN_PLAY;
     app->has_selection = false;
@@ -540,20 +532,11 @@ void app_start_game(ChessApp* app, GameMode mode) {
     app->game_over = false;
     app->timeout_game_over = false;
     app->timeout_loser = SIDE_WHITE;
-    app->ai_thinking = false;
-    app->last_ai_result = SearchResult{};
-    app->move_animating = false;
-    app->move_anim_progress = 1.0f;
     app->delayed_sfx_pending = false;
     app->delayed_sfx_timer = 0.0f;
-    app->delayed_sfx_id = AUDIO_SFX_MOVE;
     app->last_move_from = -1;
     app->last_move_to = -1;
-    app->leave_confirm_open = false;
-    app->side_picker_open = false;
-    app->exit_confirm_open = false;
     app->move_log_count = 0;
-    app->move_log_scroll = 0;
     position_set_start(&app->position);
     app->player_time_remaining[SIDE_WHITE] = (float)app->game_clock_seconds;
     app->player_time_remaining[SIDE_BLACK] = (float)app->game_clock_seconds;
@@ -608,26 +591,15 @@ bool app_apply_move(ChessApp* app, Move move) {
 
     app->last_move_from = move.from;
     app->last_move_to = move.to;
-    app->move_animating = true;
-    app->move_anim_from = move.from;
-    app->move_anim_to = move.to;
     app->move_anim_side = moving_side;
     app->move_anim_piece = moving_piece;
-    app->move_anim_progress = 0.0f;
 
-    app->delayed_sfx_pending = false;
-    app->delayed_sfx_timer = 0.0f;
-    app->delayed_sfx_id = AUDIO_SFX_MOVE;
-
-    if (is_castle) {
-        app->delayed_sfx_pending = true;
-        app->delayed_sfx_timer = CASTLE_SECOND_SFX_DELAY_SECONDS;
-        app->delayed_sfx_id = AUDIO_SFX_MOVE;
-    }
+    app->delayed_sfx_pending = is_castle;
+    app->delayed_sfx_timer = is_castle ? CASTLE_SECOND_SFX_DELAY_SECONDS : 0.0f;
 
     audio_play(move_sfx);
 
-    append_move_log_line(app->move_log, &app->move_log_count, &app->move_log_scroll, moving_side, move);
+    append_move_log_line(app->move_log, &app->move_log_count, moving_side, move);
 
     app->has_selection = false;
     app->selected_square = -1;
@@ -668,7 +640,7 @@ bool app_apply_move(ChessApp* app, Move move) {
     return true;
 }
 
-/* Advances transient UI animation state. */
+/* Advances clocks and processes deferred settings saves and sounds. */
 void app_tick(ChessApp* app, float delta_time) {
     if (app->settings_save_pending) {
         app->settings_save_delay -= delta_time;
@@ -681,7 +653,7 @@ void app_tick(ChessApp* app, float delta_time) {
     if (app->delayed_sfx_pending) {
         app->delayed_sfx_timer -= delta_time;
         if (app->delayed_sfx_timer <= 0.0f) {
-            audio_play(app->delayed_sfx_id);
+            audio_play(AUDIO_SFX_MOVE);
             app->delayed_sfx_pending = false;
             app->delayed_sfx_timer = 0.0f;
         }
@@ -705,9 +677,6 @@ void app_tick(ChessApp* app, float delta_time) {
             app->timeout_loser = loser;
             app->has_selection = false;
             app->selected_square = -1;
-            app->move_animating = false;
-            app->move_anim_progress = 1.0f;
-            app->ai_thinking = false;
 
             play_match_result_sfx(app, app->draw_reason == DRAW_NONE, loser);
 
@@ -720,22 +689,6 @@ void app_tick(ChessApp* app, float delta_time) {
                 app_save_settings(app);
             }
         }
-    }
-
-    if (!app->move_animating) {
-        return;
-    }
-
-    if (app->move_anim_duration <= 0.0f) {
-        app->move_animating = false;
-        app->move_anim_progress = 1.0f;
-        return;
-    }
-
-    app->move_anim_progress += delta_time / app->move_anim_duration;
-    if (app->move_anim_progress >= 1.0f) {
-        app->move_anim_progress = 1.0f;
-        app->move_animating = false;
     }
 }
 
