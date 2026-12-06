@@ -192,12 +192,12 @@ bool GameController::canUndo() const
 {
     // When playing Black, keep the computer's opening move as the first playable position.
     const std::size_t opening = app_.human_side == SIDE_BLACK ? 1 : 0;
-    return active() && !local() && !promotionPending() && cursor_ > opening;
+    return active() && practice() && !promotionPending() && cursor_ > opening;
 }
 
 bool GameController::canRedo() const
 {
-    return active() && !local() && !promotionPending() && cursor_ + 1 < timeline_.size();
+    return active() && practice() && !promotionPending() && cursor_ + 1 < timeline_.size();
 }
 
 GameController::MatchState GameController::checkpoint(const QString& moveText) const
@@ -276,17 +276,28 @@ void GameController::redo()
 
 void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoard)
 {
+    startMatch(localPlay ? MatchMode::Local : MatchMode::Practice, humanBlack, rotateLocalBoard);
+}
+
+void GameController::startComputer(bool practice, bool humanBlack)
+{
+    startMatch(practice ? MatchMode::Practice : MatchMode::Serious, humanBlack, false);
+}
+
+void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard)
+{
     cancelAiMove();
+    practice_ = mode == MatchMode::Practice;
     rotateLocalBoard_ = rotateLocalBoard;
     captures_[SIDE_WHITE].clear();
     captures_[SIDE_BLACK].clear();
     promotionTarget_ = -1;
     app_.human_side = humanBlack ? SIDE_BLACK : SIDE_WHITE;
-    app_start_game(&app_, localPlay ? MODE_LOCAL : MODE_SINGLE);
+    app_start_game(&app_, mode == MatchMode::Local ? MODE_LOCAL : MODE_SINGLE);
     timeline_.clear();
     cursor_ = 0;
     animateLastMove_ = false;
-    if (!localPlay)
+    if (practice())
         timeline_.push_back(checkpoint({}));
     elapsed_.restart();
     updateAudio();
@@ -382,7 +393,7 @@ void GameController::apply(Move move)
     if (capture)
         captures_[capturer].append(pieceCode(capturedSide, capturedPiece));
     animateLastMove_ = true;
-    if (!local()) {
+    if (practice()) {
         timeline_.resize(cursor_ + 1);
         timeline_.push_back(checkpoint(QString::fromUtf8(app_.move_log[app_.move_log_count - 1])));
         ++cursor_;
@@ -397,7 +408,7 @@ void GameController::apply(Move move)
 
 void GameController::finishTurn()
 {
-    if (!local()) {
+    if (practice()) {
         timeline_.resize(cursor_ + 1);
         timeline_[cursor_] = checkpoint(timeline_[cursor_].moveText);
     }

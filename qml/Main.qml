@@ -136,7 +136,10 @@ ApplicationWindow {
             game: window.game
             colors: window.colors
             gutter: window.gutter
-            onPlayComputer: sideDialog.open()
+            onPlayComputer: function(practice) {
+                sideDialog.practice = practice
+                sideDialog.open()
+            }
             onPlayLocal: localDialog.open()
         }
     }
@@ -202,10 +205,11 @@ ApplicationWindow {
     Dialog {
         id: sideDialog
         objectName: "sideDialog"
+        property bool practice: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(440, window.width - 28)
         modal: true
-        title: qsTr("Choose your side")
+        title: practice ? qsTr("Practice vs computer") : qsTr("Serious game vs computer")
         padding: 18
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle { radius: 16; color: window.colors.panel; border.color: window.colors.rule }
@@ -213,20 +217,26 @@ ApplicationWindow {
         ColumnLayout {
             width: parent.width
             spacing: 10
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Choose your side")
+                color: window.colors.muted
+                wrapMode: Text.WordWrap
+            }
             ActionButton {
                 objectName: "playWhiteButton"
                 Layout.fillWidth: true
                 paletteColors: window.colors
                 primary: true
                 text: qsTr("Play as White")
-                onClicked: { sideDialog.close(); window.game.start(false, false) }
+                onClicked: { sideDialog.close(); window.game.startComputer(sideDialog.practice, false) }
             }
             ActionButton {
                 objectName: "playBlackButton"
                 Layout.fillWidth: true
                 paletteColors: window.colors
                 text: qsTr("Play as Black")
-                onClicked: { sideDialog.close(); window.game.start(false, true) }
+                onClicked: { sideDialog.close(); window.game.startComputer(sideDialog.practice, true) }
             }
         }
     }

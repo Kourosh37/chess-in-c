@@ -2,7 +2,7 @@
 
 Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black, or pass one device between two local players. The board and move history sit side by side in wide windows and stack in narrow ones. Play with a mouse, touch, or the keyboard. Use Tab to focus the board, arrow keys to navigate, and Enter or Space to select a square.
 
-Against the computer, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
+Choose Practice to play the computer with Undo and Redo, or Serious game to play without takebacks. In Practice, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 
 Choose whether the board rotates after each turn or keeps White at the bottom. You can change that choice during a local match. During a match you can also change the board theme, preview and select one of four piece styles, or adjust the sound. Computer matches let you change difficulty while playing. Only move history scrolls on the match screen. The clock keeps running while Settings are open. Set the turn time and touch-move rules before starting a match.
 

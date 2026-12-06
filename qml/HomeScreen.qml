@@ -7,12 +7,45 @@ ScrollView {
     required property var game
     required property var colors
     required property int gutter
-    signal playComputer()
+    signal playComputer(bool practice)
     signal playLocal()
     readonly property bool wide: width >= 820
     contentWidth: availableWidth
     clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+    component ComputerModeButton: ActionButton {
+        id: mode
+        required property string detail
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.minimumWidth: 0
+        implicitHeight: Math.max(70, contentItem.implicitHeight + 20)
+        leftPadding: 10
+        rightPadding: 10
+        topPadding: 10
+        bottomPadding: 10
+        Accessible.description: detail
+        contentItem: Column {
+            spacing: 4
+            Label {
+                width: parent.width
+                text: mode.text
+                font: mode.font
+                color: mode.primary ? page.colors.ink : page.colors.text
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+            }
+            Label {
+                width: parent.width
+                text: mode.detail
+                font.pixelSize: 13
+                color: mode.primary ? page.colors.ink : page.colors.muted
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+            }
+        }
+    }
 
     ColumnLayout {
         width: Math.min(1160, page.availableWidth - 2 * page.gutter)
@@ -60,19 +93,37 @@ ScrollView {
                         color: page.colors.muted
                     }
                     Item { Layout.preferredHeight: 2 }
-                    ActionButton {
-                        objectName: "computerButton"
+                    Label {
                         Layout.fillWidth: true
-                        Layout.maximumWidth: page.wide ? 300 : 5000
-                        paletteColors: page.colors
-                        primary: true
-                        text: qsTr("Play computer")
-                        onClicked: page.playComputer()
+                        text: qsTr("Play the computer")
+                        color: page.colors.muted
+                        font.weight: Font.DemiBold
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: page.wide ? 390 : 5000
+                        spacing: 8
+                        uniformCellSizes: true
+                        ComputerModeButton {
+                            objectName: "practiceButton"
+                            paletteColors: page.colors
+                            primary: true
+                            text: qsTr("Practice")
+                            detail: qsTr("Undo and redo")
+                            onClicked: page.playComputer(true)
+                        }
+                        ComputerModeButton {
+                            objectName: "seriousButton"
+                            paletteColors: page.colors
+                            text: qsTr("Serious game")
+                            detail: qsTr("No takebacks")
+                            onClicked: page.playComputer(false)
+                        }
                     }
                     ActionButton {
                         objectName: "localButton"
                         Layout.fillWidth: true
-                        Layout.maximumWidth: page.wide ? 300 : 5000
+                        Layout.maximumWidth: page.wide ? 390 : 5000
                         paletteColors: page.colors
                         text: qsTr("Local two-player")
                         onClicked: page.playLocal()

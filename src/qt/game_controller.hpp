@@ -32,6 +32,7 @@ class GameController : public QObject {
     Q_PROPERTY(bool flipped READ flipped NOTIFY boardChanged)
     Q_PROPERTY(bool rotateLocalBoard READ rotateLocalBoard NOTIFY boardChanged)
     Q_PROPERTY(bool local READ local NOTIFY boardChanged)
+    Q_PROPERTY(bool practice READ practice NOTIFY boardChanged)
     Q_PROPERTY(bool canClaimDraw READ canClaimDraw NOTIFY boardChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY boardChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY boardChanged)
@@ -59,6 +60,7 @@ public:
     bool flipped() const { return local() ? rotateLocalBoard_ && blackTurn() : app_.human_side == SIDE_BLACK; }
     bool rotateLocalBoard() const { return rotateLocalBoard_; }
     bool local() const { return app_.mode == MODE_LOCAL; }
+    bool practice() const { return practice_; }
     bool promotionPending() const { return promotionTarget_ >= 0; }
 
     bool canClaimDraw() const;
@@ -69,6 +71,7 @@ public:
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE void start(bool localPlay, bool humanBlack = false, bool rotateLocalBoard = true);
+    Q_INVOKABLE void startComputer(bool practice, bool humanBlack);
     Q_INVOKABLE void setLocalBoardRotation(bool rotate);
     Q_INVOKABLE void leave();
     Q_INVOKABLE void selectSquare(int square);
@@ -83,6 +86,8 @@ signals:
     void settingsChanged();
 
 private:
+    enum class MatchMode { Local, Practice, Serious };
+
     struct MatchState {
         Position position;
         QString moveText;
@@ -98,6 +103,7 @@ private:
     };
 
     MatchState checkpoint(const QString& moveText) const;
+    void startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard);
     void restoreCheckpoint();
     void finishTurn();
     void tick();
@@ -113,6 +119,7 @@ private:
     std::size_t cursor_ = 0;
     bool animateLastMove_ = false;
     bool rotateLocalBoard_ = true;
+    bool practice_ = false;
     int promotionTarget_ = -1;
     QTimer timer_;
     QElapsedTimer elapsed_;

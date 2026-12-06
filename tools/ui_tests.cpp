@@ -289,9 +289,10 @@ private slots:
             QVERIFY(game.settings().value(QStringLiteral("touchMove")).toBool());
             game.setSetting(QStringLiteral("turnTime"), 30);
             click(window, QStringLiteral("homeButton"));
-            click(window, QStringLiteral("computerButton"));
+            click(window, QStringLiteral("practiceButton"));
             click(window, QStringLiteral("playBlackButton"));
             QVERIFY(game.active());
+            QVERIFY(game.practice());
             QVERIFY(game.flipped());
             QTRY_COMPARE(game.history().size(), 1);
             QVERIFY(game.blackTurn());
@@ -309,6 +310,29 @@ private slots:
             QVERIFY(game.settings().value(QStringLiteral("touchMove")).toBool());
             QCOMPARE(game.settings().value(QStringLiteral("difficulty")).toInt(), 0);
             QCOMPARE(game.settings().value(QStringLiteral("turnTime")).toInt(), 30);
+        });
+    }
+
+    void seriousComputerGameDisablesTakebacks()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            window.resize(320, 620);
+            click(window, QStringLiteral("seriousButton"));
+            click(window, QStringLiteral("playWhiteButton"));
+            QVERIFY(game.active() && !game.local() && !game.practice());
+            move(window, "e2e4");
+            QTRY_COMPARE(game.history().size(), 2);
+            auto* undo = item(window, QStringLiteral("undoButton"));
+            auto* redo = item(window, QStringLiteral("redoButton"));
+            QVERIFY(undo && !undo->isVisible());
+            QVERIFY(redo && !redo->isVisible());
+            QVERIFY(!game.canUndo() && !game.canRedo());
+            const auto played = game.history();
+            QTest::keySequence(&window, QKeySequence::Undo);
+            QTest::keySequence(&window, QKeySequence::Redo);
+            game.undo();
+            game.redo();
+            QCOMPARE(game.history(), played);
         });
     }
 

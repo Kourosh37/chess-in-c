@@ -188,14 +188,14 @@ Item {
                     font.weight: Font.DemiBold
                 }
                 GridLayout {
-                    visible: !page.game.local || page.game.canClaimDraw || page.game.finished
+                    visible: page.game.practice || page.game.canClaimDraw || page.game.finished
                     Layout.fillWidth: true
                     columns: page.wide ? 2 : 3
                     columnSpacing: 5
                     rowSpacing: 5
                     ActionButton {
                         objectName: "undoButton"
-                        visible: !page.game.local
+                        visible: page.game.practice
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         implicitHeight: page.wide ? 42 : 34
@@ -208,7 +208,7 @@ Item {
                     }
                     ActionButton {
                         objectName: "redoButton"
-                        visible: !page.game.local
+                        visible: page.game.practice
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         implicitHeight: page.wide ? 42 : 34
@@ -222,7 +222,7 @@ Item {
                     ActionButton {
                         objectName: "claimDrawButton"
                         visible: page.game.canClaimDraw
-                        Layout.columnSpan: page.wide || page.game.local ? parent.columns : 1
+                        Layout.columnSpan: page.wide || !page.game.practice ? parent.columns : 1
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         implicitHeight: page.wide ? 42 : 34
@@ -234,7 +234,7 @@ Item {
                     }
                     ActionButton {
                         visible: page.game.finished
-                        Layout.columnSpan: page.wide || page.game.local ? parent.columns : 1
+                        Layout.columnSpan: page.wide || !page.game.practice ? parent.columns : 1
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         implicitHeight: page.wide ? 42 : 34
