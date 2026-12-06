@@ -10,6 +10,7 @@
 #include <chrono>
 #include <climits>
 #include <fstream>
+#include <future>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -497,6 +498,22 @@ static int run_rules_suite() {
         search_best_move(&first, &reference, &oracle);
         report("PVS agrees with full-window reference", result.score == oracle.score && result.status == oracle.status);
     }
+    ChessEngine engines[2];
+    const bool configured = engines[0].set_hash_size(1) && engines[1].set_hash_size(1);
+    position_set_start(&first);
+    exact.max_nodes = 1000;
+    auto first_job = std::async(std::launch::async, [&] {
+        SearchResult answer{};
+        engines[0].search(&first, &exact, &answer);
+        return answer;
+    });
+    SearchResult other{};
+    engines[1].search(&first, &exact, &other);
+    const auto concurrent = first_job.get();
+    report("Independent engines agree under concurrent identical search limits",
+           configured && concurrent.score == other.score && concurrent.nodes == other.nodes &&
+           concurrent.best_move.from == other.best_move.from &&
+           concurrent.best_move.to == other.best_move.to);
     printf("\n");
     return failures;
 }
@@ -646,6 +663,10 @@ static int run_position_bench(int argc, char** argv)
             ? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" : fen);
     }
 
+    if (!perft && !engine_set_hash_size(64)) {
+        std::cerr << "Could not allocate benchmark hash table.\n";
+        return 2;
+    }
     for (const auto& test : fens) {
         Position position{};
         const bool loaded = perft ? position_set_perft_fixture(&position, test.c_str())

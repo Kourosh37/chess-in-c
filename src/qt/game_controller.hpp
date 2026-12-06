@@ -193,6 +193,7 @@ private:
     std::size_t takebackTarget_ = 0;
     bool takebackPending_ = false;
     QElapsedTimer aiSearchElapsed_;
+    ChessEngine engine_;
     QFutureWatcher<SearchResult> search_;
     std::atomic_bool canceled_{false};
     bool searchActive_ = false;

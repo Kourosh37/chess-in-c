@@ -49,6 +49,7 @@ public:
     Uci()
     {
         engine_init();
+        engine_.set_hash_size(64);
         position_set_start(&position_);
         history_.push_back(position_.zobrist_key);
     }
@@ -74,7 +75,7 @@ public:
                 send("readyok");
             } else if (verb == "ucinewgame") {
                 stop();
-                engine_reset_transposition_table();
+                engine_.clear_hash();
             } else if (verb == "stop") {
                 stop();
             } else if (verb == "position") {
@@ -142,7 +143,7 @@ private:
         for (auto& ch : name) if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
         if (name == "clear hash" && separator == words.end()) {
             stop();
-            engine_reset_transposition_table();
+            engine_.clear_hash();
             return true;
         }
         if (separator == words.end() || std::distance(separator, words.end()) != 2) return false;
@@ -160,7 +161,7 @@ private:
         }
         if (name == "hash" && size >= 1 && size <= 256) {
             stop();
-            return engine_set_hash_size(static_cast<unsigned>(size));
+            return engine_.set_hash_size(static_cast<unsigned>(size));
         }
         return false;
     }
@@ -252,7 +253,7 @@ private:
             };
             const auto count = std::min<size_t>(REVERSIBLE_HISTORY_MAX, history.size());
             SearchResult result{};
-            search_best_move_cancelable(&position, &command.limits, &result, &canceled_,
+            engine_.search(&position, &command.limits, &result, &canceled_,
                 history.data() + (history.size() - count), static_cast<int>(count), report);
             if (result.depth_reached == 0 && result.bound != SEARCH_UNSCORED && result.status != SEARCH_CANCELED)
                 report(result);
@@ -275,6 +276,7 @@ private:
         worker_.join();
     }
 
+    ChessEngine engine_;
     Position position_{};
     std::vector<uint64_t> history_;
     bool ownBook_ = false;

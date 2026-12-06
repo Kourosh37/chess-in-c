@@ -736,7 +736,7 @@ void GameController::requestAiMove()
     std::vector<uint64_t> played(app_.position_history, app_.position_history + app_.position_history_count);
     search_.setFuture(QtConcurrent::run([position = app_.position, limits, played = std::move(played), this] {
         SearchResult result{};
-        search_best_move_cancelable(&position, &limits, &result, &canceled_, played.data(), int(played.size()));
+        engine_.search(&position, &limits, &result, &canceled_, played.data(), int(played.size()));
         return result;
     }));
 }

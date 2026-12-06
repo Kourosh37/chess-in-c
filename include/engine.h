@@ -14,11 +14,31 @@
 #ifdef __cplusplus
 #include <atomic>
 #include <functional>
+#include <memory>
 #include <vector>
 inline constexpr int EngineMateScore = 250000;
 inline constexpr int EngineMateBound = EngineMateScore - 1024;
 inline constexpr int EngineMaxDepth = 96;
 using SearchReporter = std::function<void(const SearchResult&)>;
+class ChessEngine {
+public:
+    ChessEngine();
+    ~ChessEngine();
+    ChessEngine(const ChessEngine&) = delete;
+    ChessEngine& operator=(const ChessEngine&) = delete;
+
+    void clear_hash();
+    bool set_hash_size(unsigned mib);
+    // The reporter runs on the search thread and must not re-enter this engine.
+    void search(const Position* pos, const SearchLimits* limits, SearchResult* result,
+                const std::atomic_bool* canceled = nullptr, const uint64_t* history = nullptr,
+                int history_count = 0, const SearchReporter& report = {});
+
+private:
+    struct State;
+    std::unique_ptr<State> state_;
+};
+
 bool engine_set_hash_size(unsigned mib);
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
                                  SearchResult* result, const std::atomic_bool* canceled,

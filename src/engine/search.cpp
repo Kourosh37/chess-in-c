@@ -131,12 +131,10 @@ typedef struct OpeningBookEntry {
     int weight;
 } OpeningBookEntry;
 
-static std::mutex g_search_mutex;
-static std::vector<TTBucket> g_tt(TT_SIZE);
 static OpeningBookEntry g_opening_book[OPENING_BOOK_MAX_ENTRIES];
 static int g_opening_book_count = 0;
 static std::once_flag g_opening_book_once;
-static uint8_t g_tt_generation = 1;
+
 
 /* Capture ordering values (king remains very high for MVV/LVA ranking). */
 static const int g_capture_values[6] = {100, 320, 330, 500, 900, 20000};
@@ -1541,26 +1539,47 @@ cleanup:
     return result;
 }
 
-/* Clears transposition table content. */
-void engine_reset_transposition_table(void) {
-    const std::lock_guard<std::mutex> lock(g_search_mutex);
-    std::fill(g_tt.begin(), g_tt.end(), TTBucket{});
-    g_tt_generation = 1;
+struct ChessEngine::State {
+    std::mutex mutex;
+    std::vector<TTBucket> table;
+    uint8_t generation = 1;
+};
+
+ChessEngine::ChessEngine() : state_(std::make_unique<State>()) {}
+ChessEngine::~ChessEngine() = default;
+
+void ChessEngine::clear_hash() {
+    const std::lock_guard<std::mutex> lock(state_->mutex);
+    std::fill(state_->table.begin(), state_->table.end(), TTBucket{});
+    state_->generation = 1;
 }
 
-bool engine_set_hash_size(unsigned mib) {
+bool ChessEngine::set_hash_size(unsigned mib) {
     if (mib < 1 || mib > 256) return false;
     const size_t max_entries = (size_t(mib) << 20) / sizeof(TTBucket);
     size_t entries = 1;
     while (entries <= max_entries / 2) entries *= 2;
-    const std::lock_guard<std::mutex> lock(g_search_mutex);
+    const std::lock_guard<std::mutex> lock(state_->mutex);
     try {
-        std::vector<TTBucket>(entries).swap(g_tt);
+        std::vector<TTBucket>(entries).swap(state_->table);
     } catch (const std::bad_alloc&) {
         return false;
     }
-    g_tt_generation = 1;
+    state_->generation = 1;
     return true;
+}
+
+static ChessEngine& default_engine() {
+    static ChessEngine engine;
+    return engine;
+}
+
+void engine_reset_transposition_table(void) {
+    default_engine().clear_hash();
+}
+
+bool engine_set_hash_size(unsigned mib) {
+    return default_engine().set_hash_size(mib);
 }
 
 static void set_line(SearchResult& result, const PrincipalLine& line) {
@@ -1594,21 +1613,25 @@ void search_best_move(const Position* pos, const SearchLimits* limits, SearchRes
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
                                  SearchResult* out, const std::atomic_bool* canceled,
                                  const uint64_t* history, int history_count, const SearchReporter& report) {
+    default_engine().search(pos, limits, out, canceled, history, history_count, report);
+}
+
+void ChessEngine::search(const Position* pos, const SearchLimits* limits,
+                         SearchResult* out, const std::atomic_bool* canceled,
+                         const uint64_t* history, int history_count, const SearchReporter& report) {
     if (!out) return;
     *out = {};
     if (!limits || !position_is_playable(pos)) return;
-    const std::lock_guard<std::mutex> lock(g_search_mutex);
+    const std::lock_guard<std::mutex> lock(state_->mutex);
     SearchContext ctx{};
     ctx.start_ms = now_ms();
     ctx.limits = *limits;
     ctx.limits.depth = std::clamp(limits->depth, SEARCH_MIN_DEPTH,
                                   limits->reference_search ? 4 : SEARCH_MAX_DEPTH);
     if (limits->reference_search) ctx.limits.use_kpk = false;
-    ctx.table = g_tt.data();
-    ctx.table_mask = static_cast<unsigned>(g_tt.size() - 1);
     ctx.canceled = canceled;
-    if (++g_tt_generation == 0) g_tt_generation = 1;
-    ctx.generation = g_tt_generation;
+    if (++state_->generation == 0) state_->generation = 1;
+    ctx.generation = state_->generation;
     std::mt19937_64 rng(limits->seed);
 
     if (history && history_count > 0) {
@@ -1702,6 +1725,15 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         return;
     }
 
+    if (state_->table.empty()) {
+        try {
+            state_->table.resize(TT_SIZE);
+        } catch (const std::bad_alloc&) {
+            state_->table.resize(8192);
+        }
+    }
+    ctx.table = state_->table.data();
+    ctx.table_mask = static_cast<unsigned>(state_->table.size() - 1);
     ctx.pv = std::make_unique<PrincipalLine[]>(MAX_SEARCH_PLY);
     sort_moves(pos, &root, Move{}, &ctx, 0, false);
     result.best_move = root.moves[0];
