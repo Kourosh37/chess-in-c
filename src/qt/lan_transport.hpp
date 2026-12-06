@@ -25,6 +25,8 @@ struct Identity {
     static Identity loadOrCreate(const QString& filename);
 };
 
+bool localTlsProbe();
+
 QByteArray certificateFingerprint(const QSslCertificate& certificate);
 
 // One JSON object per length-prefixed frame on an already authenticated TLS stream.

@@ -2,6 +2,10 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QEventLoop>
+#include <QSslServer>
+#include <QTemporaryDir>
+#include <QTimer>
 #include <QFile>
 #include <QJsonDocument>
 #include <QSaveFile>
@@ -117,6 +121,43 @@ Identity Identity::loadOrCreate(const QString& filename)
     config.setPeerVerifyMode(QSslSocket::VerifyNone);
     config.setProtocol(QSsl::TlsV1_2OrLater);
     return {config, certificateFingerprint(certificate)};
+}
+
+bool localTlsProbe()
+{
+    QTemporaryDir directory;
+    if (!directory.isValid() || !QSslSocket::supportsSsl()) return false;
+    const auto identity = Identity::loadOrCreate(directory.filePath(QStringLiteral("identity.pem")));
+    if (identity.fingerprint.isEmpty()) return false;
+
+    QSslServer listener;
+    listener.setSslConfiguration(identity.config);
+    if (!listener.listen(QHostAddress::LocalHost)) return false;
+    QSslSocket client;
+    client.setPeerVerifyMode(QSslSocket::VerifyNone);
+    client.setProtocol(QSsl::TlsV1_2OrLater);
+    QEventLoop loop;
+    bool ok = false;
+
+    QObject::connect(&listener, &QTcpServer::pendingConnectionAvailable, &loop, [&] {
+        auto* socket = qobject_cast<QSslSocket*>(listener.nextPendingConnection());
+        if (!socket) { loop.quit(); return; }
+        auto* reader = new Channel(socket, socket);
+        QObject::connect(reader, &Channel::received, &loop, [&](const QJsonObject& message) {
+            ok = message.value(QStringLiteral("probe")).toInt() == 37;
+            loop.quit();
+        });
+    });
+    Channel writer(&client);
+    QObject::connect(&client, &QSslSocket::encrypted, &loop, [&] {
+        if (certificateFingerprint(client.peerCertificate()) != identity.fingerprint
+            || !writer.send({{QStringLiteral("probe"), 37}})) loop.quit();
+    });
+    QObject::connect(&client, &QSslSocket::errorOccurred, &loop, &QEventLoop::quit);
+    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+    client.connectToHostEncrypted(QStringLiteral("127.0.0.1"), listener.serverPort());
+    loop.exec();
+    return ok;
 }
 
 Channel::Channel(QSslSocket* socket, QObject* parent) : QObject(parent), socket_(socket)

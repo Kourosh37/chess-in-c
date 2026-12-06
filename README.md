@@ -2,7 +2,7 @@
 
 Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black, or pass one device between two local players. The board and move history sit side by side in wide windows and stack in narrow ones. Play with a mouse, touch, or the keyboard. Use Tab to focus the board, arrow keys to navigate, and Enter or Space to select a square.
 
-For a match on two devices, open **Play on local network**. The host chooses the rules, opens a room and shares an invitation. The guest can paste the invitation or enter the host's address and verify its code. Both devices must be able to reach each other on the local network. If the connection drops, use **Continue LAN game** to restore the saved seat and board.
+For a match on two devices, open **Play on local network**. The host chooses the rules, opens a room and shares an invitation. The guest can find nearby rooms, scan a QR code, paste an invitation, or enter the host's address and verify its code. Both devices must be able to reach each other on the local network. If the connection drops, use **Continue LAN game** to restore the saved seat and board.
 
 Choose Practice to play the computer with Undo and Redo, or Serious game to play without takebacks. In Practice, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 
@@ -25,7 +25,7 @@ On Debian 13 and Ubuntu 26.04, install the development and runtime modules:
 ```bash
 sudo apt install build-essential cmake ninja-build libgl-dev libssl-dev \
   qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-qpa-plugins \
-  qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtqml-workerscript
+  qml6-module-qtmultimedia qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtqml-workerscript
 ```
 
 ```bash
@@ -34,6 +34,8 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/chess_app
 ```
+
+CMake downloads the pinned ZXing-C++ sources for offline QR encoding and decoding. If the build machine is offline, provide the extracted sources through `FETCHCONTENT_SOURCE_DIR_ZXING`.
 
 On Windows, run `build\chess_app.exe` from the Qt SDK environment. On macOS, open `build/Chess37.app`. The Makefile delegates to CMake, so `make` and `make test` also work.
 

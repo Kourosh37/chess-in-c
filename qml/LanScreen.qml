@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtMultimedia
 
 ScrollView {
     id: page
@@ -14,6 +15,31 @@ ScrollView {
     contentWidth: availableWidth
     property string route: ""
     property bool details: false
+    property bool scanOpen: false
+    property bool cameraAllowed: false
+    property string invitationText: ""
+    property string scanError: ""
+    onRouteChanged: if (session) session.browseRooms(route === "join")
+    Component.onDestruction: if (session) {
+        session.stopScanning()
+        session.browseRooms(false)
+    }
+
+    Connections {
+        target: page.session
+        function onCameraPermission(granted) {
+            page.cameraAllowed = granted
+            if (!granted) page.scanError = qsTr("Camera access is unavailable. Paste an invitation or enter an address.")
+        }
+        function onInvitationScanned(value) {
+            if (!page.scanOpen) return
+            inviteEntry.text = value
+            page.session.stopScanning()
+            page.scanOpen = false
+            if (!page.session.joinInvitation(value, page.playerName))
+                page.scanError = qsTr("This invitation could not be opened.")
+        }
+    }
     property bool manual: false
     readonly property bool inRoom: session.phaseName === "Lobby"
         || (session.host && session.phaseName === "Waiting")
@@ -133,7 +159,10 @@ ScrollView {
             Layout.fillWidth: true
             LanButton {
                 text: page.details ? qsTr("Hide connection details") : qsTr("Invite player")
-                onClicked: page.details = !page.details
+                onClicked: {
+                    page.details = !page.details
+                    if (page.details) page.invitationText = page.session.invitation()
+                }
             }
             Label {
                 Layout.fillWidth: true
@@ -142,6 +171,28 @@ ScrollView {
                 color: page.colors.muted
                 wrapMode: Text.Wrap
             }
+            Canvas {
+                id: qrCode
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 216
+                Layout.preferredHeight: 216
+                visible: page.details && rows.length > 0
+                readonly property var rows: page.session.invitationMatrix(page.invitationText)
+                Accessible.name: qsTr("Room invitation QR code")
+                onRowsChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.fillStyle = "#ffffff"
+                    ctx.fillRect(0, 0, width, height)
+                    if (!rows.length) return
+                    const tile = Math.max(1, Math.floor(width / rows.length))
+                    const margin = Math.floor((width - tile * rows.length) / 2)
+                    ctx.fillStyle = "#111919"
+                    for (let y = 0; y < rows.length; ++y)
+                        for (let x = 0; x < rows[y].length; ++x)
+                            if (rows[y][x] === "1") ctx.fillRect(margin + x * tile, margin + y * tile, tile, tile)
+                }
+            }
             TextField {
                 id: invitation
                 Layout.fillWidth: true
@@ -149,12 +200,17 @@ ScrollView {
                 readOnly: true
                 selectByMouse: true
                 Accessible.name: qsTr("Room invitation")
-                text: page.details ? page.session.invitation() : ""
+                text: page.details ? page.invitationText : ""
             }
             LanButton {
                 visible: page.details && !!invitation.text
                 text: qsTr("Copy invitation")
-                onClicked: { invitation.selectAll(); invitation.copy(); invitation.deselect() }
+                onClicked: {
+                    page.invitationText = page.session.invitation()
+                    invitation.selectAll()
+                    invitation.copy()
+                    invitation.deselect()
+                }
             }
             Label { visible: page.details; text: qsTr("Address") }
             TextField {
@@ -192,6 +248,52 @@ ScrollView {
         ColumnLayout {
             Layout.fillWidth: true
             visible: page.route === "join" && page.session.phaseName === "Idle"
+            Label {
+                Layout.fillWidth: true
+                text: page.session.nearbyRooms.length ? qsTr("Nearby rooms") : qsTr("Looking for nearby rooms…")
+                color: page.colors.muted
+                wrapMode: Text.Wrap
+            }
+            Repeater {
+                model: page.session.nearbyRooms
+                LanButton {
+                    required property var modelData
+                    text: (modelData.name || qsTr("Nearby player"))
+                        + (modelData.base ? " · " + (modelData.base / 60) + "+" + modelData.increment : "")
+                    onClicked: page.session.join(modelData.address, page.playerName)
+                }
+            }
+            LanButton {
+                text: page.scanOpen ? qsTr("Close camera") : qsTr("Scan QR")
+                onClicked: {
+                    if (page.scanOpen) page.session.stopScanning()
+                    page.cameraAllowed = false
+                    page.scanError = ""
+                    page.scanOpen = !page.scanOpen
+                }
+            }
+            Loader {
+                active: page.scanOpen
+                visible: active
+                Layout.fillWidth: true
+                Layout.preferredHeight: active && page.cameraAllowed ? 200 : 0
+                sourceComponent: Item {
+                    Camera {
+                        id: camera
+                        active: page.scanOpen && page.cameraAllowed
+                        onErrorOccurred: function(error, message) { page.scanError = message }
+                    }
+                    VideoOutput { id: preview; anchors.fill: parent }
+                    CaptureSession { camera: camera; videoOutput: preview }
+                    Component.onCompleted: page.session.scanInvitation(preview.videoSink)
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: !!page.scanError
+                text: page.scanError
+                wrapMode: Text.Wrap
+            }
             TextField {
                 id: inviteEntry
                 Layout.fillWidth: true
@@ -204,7 +306,10 @@ ScrollView {
                 text: qsTr("Join from invitation")
                 primary: true
                 enabled: inviteEntry.text.length > 0
-                onClicked: page.session.joinInvitation(inviteEntry.text.trim(), page.playerName)
+                onClicked: {
+                    if (!page.session.joinInvitation(inviteEntry.text.trim(), page.playerName))
+                        page.scanError = qsTr("This invitation could not be opened.")
+                }
             }
             LanButton {
                 text: page.manual ? qsTr("Hide address entry") : qsTr("Enter address")

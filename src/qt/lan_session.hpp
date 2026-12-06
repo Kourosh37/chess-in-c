@@ -9,6 +9,8 @@
 
 #include "game_state.h"
 #include "lan_transport.hpp"
+#include "lan_qr.hpp"
+#include "lan_discovery.hpp"
 
 class QSslServer;
 
@@ -41,6 +43,7 @@ class Session : public QObject {
     Q_PROPERTY(QString phaseName READ phaseName NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QStringList addresses READ addresses NOTIFY changed)
+    Q_PROPERTY(QVariantList nearbyRooms READ nearbyRooms NOTIFY roomsChanged)
     Q_PROPERTY(QString fingerprint READ fingerprint NOTIFY changed)
     Q_PROPERTY(QString pendingPlayer READ pendingPlayer NOTIFY changed)
     Q_PROPERTY(QString opponent READ opponent NOTIFY changed)
@@ -66,6 +69,7 @@ public:
     QString phaseName() const { return QString::fromLatin1(QMetaEnum::fromType<Phase>().valueToKey(phase_)); }
     QString message() const { return message_; }
     QStringList addresses() const;
+    QVariantList nearbyRooms() const { return discovery_.rooms(); }
     QString fingerprint() const { return QString::fromLatin1(host_ ? identity_.fingerprint : presentedPin_); }
     QString pendingPlayer() const { return pendingPlayer_; }
     QString opponent() const { return opponent_; }
@@ -92,7 +96,11 @@ public:
     Q_INVOKABLE void retry(const QString& address = {});
     Q_INVOKABLE bool resume();
     Q_INVOKABLE void leave();
-    Q_INVOKABLE QString invitation() const;
+    Q_INVOKABLE QString invitation();
+    Q_INVOKABLE QStringList invitationMatrix(const QString& invitation) const;
+    Q_INVOKABLE void scanInvitation(QObject* sink);
+    Q_INVOKABLE void stopScanning();
+    Q_INVOKABLE void browseRooms(bool enabled);
     Q_INVOKABLE bool joinInvitation(const QString& invitation, const QString& name);
 
     bool sendAction(const QString& action, const QString& value = {});
@@ -102,6 +110,9 @@ signals:
     void changed();
     void positionChanged();
     void clockChanged();
+    void cameraPermission(bool granted);
+    void invitationScanned(const QString& invitation);
+    void roomsChanged();
 
 private:
     bool listen();
@@ -138,6 +149,8 @@ private:
     QByteArray synchronizedDigest_;
     QElapsedTimer monotonic_;
     QTimer timer_;
+    QrScanner scanner_;
+    Discovery discovery_;
     qint64 lastActivity_ = 0, lastHeartbeat_ = 0, lastCheckpoint_ = 0;
     qint64 clockAnchor_ = 0, countdownUntil_ = 0, lostAt_ = 0, retryAt_ = 0, invitationExpires_ = 0;
     int retryDelay_ = 500, remainingCountdown_ = 0;

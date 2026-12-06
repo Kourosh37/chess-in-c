@@ -17,6 +17,8 @@ Item {
     readonly property int rowGap: 8
     readonly property int stripGap: 6
     readonly property int stripHeight: height < 490 ? 34 : wide ? 38 : 44
+    readonly property bool compactLanHistory: game.networkMatch && !wide && height < 435
+    readonly property int reservedHistory: compactLanHistory ? 75 : 108
     readonly property int statusHeight: wide ? 0 : 24
     readonly property int boardExtras: 2 * stripHeight + 2 * stripGap + (wide ? 0 : statusHeight + stripGap)
     readonly property int matchHeight: Math.max(0, height - 2 * rowGap)
@@ -24,13 +26,51 @@ Item {
     readonly property real detailsWidth: Math.max(182, Math.min(256, Math.round(contentArea * 0.22)))
     readonly property real boardSize: Math.floor(Math.max(0, Math.min(
         wide ? contentArea - detailsWidth - columnGap : contentArea,
-        matchHeight - boardExtras - (wide ? 0 : 108 + rowGap))))
+        matchHeight - boardExtras - (wide ? 0 : reservedHistory + rowGap))))
     readonly property real panelWidth: wide ? detailsWidth : Math.min(contentArea, Math.max(boardSize, 288))
     readonly property real panelHeight: wide ? boardSize + boardExtras
         : Math.min(230, Math.max(0, matchHeight - boardSize - boardExtras - rowGap))
     readonly property var latestReview: game.latestReview
     readonly property var reviews: game.moveReviews
     clip: true
+
+    Popup {
+        id: historyDetails
+        parent: Overlay.overlay
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(380, parent.width - 28)
+        height: Math.min(350, parent.height - 28)
+        modal: true
+        background: Rectangle { radius: 14; color: page.colors.panel; border.color: page.colors.rule }
+        contentItem: ColumnLayout {
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Move history")
+                font.weight: Font.DemiBold
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: page.game.history
+                onCountChanged: positionViewAtEnd()
+                onVisibleChanged: if (visible) positionViewAtEnd()
+                ScrollBar.vertical: ScrollBar {}
+                delegate: ItemDelegate {
+                    required property int index
+                    required property string modelData
+                    width: ListView.view.width
+                    text: (index + 1) + "   " + modelData
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                paletteColors: page.colors
+                text: qsTr("Close")
+                onClicked: historyDetails.close()
+            }
+        }
+    }
 
     Popup {
         id: recoveryDetails
@@ -303,7 +343,7 @@ Item {
                     }
                     ActionButton {
                         visible: page.game.finished
-                        Layout.columnSpan: page.wide || !page.game.practice ? parent.columns : 1
+                        Layout.columnSpan: page.compactLanHistory ? 1 : page.wide || !page.game.practice ? parent.columns : 1
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         implicitHeight: page.wide ? 42 : 34
@@ -316,8 +356,9 @@ Item {
                     }
                     ActionButton {
                         visible: page.game.networkMatch && page.game.finished
-                        Layout.columnSpan: parent.columns
+                        Layout.columnSpan: page.compactLanHistory ? 2 : parent.columns
                         Layout.fillWidth: true
+                        implicitHeight: page.wide ? 42 : 34
                         paletteColors: page.colors
                         text: qsTr("Review game")
                         onClicked: page.reviewGame()
@@ -327,11 +368,22 @@ Item {
                     Layout.fillWidth: true
                     spacing: 6
                     Label {
+                        visible: !page.compactLanHistory
                         Layout.fillWidth: true
                         text: qsTr("Move history")
                         font.pixelSize: page.wide ? 17 : 14
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
+                    }
+                    ActionButton {
+                        visible: page.compactLanHistory
+                        Layout.fillWidth: true
+                        implicitHeight: 34
+                        paletteColors: page.colors
+                        text: page.game.history.length
+                            ? qsTr("Moves · %1").arg(page.game.history[page.game.history.length - 1])
+                            : qsTr("Move history")
+                        onClicked: historyDetails.open()
                     }
                     MoveBadge {
                         objectName: "latestMoveGrade"
@@ -371,6 +423,7 @@ Item {
                 }
                 ListView {
                     objectName: "moveHistory"
+                    visible: !page.compactLanHistory
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0

@@ -102,7 +102,7 @@ jobs:
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               ca-certificates git cmake ninja-build dpkg-dev file build-essential \
               libssl-dev qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-qpa-plugins \
-              qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
+              qml6-module-qtmultimedia qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
               libgl-dev xvfb xauth fonts-dejavu-core patchelf
           fi
       - uses: actions/checkout@v4
@@ -129,6 +129,7 @@ jobs:
           cd "$work"
           CHESS_CONFIG_DIR="$work/config" LIBGL_ALWAYS_SOFTWARE=1 \
             xvfb-run -a timeout 15s chess-in-c --smoke-test
+          QT_QPA_PLATFORM=offscreen timeout 15s chess-in-c --lan-tls-smoke-test
       - name: Build and verify portable Linux archives
         if: matrix.distro == 'ubuntu'
         run: |
@@ -146,6 +147,7 @@ jobs:
             test -f "$work/$format/chess/qt.conf"
             CHESS_CONFIG_DIR="$work/config" LIBGL_ALWAYS_SOFTWARE=1 \
               xvfb-run -a timeout 15s "$work/$format/chess/run.sh" --smoke-test
+            QT_QPA_PLATFORM=offscreen timeout 15s "$work/$format/chess/run.sh" --lan-tls-smoke-test
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -345,6 +347,15 @@ jobs:
           fi
           require_badging "^native-code:.*'arm64-v8a'" "ARM64 libraries are missing"
           require_badging "^native-code:.*'x86_64'" "x86-64 libraries are missing"
+          package_files="$(unzip -Z1 "$output")"
+          for abi in arm64-v8a x86_64; do
+            for library in libssl_3.so libcrypto_3.so; do
+              grep -Fxq "lib/$abi/$library" <<< "$package_files" || {
+                echo "::error::Signed APK is missing $abi/$library"
+                exit 1
+              }
+            done
+          done
           (cd build-android/release && sha256sum -- "$name" > "$name.sha256")
       - name: Enable emulator acceleration
         run: |

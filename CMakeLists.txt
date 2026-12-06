@@ -77,6 +77,19 @@ if(CHESS_BUILD_APP)
         set(QT_ANDROID_MULTI_ABI_FORWARD_VARS CHESS_ANDROID_OPENSSL_ROOT)
     endif()
     find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto SSL)
+    include(FetchContent)
+    set(ZXING_READERS ON)
+    set(ZXING_WRITERS ON)
+    set(ZXING_EXAMPLES OFF)
+    if(POLICY CMP0135)
+        cmake_policy(SET CMP0135 NEW)
+    endif()
+    FetchContent_Declare(zxing
+        URL https://codeload.github.com/zxing-cpp/zxing-cpp/tar.gz/refs/tags/v2.3.0
+        URL_HASH SHA256=64e4139103fdbc57752698ee15b5f0b0f7af9a0331ecbdc492047e0772c417ba
+        SOURCE_SUBDIR core)
+    FetchContent_MakeAvailable(zxing)
+    set_target_properties(ZXing PROPERTIES POSITION_INDEPENDENT_CODE ON)
     qt_standard_project_setup(REQUIRES 6.8)
     add_library(chess_session STATIC
         src/qt/audio.cpp
@@ -86,6 +99,10 @@ if(CHESS_BUILD_APP)
         src/qt/lan_session.cpp
         src/qt/lan_session.hpp
         src/qt/lan_recovery.cpp
+        src/qt/lan_qr.cpp
+        src/qt/lan_qr.hpp
+        src/qt/lan_discovery.cpp
+        src/qt/lan_discovery.hpp
         src/qt/lan_transport.cpp
         src/qt/lan_transport.hpp
         src/qt/game_record.cpp
@@ -99,7 +116,7 @@ if(CHESS_BUILD_APP)
         ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES})
     target_include_directories(chess_session PUBLIC include src/qt)
-    target_link_libraries(chess_session PUBLIC Qt6::Core Qt6::Network PRIVATE OpenSSL::Crypto Qt6::Concurrent Qt6::Multimedia Threads::Threads)
+    target_link_libraries(chess_session PUBLIC Qt6::Core Qt6::Gui Qt6::Network PRIVATE OpenSSL::Crypto ZXing::ZXing Qt6::Concurrent Qt6::Multimedia Threads::Threads)
     qt_add_executable(chess_app src/qt/main.cpp)
     target_link_libraries(chess_app PRIVATE chess_session Qt6::Quick Qt6::QuickControls2)
     if(WIN32)
@@ -128,7 +145,7 @@ if(CHESS_BUILD_APP)
             string(REPLACE "<application" "<application\n        android:icon=\"@mipmap/chess37_icon\""
                 chess_manifest_xml "${chess_manifest_xml}")
         endif()
-        string(REPLACE "<application" "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <application"
+        string(REPLACE "<application" "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CHANGE_WIFI_MULTICAST_STATE\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-feature android:name=\"android.hardware.camera.any\" android:required=\"false\" />\n    <application"
             chess_manifest_xml "${chess_manifest_xml}")
         file(CONFIGURE OUTPUT "${chess_android_package}/AndroidManifest.xml" CONTENT "@chess_manifest_xml@" @ONLY)
         foreach(resource IN ITEMS values/chess37.xml mipmap-anydpi-v26/chess37_icon.xml drawable-nodpi/chess37_foreground.png)
@@ -151,7 +168,9 @@ if(CHESS_BUILD_APP)
             QT_ANDROID_VERSION_CODE "${chess_android_version_code}"
             QT_ANDROID_VERSION_NAME "${CHESS_RELEASE_VERSION}")
     elseif(APPLE)
-        set_target_properties(chess_app PROPERTIES OUTPUT_NAME Chess37)
+        set_target_properties(chess_app PROPERTIES OUTPUT_NAME Chess37
+            XCODE_ATTRIBUTE_INFOPLIST_KEY_NSCameraUsageDescription "Scan a Chess37 local game invitation"
+            XCODE_ATTRIBUTE_INFOPLIST_KEY_NSLocalNetworkUsageDescription "Find and join Chess37 games on your local network")
         if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
             set(chess_icon "${CMAKE_CURRENT_SOURCE_DIR}/packaging/ios/Assets.xcassets")
             set_target_properties(chess_app PROPERTIES
@@ -242,6 +261,8 @@ if(CHESS_BUILD_APP AND NOT CMAKE_CROSSCOMPILING)
         endif()
         install(TARGETS chess_app RUNTIME DESTINATION "." COMPONENT chess-bundle EXCLUDE_FROM_ALL)
         install(FILES LICENSE DESTINATION "." COMPONENT chess-bundle EXCLUDE_FROM_ALL)
+        install(FILES "${zxing_SOURCE_DIR}/LICENSE" DESTINATION "." RENAME ZXing-LICENSE
+            COMPONENT chess-bundle EXCLUDE_FROM_ALL)
         if(WIN32)
             find_file(chess_crypto_dll NAMES libcrypto-3-x64.dll libcrypto-3-arm64.dll libcrypto-3.dll
                 HINTS "${OPENSSL_ROOT_DIR}/bin" "$ENV{OPENSSL_ROOT_DIR}/bin" "C:/Program Files/OpenSSL-Win64/bin"
@@ -258,6 +279,10 @@ if(CHESS_BUILD_APP AND NOT CMAKE_CROSSCOMPILING)
             endforeach()
             qt_generate_deploy_qml_app_script(TARGET chess_app OUTPUT_SCRIPT chess_deploy_qt NO_TRANSLATIONS)
         else()
+            file(REAL_PATH "${OPENSSL_SSL_LIBRARY}" chess_ssl_runtime)
+            file(REAL_PATH "${OPENSSL_CRYPTO_LIBRARY}" chess_crypto_runtime)
+            install(FILES "${chess_ssl_runtime}" DESTINATION lib RENAME libssl.so.3 COMPONENT chess-bundle EXCLUDE_FROM_ALL)
+            install(FILES "${chess_crypto_runtime}" DESTINATION lib RENAME libcrypto.so.3 COMPONENT chess-bundle EXCLUDE_FROM_ALL)
             qt6_generate_deploy_script(TARGET chess_app OUTPUT_SCRIPT chess_deploy_qt CONTENT "
                 qt_deploy_qml_imports(TARGET chess_app PLUGINS_FOUND qml_plugins)
                 set(CHESS_QT_LIBRARY_DIR \"$<TARGET_FILE_DIR:Qt6::Core>\")
@@ -341,6 +366,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP AND NOT CMAKE_CROSSCOM
 
     install(TARGETS chess_app RUNTIME DESTINATION lib/chess COMPONENT chess)
     install(FILES LICENSE DESTINATION share/doc/chess-in-c RENAME copyright COMPONENT chess)
+    install(FILES "${zxing_SOURCE_DIR}/LICENSE" DESTINATION share/doc/chess-in-c RENAME ZXing-LICENSE COMPONENT chess)
     install(PROGRAMS tools/chess-linux-launcher.sh DESTINATION bin RENAME chess-in-c COMPONENT chess)
     install(FILES tools/chess-in-c.desktop DESTINATION share/applications COMPONENT chess)
     install(FILES assets/icons/app_icon.png
@@ -357,7 +383,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP AND NOT CMAKE_CROSSCOM
     set(CPACK_DEBIAN_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_DEBIAN_PACKAGE_SECTION "games")
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "qt6-qpa-plugins, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript")
+        "qt6-qpa-plugins, qml6-module-qtmultimedia, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_RPM_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)

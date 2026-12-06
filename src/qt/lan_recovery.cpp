@@ -9,6 +9,7 @@
 #include <QSslServer>
 #include <QSslSocket>
 #include <QUuid>
+#include <QVideoSink>
 
 #include <utility>
 
@@ -39,6 +40,12 @@ void Session::transition(Phase phase, const QString& message)
 {
     phase_ = phase;
     message_ = message;
+    if (host_ && !suspended_ && server_ && server_->isListening() && phase != Idle)
+        discovery_.publish(match_.id, name_, server_->serverPort(), phase == Lobby, match_.base, match_.increment);
+    if (phase == Running || phase == Finished) {
+        recovering_ = false;
+        if (!host_) discovery_.browse(false);
+    }
     if (phase != Countdown) remainingCountdown_ = 0;
     emit changed();
     emit clockChanged();
@@ -134,12 +141,12 @@ void Session::applyAction(const QJsonObject& action, Side actor, bool remote)
         emit positionChanged();
         return;
     }
-    sendSnapshot(QStringLiteral("Update"));
+    const bool sent = sendSnapshot(QStringLiteral("Update"));
     emit positionChanged();
     if (!match_.result.isEmpty()) {
         publishArchive();
-        transition(Finished);
-    } else transition(Running);
+        if (sent && peer_) transition(Finished);
+    } else if (sent && peer_) transition(Running);
 }
 
 void Session::tick()
@@ -150,6 +157,10 @@ void Session::tick()
         && now >= retryAt_ && now - lostAt_ < 60000) {
         retryAt_ = now + retryDelay_;
         retryDelay_ = qMin(5000, retryDelay_ * 2);
+        if (now - lostAt_ >= 1500) {
+            const auto found = Endpoint::parse(discovery_.resolve(match_.id));
+            if (found.port) endpoint_ = found;
+        }
         connectGuest();
     }
     if (phase_ == Reconnecting && now - lostAt_ >= 60000 && message_ != tr("Still waiting for the other player.")) {
@@ -190,9 +201,9 @@ void Session::tick()
         match_.reason = QStringLiteral("timeout");
         ++match_.revision;
         if (persist()) {
-            sendSnapshot(QStringLiteral("Update"));
+            const bool sent = sendSnapshot(QStringLiteral("Update"));
             publishArchive();
-            transition(Finished);
+            if (sent && peer_) transition(Finished);
             emit positionChanged();
         } else {
             --match_.revision;
@@ -223,6 +234,7 @@ void Session::lostConnection()
     }
     retryAt_ = monotonic_.elapsed() + retryDelay_;
     recovering_ = true;
+    if (!host_ && !suspended_) discovery_.browse(true);
     if (!persist()) transition(Reconnecting, tr("Could not save this game."));
     else transition(Reconnecting, tr("Connection lost. Reconnecting…"));
 }
@@ -248,10 +260,19 @@ void Session::retry(const QString& address)
 void Session::suspend(bool suspended)
 {
     suspended_ = suspended;
-    if (suspended && peer_) {
-        send({{"type", "Pause"}});
-        if (peer_) peer_->socket()->disconnectFromHost();
-    } else if (!suspended && phase_ == Reconnecting) retry();
+    if (suspended) {
+        if (peer_) {
+            if (!secret_.isEmpty()) send({{"type", "Pause"}});
+            if (peer_) peer_->socket()->disconnectFromHost();
+        }
+        discovery_.stopPublishing();
+        discovery_.browse(false);
+    } else if (phase_ == Reconnecting) {
+        if (!host_) discovery_.browse(true);
+        retry();
+    } else if (host_ && phase_ == Lobby) {
+        transition(Lobby, message_);
+    }
 }
 
 QJsonObject Session::readRecovery() const
@@ -317,6 +338,7 @@ bool Session::resume()
     }
     if (!host_) {
         timer_.start();
+        discovery_.browse(true);
         connectGuest();
     } else transition(Reconnecting, tr("Waiting for the other player to reconnect"));
     emit positionChanged();
@@ -326,6 +348,9 @@ bool Session::resume()
 void Session::shutdown()
 {
     timer_.stop();
+    scanner_.stop();
+    discovery_.browse(false);
+    discovery_.stopPublishing();
     auto* connected = peer_.data();
     peer_ = nullptr;
     auto* waiting = candidate_.data();
@@ -365,15 +390,40 @@ void Session::leave()
     transition(Idle);
 }
 
-QString Session::invitation() const
+QString Session::invitation()
 {
     if (!host_ || phase_ != Lobby || invitationToken_.isEmpty()) return {};
+    if (monotonic_.elapsed() >= invitationExpires_) {
+        invitationToken_ = QUuid::createUuid().toString(QUuid::Id128) + QUuid::createUuid().toString(QUuid::Id128);
+        invitationExpires_ = monotonic_.elapsed() + 300000;
+    }
     const auto endpoints = addresses();
     if (endpoints.isEmpty()) return {};
     const QJsonObject value{{"v", 1}, {"endpoint", endpoints.first()}, {"match", match_.id},
                            {"pin", QString::fromLatin1(identity_.fingerprint)}, {"invite", invitationToken_}};
     return QStringLiteral("chess37:") + QString::fromLatin1(QJsonDocument(value).toJson(QJsonDocument::Compact)
         .toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+}
+
+QStringList Session::invitationMatrix(const QString& invitation) const
+{
+    const auto image = invitationQr(invitation);
+    QStringList rows;
+    for (int y = 0; y < image.height(); ++y) {
+        QString row;
+        row.reserve(image.width());
+        for (int x = 0; x < image.width(); ++x)
+            row += image.constScanLine(y)[x] ? QLatin1Char('0') : QLatin1Char('1');
+        rows.append(row);
+    }
+    return rows;
+}
+
+void Session::scanInvitation(QObject* sink) { scanner_.start(qobject_cast<QVideoSink*>(sink)); }
+void Session::stopScanning() { scanner_.stop(); }
+void Session::browseRooms(bool enabled)
+{
+    if (!recovering_ || enabled) discovery_.browse(enabled);
 }
 
 bool Session::joinInvitation(const QString& invitation, const QString& name)

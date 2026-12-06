@@ -82,6 +82,9 @@ Session::Session(QString storageDirectory, QObject* parent)
     monotonic_.start();
     timer_.setInterval(100);
     connect(&timer_, &QTimer::timeout, this, &Session::tick);
+    connect(&scanner_, &QrScanner::permission, this, &Session::cameraPermission);
+    connect(&scanner_, &QrScanner::scanned, this, &Session::invitationScanned);
+    connect(&discovery_, &Discovery::changed, this, &Session::roomsChanged);
 }
 
 Session::~Session()

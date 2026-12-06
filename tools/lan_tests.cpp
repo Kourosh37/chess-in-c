@@ -5,6 +5,7 @@
 #include <QSslSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUuid>
 #include <QSignalSpy>
 
 #include "game_record.hpp"
@@ -83,6 +84,35 @@ private slots:
         QTRY_COMPARE(guest.phase(), lan::Session::Finished);
         QCOMPARE(host.match().result, QStringLiteral("1/2-1/2"));
         QCOMPARE(guest.match().result, host.match().result);
+    }
+
+    void discoverAClosedThenOpenRoom()
+    {
+        if (qEnvironmentVariableIsEmpty("CHESS_TEST_MDNS")) QSKIP("Set CHESS_TEST_MDNS for multicast testing.");
+        lan::Discovery host, guest;
+        const auto id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        guest.browse(true);
+        host.publish(id, QStringLiteral("Chess37 test"), 39496, true, 300, 3);
+        QTRY_COMPARE_WITH_TIMEOUT(guest.rooms().size(), 1, 12000);
+        const auto result = guest.rooms().first().toMap();
+        QCOMPARE(result.value("id").toString(), id);
+        QCOMPARE(lan::Endpoint::parse(result.value("address").toString()).port, 39496);
+        host.publish(id, QStringLiteral("Chess37 test"), 39496, false, 300, 3);
+        QTRY_VERIFY(guest.rooms().isEmpty());
+        QVERIFY(!guest.resolve(id).isEmpty());
+        host.stopPublishing();
+        QTRY_VERIFY(guest.resolve(id).isEmpty());
+    }
+
+    void invitationQrRoundTrip()
+    {
+        const auto invitation = QStringLiteral("chess37:") + QString(320, QLatin1Char('A'));
+        const auto image = lan::invitationQr(invitation);
+        QVERIFY(!image.isNull());
+        const auto scaled = image.scaled(image.width() * 4, image.height() * 4, Qt::IgnoreAspectRatio,
+                                         Qt::FastTransformation);
+        QCOMPARE(lan::readInvitationQr(scaled), invitation);
+        QVERIFY(lan::invitationQr(QStringLiteral("https://example.com")).isNull());
     }
 
     void encryptedExchange()

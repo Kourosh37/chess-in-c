@@ -52,9 +52,9 @@ function Install-Chess {
     if (Test-Path -LiteralPath (Join-Path $installDir 'settings.dat')) { throw 'Package contains user settings.' }
 }
 
-function Run-InstalledGame {
+function Run-InstalledGame([string] $Mode = '--smoke-test') {
     $game = Start-Process -FilePath (Join-Path $installDir 'chess_app.exe') -WorkingDirectory $launchDir `
-        -ArgumentList '--smoke-test' -PassThru `
+        -ArgumentList $Mode -PassThru `
         -RedirectStandardOutput (Join-Path $runRoot 'game.log') `
         -RedirectStandardError (Join-Path $runRoot 'game.err')
     $gameHandle = $game.Handle
@@ -74,6 +74,7 @@ try {
     $installed = $true
     Install-Chess
     Run-InstalledGame
+    Run-InstalledGame '--lan-tls-smoke-test'
     Run-SettingsTest 'check' 2
     $expected = 2
     if ($TestUI) {

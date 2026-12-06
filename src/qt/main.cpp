@@ -27,6 +27,12 @@ int main(int argc, char** argv)
         qputenv("CHESS_CONFIG_DIR", QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation).toUtf8());
 #endif
 
+    if (app.arguments().contains(QStringLiteral("--lan-tls-smoke-test"))) {
+        const bool ok = lan::localTlsProbe();
+        qInfo("%s", ok ? "Chess LAN TLS exchange passed" : "Chess LAN TLS exchange failed");
+        return ok ? 0 : 1;
+    }
+
     audio_init();
     int exitCode;
     {
