@@ -19,27 +19,51 @@ QImage invitationQr(const QString& invitation)
     try {
         const auto matrix = ZXing::MultiFormatWriter(ZXing::BarcodeFormat::QRCode).setMargin(4).setEccLevel(8)
             .encode(invitation.toStdString(), 0, 0);
-        QImage image(matrix.width(), matrix.height(), QImage::Format_Grayscale8);
-        for (int y = 0; y < image.height(); ++y)
-            for (int x = 0; x < image.width(); ++x)
-                image.scanLine(y)[x] = matrix.get(x, y) ? 0 : 255;
+        constexpr int quiet = 4;
+        constexpr int finderSize = 7;
+        constexpr int module = 10;
+        const int dimension = matrix.width();
+        QImage plain(dimension, dimension, QImage::Format_Grayscale8);
+        for (int y = 0; y < dimension; ++y)
+            for (int x = 0; x < dimension; ++x)
+                plain.scanLine(y)[x] = matrix.get(x, y) ? 0 : 255;
+
+        QImage branded(dimension * module, dimension * module, QImage::Format_RGB32);
+        branded.fill(Qt::white);
         const QImage logo(QStringLiteral(":/assets/icons/app_icon.png"));
-        if (logo.isNull()) return image;
-        constexpr int pixelsPerModule = 6;
-        auto branded = image.scaled(image.size() * pixelsPerModule, Qt::IgnoreAspectRatio,
-            Qt::FastTransformation).convertToFormat(QImage::Format_RGB32);
-        const int logoModules = qMin(11, (matrix.width() - 8) / 9);
-        if (logoModules < 3) return branded;
-        const int side = logoModules * pixelsPerModule;
-        const int start = (matrix.width() - logoModules) / 2 * pixelsPerModule;
         {
             QPainter painter(&branded);
-            const QRect box(start, start, side, side);
-            painter.fillRect(box, Qt::white);
-            painter.setRenderHint(QPainter::SmoothPixmapTransform);
-            painter.drawImage(box.adjusted(4, 4, -4, -4), logo);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(QStringLiteral("#17382c")));
+            const auto corner = [&](int coord) { return coord >= quiet && coord < quiet + finderSize; };
+            const auto farCorner = [&](int coord) {
+                return coord >= dimension - quiet - finderSize && coord < dimension - quiet;
+            };
+            for (int y = quiet; y < dimension - quiet; ++y) {
+                for (int x = quiet; x < dimension - quiet; ++x) {
+                    if (!matrix.get(x, y)) continue;
+                    const QRect square(x * module, y * module, module, module);
+                    const bool finder = (corner(y) && (corner(x) || farCorner(x))) || (farCorner(y) && corner(x));
+                    if (finder) painter.drawRect(square);
+                    else painter.drawRoundedRect(square, 1.65, 1.65);
+                }
+            }
+
+            const int logoModules = qMin(11, (dimension - 2 * quiet) / 6);
+            if (!logo.isNull() && logoModules >= 3) {
+                const int start = (dimension - logoModules) / 2 * module;
+                const int size = logoModules * module;
+                const QRect badge(start, start, size, size);
+                painter.fillRect(badge, Qt::white);
+                painter.setRenderHint(QPainter::SmoothPixmapTransform);
+                painter.drawImage(badge.adjusted(module / 2, module / 2, -module / 2, -module / 2), logo);
+            }
         }
-        return readInvitationQr(branded) == invitation ? branded : image;
+        // Check the invitation at the same scale used by the camera view.
+        const auto preview = branded.scaled(190, 190, Qt::KeepAspectRatio, Qt::FastTransformation);
+        return readInvitationQr(preview) == invitation ? branded : plain.scaled(
+            branded.size(), Qt::IgnoreAspectRatio, Qt::FastTransformation).convertToFormat(QImage::Format_RGB32);
     } catch (const std::exception&) {
         return {};
     }

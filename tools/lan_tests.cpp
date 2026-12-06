@@ -184,7 +184,7 @@ private slots:
         const auto image = lan::invitationQr(invitation);
         QVERIFY(!image.isNull());
         QCOMPARE(image.format(), QImage::Format_RGB32);
-        const auto scaled = image.scaled(216, 216, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+        const auto scaled = image.scaled(190, 190, Qt::IgnoreAspectRatio, Qt::FastTransformation);
         QCOMPARE(lan::readInvitationQr(scaled), invitation);
         QVERIFY(lan::invitationQr(QStringLiteral("https://example.com")).isNull());
     }
