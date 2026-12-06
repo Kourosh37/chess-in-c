@@ -54,6 +54,23 @@ ScrollView {
 
         Item { Layout.preferredHeight: page.wide ? 26 : 8 }
 
+        ActionButton {
+            objectName: "continueButton"
+            visible: page.game.canContinue
+            Layout.fillWidth: true
+            paletteColors: page.colors
+            primary: true
+            text: qsTr("Continue saved game")
+            onClicked: page.game.resume()
+        }
+        Label {
+            visible: text.length > 0
+            Layout.fillWidth: true
+            text: page.game.storageMessage
+            color: "#ffb8a4"
+            wrapMode: Text.WordWrap
+        }
+
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: hero.implicitHeight + (page.wide ? 80 : 40)

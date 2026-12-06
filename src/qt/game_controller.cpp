@@ -1,5 +1,7 @@
 #include "game_controller.hpp"
 
+#include <QUuid>
+
 #include <QtConcurrentRun>
 
 #include <algorithm>
@@ -32,6 +34,7 @@ Side opposite(Side side)
 GameController::GameController(QObject* parent) : QObject(parent)
 {
     app_init(&app_);
+    updateContinue();
     updateAudio();
     connect(&timer_, &QTimer::timeout, this, &GameController::tick);
     aiMoveDelay_.setSingleShot(true);
@@ -44,6 +47,7 @@ GameController::GameController(QObject* parent) : QObject(parent)
                 [id](const MatchState& state) { return state.reviewId == id; });
             if (entry != timeline_.end()) {
                 entry->review = reviewSearch_.result();
+                saveMatch();
                 emit reviewsChanged();
             }
         }
@@ -69,6 +73,7 @@ GameController::GameController(QObject* parent) : QObject(parent)
 
 GameController::~GameController()
 {
+    saveMatch();
     cancelAiMove();
     reviewCanceled_ = true;
     search_.waitForFinished();
@@ -278,9 +283,8 @@ GameController::MatchState GameController::checkpoint(const QString& moveText, u
             app_.last_move_from, app_.last_move_to, app_.timeout_game_over, app_.timeout_loser, app_.draw_reason};
 }
 
-void GameController::restoreCheckpoint(std::size_t previousCursor)
+void GameController::restoreBoard()
 {
-    cancelAiMove();
     animateLastMove_ = false;
     const auto& state = timeline_[cursor_];
     app_.position = state.position;
@@ -312,6 +316,13 @@ void GameController::restoreCheckpoint(std::size_t previousCursor)
         std::snprintf(line, sizeof(line), "%s", text.constData());
     }
 
+}
+
+void GameController::restoreCheckpoint(std::size_t previousCursor)
+{
+    cancelAiMove();
+    restoreBoard();
+    const auto& state = timeline_[cursor_];
     if (app_.profile.wins != state.wins || app_.profile.losses != state.losses) {
         app_.profile.wins = state.wins;
         app_.profile.losses = state.losses;
@@ -324,6 +335,7 @@ void GameController::restoreCheckpoint(std::size_t previousCursor)
     for (std::size_t i = std::min(cursor_, previousCursor) + 1; i <= std::max(cursor_, previousCursor); ++i)
         moveFlags |= timeline_[i].moveFlags;
     audio_play(app_move_sound(moveFlags));
+    saveMatch();
     emit boardChanged();
     emit reviewsChanged();
     emit clockChanged();
@@ -365,6 +377,8 @@ void GameController::startComputer(bool practice, bool humanBlack)
 
 void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard)
 {
+    saveMatch();
+    matchId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     cancelAiMove();
     reviewCanceled_ = true;
     practice_ = mode == MatchMode::Practice;
@@ -377,10 +391,10 @@ void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLoca
     timeline_.clear();
     cursor_ = 0;
     animateLastMove_ = false;
-    if (practice())
-        timeline_.push_back(checkpoint({}));
+    timeline_.push_back(checkpoint({}));
     elapsed_.restart();
     updateAudio();
+    saveMatch();
     emit boardChanged();
     emit reviewsChanged();
     emit clockChanged();
@@ -393,11 +407,13 @@ void GameController::setLocalBoardRotation(bool rotate)
         return;
     rotateLocalBoard_ = rotate;
     animateLastMove_ = false;
+    saveMatch();
     emit boardChanged();
 }
 
 void GameController::leave()
 {
+    if (!saveMatch()) return;
     cancelAiMove();
     reviewCanceled_ = true;
     promotionTarget_ = -1;
@@ -476,18 +492,17 @@ void GameController::apply(Move move)
     if (capture)
         captures_[capturer].append(pieceCode(capturedSide, capturedPiece));
     animateLastMove_ = true;
-    if (practice()) {
-        timeline_.resize(cursor_ + 1);
-        timeline_.push_back(checkpoint(QString::fromUtf8(app_.move_log[app_.move_log_count - 1]), move.flags));
-        ++cursor_;
-        if (capturer == app_.human_side) {
-            auto& state = timeline_.back();
-            state.reviewId = ++nextReviewId_;
-            state.reviewMove = move;
-            state.review.grade = MoveGrade::Pending;
-        }
+    timeline_.resize(cursor_ + 1);
+    timeline_.push_back(checkpoint(QString::fromUtf8(app_.move_log[app_.move_log_count - 1]), move.flags));
+    ++cursor_;
+    auto& state = timeline_.back();
+    state.played = move;
+    if (practice() && capturer == app_.human_side) {
+        state.reviewId = ++nextReviewId_;
+        state.review.grade = MoveGrade::Pending;
     }
     elapsed_.restart();
+    saveMatch();
     emit boardChanged();
     emit reviewsChanged();
     emit clockChanged();
@@ -499,7 +514,7 @@ void GameController::apply(Move move)
 
 void GameController::finishTurn()
 {
-    if (practice()) {
+    if (!timeline_.empty()) {
         timeline_.resize(cursor_ + 1);
         auto& state = timeline_[cursor_];
         state.clock = app_.turn_time_remaining;
@@ -511,6 +526,7 @@ void GameController::finishTurn()
     }
     cancelAiMove();
     promotionTarget_ = -1;
+    saveMatch();
 }
 
 void GameController::tick()
@@ -519,8 +535,11 @@ void GameController::tick()
     const bool gameWasOver = finished();
     const bool saveWasPending = app_.settings_save_pending;
     app_tick(&app_, elapsed_.restart() / 1000.0f);
-    if (clock() != previousClock)
+    if (clock() != previousClock) {
         emit clockChanged();
+        if (active() && !finished() && lastMatchSave_.hasExpired(5000))
+            saveMatch();
+    }
     if (!gameWasOver && finished()) {
         finishTurn();
         emit boardChanged();
@@ -589,7 +608,7 @@ void GameController::requestReview()
         history.push_back(timeline_[i].position.zobrist_key);
     activeReviewId_ = entry.reviewId;
     reviewCanceled_ = false;
-    reviewSearch_.setFuture(QtConcurrent::run([this, before, beforeOpponent, ply, move = entry.reviewMove,
+    reviewSearch_.setFuture(QtConcurrent::run([this, before, beforeOpponent, ply, move = entry.played,
                                                 history = std::move(history)] {
         return engine_review_move(before, move, ply > 1 ? &beforeOpponent : nullptr,
                                   history.data(), int(history.size()), &reviewCanceled_);

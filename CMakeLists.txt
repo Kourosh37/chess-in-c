@@ -69,6 +69,8 @@ if(CHESS_BUILD_APP)
         src/qt/audio.cpp
         src/qt/game_controller.cpp
         src/qt/game_controller.hpp
+        src/qt/game_record.cpp
+        src/qt/game_session.cpp
         src/core/game_state.cpp
         ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES})

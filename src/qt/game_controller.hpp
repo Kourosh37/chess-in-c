@@ -39,6 +39,8 @@ class GameController : public QObject {
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY boardChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY boardChanged)
     Q_PROPERTY(bool promotionPending READ promotionPending NOTIFY boardChanged)
+    Q_PROPERTY(bool canContinue READ canContinue NOTIFY libraryChanged)
+    Q_PROPERTY(QString storageMessage READ storageMessage NOTIFY libraryChanged)
 
 public:
     explicit GameController(QObject* parent = nullptr);
@@ -66,6 +68,8 @@ public:
     bool local() const { return app_.mode == MODE_LOCAL; }
     bool practice() const { return practice_; }
     bool promotionPending() const { return promotionTarget_ >= 0; }
+    bool canContinue() const { return !continueId_.isEmpty(); }
+    QString storageMessage() const { return storageMessage_; }
 
     bool canClaimDraw() const;
     bool canUndo() const;
@@ -78,6 +82,8 @@ public:
     Q_INVOKABLE void startComputer(bool practice, bool humanBlack);
     Q_INVOKABLE void setLocalBoardRotation(bool rotate);
     Q_INVOKABLE void leave();
+    Q_INVOKABLE bool resume();
+    Q_INVOKABLE bool saveMatch();
     Q_INVOKABLE void selectSquare(int square);
     Q_INVOKABLE void promote(int piece);
     Q_INVOKABLE void cancelPromotion();
@@ -89,6 +95,7 @@ signals:
     void clockChanged();
     void settingsChanged();
     void reviewsChanged();
+    void libraryChanged();
 
 private:
     enum class MatchMode { Local, Practice, Serious };
@@ -107,12 +114,14 @@ private:
         Side timeoutLoser;
         DrawReason drawReason;
         quint64 reviewId = 0;
-        Move reviewMove{};
+        Move played{};
         MoveReview review{};
     };
 
     MatchState checkpoint(const QString& moveText, unsigned moveFlags = 0) const;
     void startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard);
+    void restoreBoard();
+    void updateContinue();
     void restoreCheckpoint(std::size_t previousCursor);
     void finishTurn();
     void tick();
@@ -128,6 +137,10 @@ private:
     QStringList captures_[2];
     std::vector<MatchState> timeline_;
     std::size_t cursor_ = 0;
+    QString matchId_;
+    QString continueId_;
+    QString storageMessage_;
+    QElapsedTimer lastMatchSave_;
     bool animateLastMove_ = false;
     bool rotateLocalBoard_ = true;
     bool practice_ = false;

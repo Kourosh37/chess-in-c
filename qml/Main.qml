@@ -55,6 +55,14 @@ ApplicationWindow {
         }
     }
 
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            if (Qt.application.state === Qt.ApplicationSuspended)
+                window.game.saveMatch()
+        }
+    }
+
     header: Rectangle {
         color: window.colors.background
         implicitHeight: window.compact || window.game.active ? 62 : 76
@@ -247,12 +255,12 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         width: Math.min(420, window.width - 28)
         modal: true
-        title: qsTr("Leave this game?")
+        title: qsTr("Pause this game?")
         standardButtons: Dialog.Yes | Dialog.Cancel
         Label {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: qsTr("Your current match will end.")
+            text: qsTr("Continue from the home screen when you’re ready.")
         }
         onAccepted: window.game.leave()
     }
@@ -267,7 +275,7 @@ ApplicationWindow {
         Label {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: qsTr("Your current match will end.")
+            text: qsTr("Your game will be saved so you can continue later.")
         }
         onAccepted: {
             window.exitConfirmed = true

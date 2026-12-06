@@ -281,6 +281,39 @@ private slots:
         });
     }
 
+    void continueSavedPracticeGame()
+    {
+        QStringList played;
+        QVariantList squares;
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            game.setSetting(QStringLiteral("difficultyLevel"), 0);
+            game.setSetting(QStringLiteral("turnTime"), 30);
+            game.startComputer(true, false);
+            move(window, "e2e4");
+            QTRY_COMPARE(game.history().size(), 2);
+            QTRY_COMPARE(game.latestReview().value(QStringLiteral("grade")).toInt(), int(MoveGrade::Book));
+            played = game.history();
+            squares = game.squares();
+            game.undo();
+            QVERIFY(game.canRedo());
+            game.leave();
+            QVERIFY(!game.active());
+        });
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            click(window, QStringLiteral("continueButton"));
+            QVERIFY(game.active() && game.practice() && game.canRedo());
+            QCOMPARE(game.history().size(), 0);
+            QVERIFY(!game.clock().isEmpty());
+            game.redo();
+            QCOMPARE(game.history(), played);
+            QCOMPARE(game.squares(), squares);
+            QCOMPARE(game.latestReview().value(QStringLiteral("grade")).toInt(), int(MoveGrade::Book));
+            game.leave();
+            game.setSetting(QStringLiteral("difficultyLevel"), 2);
+            game.setSetting(QStringLiteral("turnTime"), 0);
+        });
+    }
+
     void settingsAndComputer()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {
