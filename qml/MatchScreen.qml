@@ -53,21 +53,31 @@ Item {
                 piece: bar.black ? "bk" : "wk"
             }
             Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: implicitWidth
                 text: page.game.local ? (bar.black ? qsTr("Black") : qsTr("White"))
                     : bar.opponent ? qsTr("Computer") : qsTr("You")
                 font.weight: Font.DemiBold
+                elide: Text.ElideRight
             }
             RowLayout {
                 id: thinkingIndicator
                 objectName: bar.opponent ? "computerThinkingIndicator" : ""
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
                 visible: bar.opponent && !page.game.local && page.game.thinking
                 readonly property var motionPreference: Qt.styleHints.accessibility?.motionPreference
                 spacing: 5
 
                 Label {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: implicitWidth
                     text: qsTr("Thinking")
                     color: page.colors.muted
                     font.pixelSize: 13
+                    elide: Text.ElideRight
                     Accessible.name: qsTr("Computer is thinking")
                 }
                 Row {
@@ -98,6 +108,7 @@ Item {
             }
             Flow {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 Layout.preferredHeight: 27
                 clip: true
                 Repeater {

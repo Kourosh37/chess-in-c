@@ -532,18 +532,27 @@ private slots:
     void pacedComputerMoveAndCancellation()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {
+            // Exercise a wide player label regardless of the platform's default font.
+            auto font = window.property("font").value<QFont>();
+            font.setStretch(QFont::UltraExpanded);
+            font.setPixelSize(36);
+            QVERIFY(window.setProperty("font", font));
             window.resize(320, 420);
+            QTRY_COMPARE(window.size(), QSize(320, 420));
             const auto prior = game.settings();
             game.setSetting(QStringLiteral("difficultyLevel"), 0);
             game.setSetting(QStringLiteral("turnTime"), 10);
             QElapsedTimer responseTime;
             responseTime.start();
             game.start(false, true);
+            QCOMPARE(game.history().size(), 0);
             QTRY_VERIFY(item(window, QStringLiteral("computerThinkingIndicator")));
             auto* indicator = item(window, QStringLiteral("computerThinkingIndicator"));
-            QVERIFY(indicator->isVisible());
-            QVERIFY(indicator->mapToScene({indicator->width(), 0}).x() <= window.width());
-            QCOMPARE(game.history().size(), 0);
+            auto* strip = indicator->parentItem()->parentItem();
+            QTRY_VERIFY(indicator->isVisible() && indicator->width() > 0
+                        && indicator->mapToItem(strip, {0, 0}).x() >= 0
+                        && indicator->mapToItem(strip, {indicator->width(), 0}).x() <= strip->width()
+                        && indicator->mapToScene({indicator->width(), 0}).x() <= window.width());
             auto* dot = findItem(indicator, QStringLiteral("thinkingDot0"));
             QVERIFY(dot);
             QTRY_VERIFY(dot->opacity() < 0.95);
