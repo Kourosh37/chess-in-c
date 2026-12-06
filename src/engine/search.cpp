@@ -1873,9 +1873,18 @@ bool offers_piece(const Position& before, const Position& after, Move played)
     return false;
 }
 
-int score_roots(const Position& before, const MoveList& moves, SearchContext& ctx, int* completed)
+int score_roots(const Position& before, const MoveList& moves, SearchContext& ctx, int* completed,
+                std::vector<PrincipalLine>* lines = nullptr)
 {
+    std::vector<PrincipalLine> pending;
+    if (lines) {
+        ctx.pv = std::make_unique<PrincipalLine[]>(MAX_SEARCH_PLY);
+        lines->resize(moves.count);
+        pending.resize(moves.count);
+    }
     for (int i = 0; i < moves.count; ++i) {
+        if (lines) (*lines)[i] = prepend_move(moves.moves[i], PrincipalLine{}, 0);
+        if (search_should_stop(&ctx, true)) return 0;
         Position next = before;
         engine_apply_move(&next, moves.moves[i]);
         if (!engine_has_legal_move(&next))
@@ -1890,9 +1899,11 @@ int score_roots(const Position& before, const MoveList& moves, SearchContext& ct
             Position next = before;
             engine_apply_move(&next, moves.moves[i]);
             scores[i] = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
+            if (lines) pending[i] = prepend_move(moves.moves[i], ctx.pv[1], 0);
         }
         if (ctx.stop) break;
         std::copy_n(scores, moves.count, completed);
+        if (lines) lines->swap(pending);
         completedDepth = depth;
     }
     return completedDepth;
@@ -1996,8 +2007,10 @@ MoveReview engine_review_move(const Position& before, Move played, const Positio
     return {grade, moves.moves[best], loss};
 }
 
-std::vector<AnalysisLine> engine_analyse(const Position& position, const std::atomic_bool* canceled)
+std::vector<AnalysisLine> engine_analyse(const Position& position, const std::atomic_bool* canceled,
+                                         const uint64_t* history, int history_count)
 {
+    if (!position_is_playable(&position)) return {};
     MoveList moves;
     generate_legal_moves(&position, &moves);
     if (!moves.count || engine_dead_material(&position) || position.halfmove_clock >= 150) return {};
@@ -2010,9 +2023,16 @@ std::vector<AnalysisLine> engine_analyse(const Position& position, const std::at
     ctx.canceled = canceled;
     ctx.generation = 1;
     ctx.start_ms = now_ms();
+    if (history && history_count > 0) {
+        const int end = history_count - (history[history_count - 1] == position.zobrist_key);
+        for (int i = std::max(0, end - (REVERSIBLE_HISTORY_MAX - 1)); i < end; ++i)
+            push_position(&ctx, history[i]);
+    }
+    if (repetitions(&ctx, &position) >= 5) return {};
     push_position(&ctx, position.zobrist_key);
     int scores[MAX_MOVES]{};
-    const int depth = score_roots(position, moves, ctx, scores);
+    std::vector<PrincipalLine> variations;
+    const int depth = score_roots(position, moves, ctx, scores, &variations);
     if (canceled && canceled->load()) return {};
 
     int order[MAX_MOVES];
@@ -2023,26 +2043,19 @@ std::vector<AnalysisLine> engine_analyse(const Position& position, const std::at
     });
     std::vector<AnalysisLine> lines;
     for (int i = 0; i < count; ++i) {
+        const auto index = order[i];
+        const auto& variation = variations[index];
+        if (!variation.length) continue;
         AnalysisLine line;
-        const int score = scores[order[i]];
+        const int score = scores[index];
         const int perspective = position.side_to_move == SIDE_WHITE ? 1 : -1;
         line.evaluation = perspective * score;
         line.depth = depth;
-        if (std::abs(score) >= MATE_BOUND)
+        line.scoreKind = score_kind(score);
+        line.bound = depth ? SEARCH_EXACT : SEARCH_UNSCORED;
+        if (line.scoreKind == SEARCH_SCORE_MATE)
             line.mateIn = perspective * (score < 0 ? -1 : 1) * ((MATE_SCORE - std::abs(score) + 1) / 2);
-        line.moves.push_back(moves.moves[order[i]]);
-        Position next = position;
-        engine_apply_move(&next, line.moves.front());
-        ctx.path_len = 1;
-        for (int ply = 1; ply < depth; ++ply) {
-            const auto key = search_key(&next, &ctx);
-            const auto* entry = probe(ctx, next.zobrist_key, key);
-            if (!entry || entry->flag != TT_FLAG_EXACT) break;
-            auto current = next;
-            if (!engine_make_move(&next, entry->best_move)) break;
-            push_position(&ctx, current.zobrist_key);
-            line.moves.push_back(entry->best_move);
-        }
+        line.moves.assign(variation.moves, variation.moves + variation.length);
         lines.push_back(std::move(line));
     }
     return lines;

@@ -2,6 +2,8 @@
 
 #include <QtConcurrentRun>
 
+#include <algorithm>
+
 void StudyController::setAnalysisEnabled(bool enabled)
 {
     if (analysisEnabled_ == enabled) return;
@@ -23,8 +25,12 @@ void StudyController::requestAnalysis()
     if (!analysisEnabled_ || analysisBusy_ || editing_ || puzzleActive()) return;
     analysisBusy_ = true;
     analysisCanceled_ = false;
-    analysis_.setFuture(QtConcurrent::run([this, before = position()] {
-        return engine_analyse(before, &analysisCanceled_);
+    const int oldest = std::max(0, ply_ - std::min<int>(REVERSIBLE_HISTORY_MAX - 1, position().halfmove_clock));
+    std::vector<uint64_t> history;
+    history.reserve(ply_ - oldest + 1);
+    for (int ply = oldest; ply <= ply_; ++ply) history.push_back(positions_[ply].zobrist_key);
+    analysis_.setFuture(QtConcurrent::run([this, before = position(), history = std::move(history)] {
+        return engine_analyse(before, &analysisCanceled_, history.data(), static_cast<int>(history.size()));
     }));
 }
 

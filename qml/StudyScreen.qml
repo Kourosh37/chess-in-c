@@ -600,7 +600,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     paletteColors: page.colors
-                    text: modelData.score + "   " + modelData.line
+                    text: (modelData.depth ? qsTr("Depth %1").arg(modelData.depth) : qsTr("Estimate"))
+                        + " · " + modelData.score + "   " + modelData.line
+                    Accessible.description: modelData.line
                     onClicked: { page.study.playSuggestion(index); engineDialog.close() }
                 }
             }

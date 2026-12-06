@@ -50,7 +50,9 @@ StudyController::StudyController(QObject* parent) : QObject(parent)
                 }
                 const double points = suggestion.evaluation / 100.0;
                 const auto score = suggestion.mateIn ? tr("Mate %1").arg(suggestion.mateIn)
-                    : (points > 0 ? QStringLiteral("+") : QString()) + QString::number(points, 'f', 2);
+                    : suggestion.scoreKind == SEARCH_SCORE_TABLEBASE
+                        ? tr("Tablebase · %1").arg(points > 0 ? tr("White wins") : tr("Black wins"))
+                        : (points > 0 ? QStringLiteral("+") : QString()) + QString::number(points, 'f', 2);
                 analysisLines_.append(QVariantMap{
                     {QStringLiteral("score"), score},
                     {QStringLiteral("line"), line.join(QLatin1Char(' '))},

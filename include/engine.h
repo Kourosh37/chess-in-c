@@ -64,9 +64,12 @@ struct AnalysisLine {
     int evaluation = 0;
     int mateIn = 0;
     int depth = 0;
+    SearchScoreKind scoreKind = SEARCH_SCORE_CP;
+    SearchBound bound = SEARCH_UNSCORED;
 };
 
-std::vector<AnalysisLine> engine_analyse(const Position& position, const std::atomic_bool* canceled);
+std::vector<AnalysisLine> engine_analyse(const Position& position, const std::atomic_bool* canceled,
+                                         const uint64_t* history = nullptr, int history_count = 0);
 #endif
 
 #ifdef __cplusplus
