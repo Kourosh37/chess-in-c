@@ -100,6 +100,7 @@ int app_ai_level(const ChessApp* app);
 bool app_set_ai_level(ChessApp* app, int level);
 
 /* Move flow helpers used by GUI and AI event handlers. */
+AudioSfx app_move_sound(unsigned flags);
 bool app_apply_move(ChessApp* app, Move move);
 bool app_is_human_turn(const ChessApp* app);
 void app_tick(ChessApp* app, float delta_time);

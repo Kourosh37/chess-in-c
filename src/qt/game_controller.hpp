@@ -91,6 +91,7 @@ private:
     struct MatchState {
         Position position;
         QString moveText;
+        unsigned moveFlags;
         QStringList captures[2];
         float clock;
         quint32 wins;
@@ -102,9 +103,9 @@ private:
         DrawReason drawReason;
     };
 
-    MatchState checkpoint(const QString& moveText) const;
+    MatchState checkpoint(const QString& moveText, unsigned moveFlags = 0) const;
     void startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard);
-    void restoreCheckpoint();
+    void restoreCheckpoint(std::size_t previousCursor);
     void finishTurn();
     void tick();
     void cancelAiMove();

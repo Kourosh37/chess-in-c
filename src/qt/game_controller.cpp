@@ -200,14 +200,14 @@ bool GameController::canRedo() const
     return active() && practice() && !promotionPending() && cursor_ + 1 < timeline_.size();
 }
 
-GameController::MatchState GameController::checkpoint(const QString& moveText) const
+GameController::MatchState GameController::checkpoint(const QString& moveText, unsigned moveFlags) const
 {
-    return {app_.position, moveText, {captures_[SIDE_WHITE], captures_[SIDE_BLACK]},
+    return {app_.position, moveText, moveFlags, {captures_[SIDE_WHITE], captures_[SIDE_BLACK]},
             app_.turn_time_remaining, app_.profile.wins, app_.profile.losses,
             app_.last_move_from, app_.last_move_to, app_.timeout_game_over, app_.timeout_loser, app_.draw_reason};
 }
 
-void GameController::restoreCheckpoint()
+void GameController::restoreCheckpoint(std::size_t previousCursor)
 {
     cancelAiMove();
     animateLastMove_ = false;
@@ -249,6 +249,10 @@ void GameController::restoreCheckpoint()
     }
 
     elapsed_.restart();
+    unsigned moveFlags = 0;
+    for (std::size_t i = std::min(cursor_, previousCursor) + 1; i <= std::max(cursor_, previousCursor); ++i)
+        moveFlags |= timeline_[i].moveFlags;
+    audio_play(app_move_sound(moveFlags));
     emit boardChanged();
     emit clockChanged();
     requestAiMove();
@@ -258,20 +262,22 @@ void GameController::undo()
 {
     if (!canUndo())
         return;
+    const auto previousCursor = cursor_;
     do {
         --cursor_;
     } while (cursor_ > 0 && timeline_[cursor_].position.side_to_move != app_.human_side);
-    restoreCheckpoint();
+    restoreCheckpoint(previousCursor);
 }
 
 void GameController::redo()
 {
     if (!canRedo())
         return;
+    const auto previousCursor = cursor_;
     do {
         ++cursor_;
     } while (cursor_ + 1 < timeline_.size() && timeline_[cursor_].position.side_to_move != app_.human_side);
-    restoreCheckpoint();
+    restoreCheckpoint(previousCursor);
 }
 
 void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoard)
@@ -395,7 +401,7 @@ void GameController::apply(Move move)
     animateLastMove_ = true;
     if (practice()) {
         timeline_.resize(cursor_ + 1);
-        timeline_.push_back(checkpoint(QString::fromUtf8(app_.move_log[app_.move_log_count - 1])));
+        timeline_.push_back(checkpoint(QString::fromUtf8(app_.move_log[app_.move_log_count - 1]), move.flags));
         ++cursor_;
     }
     elapsed_.restart();
@@ -410,7 +416,8 @@ void GameController::finishTurn()
 {
     if (practice()) {
         timeline_.resize(cursor_ + 1);
-        timeline_[cursor_] = checkpoint(timeline_[cursor_].moveText);
+        const auto& state = timeline_[cursor_];
+        timeline_[cursor_] = checkpoint(state.moveText, state.moveFlags);
     }
     cancelAiMove();
     promotionTarget_ = -1;

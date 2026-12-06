@@ -7,6 +7,25 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+namespace {
+QList<AudioSfx> heardEffects;
+bool soundEnabled = true;
+}
+
+// Record requested playback without relying on speakers or a CI audio device.
+void audio_play(AudioSfx effect)
+{
+    if (soundEnabled)
+        heardEffects.append(effect);
+}
+bool audio_is_loaded(AudioSfx) { return true; }
+void audio_set_enabled(bool enabled) { soundEnabled = enabled; }
+void audio_set_sfx_volume(float) {}
+void audio_set_menu_music_volume(float) {}
+void audio_set_game_music_volume(float) {}
+void audio_set_menu_music_active(bool) {}
+void audio_set_game_music_active(bool) {}
+
 class UiTests : public QObject {
     Q_OBJECT
 
@@ -373,6 +392,50 @@ private slots:
             QVERIFY(!item(window, QStringLiteral("computerThinkingIndicator"))->isVisible());
             game.leave();
             game.setSetting(QStringLiteral("turnTime"), prior.value(QStringLiteral("turnTime")));
+            game.setSetting(QStringLiteral("difficultyLevel"), prior.value(QStringLiteral("difficultyLevel")));
+        });
+    }
+
+    void practiceTakebacksPlayMoveAndCaptureEffects()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            const auto prior = game.settings();
+            game.setSetting(QStringLiteral("sound"), true);
+            game.setSetting(QStringLiteral("difficultyLevel"), 3);
+            game.startComputer(true, true);
+            QTRY_COMPARE(game.history().size(), 1);
+            QVERIFY(game.history().first().contains(QStringLiteral("e2 -> e4")));
+            move(window, "d7d5");
+            QTRY_COMPARE(game.history().size(), 3);
+            QCOMPARE(game.whiteCaptures().size(), 1);
+
+            heardEffects.clear();
+            game.undo();
+            QVERIFY(game.whiteCaptures().isEmpty());
+            QCOMPARE(heardEffects, QList{AUDIO_SFX_CAPTURE});
+            heardEffects.clear();
+            game.redo();
+            QCOMPARE(game.whiteCaptures().size(), 1);
+            QCOMPARE(heardEffects, QList{AUDIO_SFX_CAPTURE});
+
+            game.setSetting(QStringLiteral("sound"), false);
+            heardEffects.clear();
+            game.undo();
+            game.redo();
+            QVERIFY(heardEffects.isEmpty());
+
+            game.setSetting(QStringLiteral("sound"), true);
+            game.startComputer(true, false);
+            move(window, "e2e4");
+            QTRY_COMPARE(game.history().size(), 2);
+            heardEffects.clear();
+            game.undo();
+            game.redo();
+            QCOMPARE(heardEffects, (QList{AUDIO_SFX_MOVE, AUDIO_SFX_MOVE}));
+            QCOMPARE(app_move_sound(MOVE_FLAG_PROMOTION | MOVE_FLAG_CAPTURE), AUDIO_SFX_PROMOTION);
+
+            game.leave();
+            game.setSetting(QStringLiteral("sound"), prior.value(QStringLiteral("sound")));
             game.setSetting(QStringLiteral("difficultyLevel"), prior.value(QStringLiteral("difficultyLevel")));
         });
     }

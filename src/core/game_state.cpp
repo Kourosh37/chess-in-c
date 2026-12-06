@@ -565,12 +565,18 @@ bool app_is_human_turn(const ChessApp* app) {
     return true;
 }
 
+AudioSfx app_move_sound(unsigned flags) {
+    if (flags & MOVE_FLAG_PROMOTION) return AUDIO_SFX_PROMOTION;
+    if (flags & MOVE_FLAG_CAPTURE) return AUDIO_SFX_CAPTURE;
+    return AUDIO_SFX_MOVE;
+}
+
 /* Applies a validated move and updates profile counters for single-player endgames. */
 bool app_apply_move(ChessApp* app, Move move) {
     if (app->game_over) return false;
     Side moving_side = app->position.side_to_move;
     PieceType moving_piece = PIECE_NONE;
-    AudioSfx move_sfx = AUDIO_SFX_MOVE;
+    const AudioSfx move_sfx = app_move_sound(move.flags);
     bool is_castle = (move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) != 0U;
     bool in_check_after;
 
@@ -603,16 +609,10 @@ bool app_apply_move(ChessApp* app, Move move) {
     app->delayed_sfx_timer = 0.0f;
     app->delayed_sfx_id = AUDIO_SFX_MOVE;
 
-    if ((move.flags & MOVE_FLAG_PROMOTION) != 0U) {
-        move_sfx = AUDIO_SFX_PROMOTION;
-    } else if (is_castle) {
-        AudioSfx castle_step_sfx = AUDIO_SFX_MOVE;
-        move_sfx = castle_step_sfx;
+    if (is_castle) {
         app->delayed_sfx_pending = true;
         app->delayed_sfx_timer = CASTLE_SECOND_SFX_DELAY_SECONDS;
-        app->delayed_sfx_id = castle_step_sfx;
-    } else if ((move.flags & MOVE_FLAG_CAPTURE) != 0U) {
-        move_sfx = AUDIO_SFX_CAPTURE;
+        app->delayed_sfx_id = AUDIO_SFX_MOVE;
     }
 
     audio_play(move_sfx);
