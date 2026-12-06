@@ -1,3 +1,5 @@
+#include <QBuffer>
+#include <QRegularExpression>
 #include "lan_session.hpp"
 #include "game_record.hpp"
 
@@ -42,7 +44,7 @@ void Session::transition(Phase phase, const QString& message)
     phase_ = phase;
     message_ = message;
     if (host_ && !suspended_ && server_ && server_->isListening() && phase != Idle)
-        discovery_.publish(match_.id, name_, server_->serverPort(), phase == Lobby, match_.base, match_.increment);
+        discovery_.publish(match_.id, name_, server_->serverPort(), phase == Lobby, match_.base, match_.increment, roomCode());
     if (phase == Running || phase == Finished) {
         recovering_ = false;
         if (!host_) discovery_.browse(false);
@@ -429,18 +431,42 @@ QString Session::invitation()
         .toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
 
-QStringList Session::invitationMatrix(const QString& invitation) const
+QString Session::invitationImage(const QString& invitation) const
 {
     const auto image = invitationQr(invitation);
-    QStringList rows;
-    for (int y = 0; y < image.height(); ++y) {
-        QString row;
-        row.reserve(image.width());
-        for (int x = 0; x < image.width(); ++x)
-            row += image.constScanLine(y)[x] ? QLatin1Char('0') : QLatin1Char('1');
-        rows.append(row);
+    if (image.isNull()) return {};
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    if (!buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, "PNG")) return {};
+    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
+}
+
+bool Session::joinRoomCode(const QString& code, const QString& name)
+{
+    if (phase_ != Idle) return false;
+    auto normalized = code.toUpper();
+    normalized.remove(QRegularExpression(QStringLiteral("[\\s-]")));
+    static const QRegularExpression pattern(QStringLiteral("\\A[0-9A-F]{12}\\z"));
+    if (!pattern.match(normalized).hasMatch()) {
+        transition(Idle, tr("Enter the 12-character room code."));
+        return false;
     }
-    return rows;
+
+    QVariantMap match;
+    for (const auto& entry : nearbyRooms()) {
+        const auto room = entry.toMap();
+        if (room.value("code").toString() != normalized) continue;
+        if (!match.isEmpty()) {
+            transition(Idle, tr("More than one room matches. Ask the host for their QR code."));
+            return false;
+        }
+        match = room;
+    }
+    if (match.isEmpty()) {
+        transition(Idle, tr("Room not found. Check the code and Wi-Fi, or scan the host’s QR code."));
+        return false;
+    }
+    return join(match.value("address").toString(), name, normalized, {}, match.value("id").toString());
 }
 
 void Session::scanInvitation(QObject* sink) { scanner_.start(qobject_cast<QVideoSink*>(sink)); }

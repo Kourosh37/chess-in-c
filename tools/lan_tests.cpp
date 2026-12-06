@@ -19,7 +19,11 @@ class LanTests : public QObject {
     Q_OBJECT
 
 private slots:
-    void initTestCase() { qputenv("CHESS_CONFIG_DIR", directory_.path().toUtf8()); }
+    void initTestCase()
+    {
+        Q_INIT_RESOURCE(chess_assets);
+        qputenv("CHESS_CONFIG_DIR", directory_.path().toUtf8());
+    }
 
     void independentGuestProcess()
     {
@@ -143,13 +147,44 @@ private slots:
         QTRY_VERIFY(guest.resolve(id).isEmpty());
     }
 
+    void joinByShortCode()
+    {
+        QTemporaryDir hostDirectory, guestDirectory;
+        QVERIFY(hostDirectory.isValid() && guestDirectory.isValid());
+        lan::Session host(hostDirectory.path()), guest(guestDirectory.path());
+        QVERIFY(host.openRoom(0, 0, SIDE_WHITE, QStringLiteral("Code host")));
+        QCOMPARE(host.roomCode().size(), 12);
+        const auto address = host.addresses().last();
+        auto wrong = host.roomCode();
+        wrong[0] = wrong.at(0) == QLatin1Char('0') ? QLatin1Char('1') : QLatin1Char('0');
+        QVERIFY(guest.join(address, QStringLiteral("Guest"), wrong));
+        QTRY_COMPARE(guest.phase(), lan::Session::Idle);
+        QVERIFY(host.pendingPlayer().isEmpty());
+        if (!qEnvironmentVariableIsEmpty("CHESS_TEST_MDNS")) {
+            guest.browseRooms(true);
+            QTRY_VERIFY_WITH_TIMEOUT(!guest.nearbyRooms().isEmpty(), 12000);
+            auto grouped = host.roomCode();
+            grouped.insert(8, QLatin1Char('-'));
+            grouped.insert(4, QLatin1Char('-'));
+            QVERIFY(guest.joinRoomCode(grouped.toLower(), QStringLiteral("Guest")));
+        } else {
+            QVERIFY(guest.join(address, QStringLiteral("Guest"), host.roomCode()));
+        }
+        QTRY_COMPARE(host.pendingPlayer(), QStringLiteral("Guest"));
+        QCOMPARE(guest.fingerprint(), host.fingerprint());
+    }
+
     void invitationQrRoundTrip()
     {
-        const auto invitation = QStringLiteral("chess37:") + QString(320, QLatin1Char('A'));
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        lan::Session host(directory.path());
+        QVERIFY(host.openRoom(0, 0, SIDE_WHITE, QStringLiteral("QR host")));
+        const auto invitation = host.invitation();
         const auto image = lan::invitationQr(invitation);
         QVERIFY(!image.isNull());
-        const auto scaled = image.scaled(image.width() * 4, image.height() * 4, Qt::IgnoreAspectRatio,
-                                         Qt::FastTransformation);
+        QCOMPARE(image.format(), QImage::Format_RGB32);
+        const auto scaled = image.scaled(216, 216, Qt::IgnoreAspectRatio, Qt::FastTransformation);
         QCOMPARE(lan::readInvitationQr(scaled), invitation);
         QVERIFY(lan::invitationQr(QStringLiteral("https://example.com")).isNull());
     }

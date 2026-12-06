@@ -130,12 +130,13 @@ void Discovery::browse(bool enabled)
     emit changed();
 }
 
-void Discovery::publish(const QString& id, const QString& name, quint16 port, bool open, int base, int increment)
+void Discovery::publish(const QString& id, const QString& name, quint16 port, bool open, int base, int increment, const QString& code)
 {
     if (id_ == id && port_ == port && open_ == open) return;
     if (id_ != id) stopPublishing();
     id_ = id;
     name_ = name;
+    code_ = code;
     port_ = port;
     open_ = open;
     base_ = base;
@@ -262,7 +263,7 @@ QByteArray Discovery::announcement(int ttl, uint interface, bool flush) const
     QByteArray txt;
     const QList<QByteArray> values = {"version=1", open_ ? "open=1" : "open=0",
         "name=" + name_.toUtf8().left(160), "base=" + QByteArray::number(base_),
-        "inc=" + QByteArray::number(increment_)};
+        "inc=" + QByteArray::number(increment_), "code=" + code_.toLatin1()};
     for (const auto& value : values) txt.append(char(value.size())).append(value);
     addRecord(data, instance, txtRecord, ttl, txt, flush);
     int additional = 2;
@@ -367,9 +368,10 @@ void Discovery::read(QUdpSocket& socket)
             if (rooms_.size() >= 64 && !rooms_.contains(it.key())) continue;
             const Room room{Endpoint{sender, it->port}.text(), QString::fromUtf8(it->details.value("name")).left(40),
                 clock_.elapsed() + 1000 * it->ttl, qBound(0, it->details.value("base").toInt(), 3600),
-                qBound(0, it->details.value("inc").toInt(), 60), it->details.value("open") == "1"};
+                qBound(0, it->details.value("inc").toInt(), 60), it->details.value("open") == "1",
+                QString::fromLatin1(it->details.value("code").left(12))};
             const auto previous = rooms_.value(it.key());
-            changedList |= previous.address != room.address || previous.open != room.open || previous.name != room.name;
+            changedList |= previous.address != room.address || previous.open != room.open || previous.name != room.name || previous.code != room.code;
             rooms_.insert(it.key(), room);
         }
         if (changedList) emit changed();
@@ -385,7 +387,7 @@ QVariantList Discovery::rooms() const
         const auto& room = rooms_[id];
         if (room.open)
             result.append(QVariantMap{{"id", id}, {"name", room.name}, {"address", room.address},
-                {"base", room.base}, {"increment", room.increment}});
+                {"base", room.base}, {"increment", room.increment}, {"code", room.code}});
     }
     return result;
 }

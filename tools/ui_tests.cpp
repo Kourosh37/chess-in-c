@@ -103,6 +103,17 @@ private slots:
             click(window, QStringLiteral("lanOpenRoom"));
             auto* host = game.lanSession();
             QTRY_COMPARE(host->phase(), lan::Session::Lobby);
+            window.resize(320, 420);
+            auto* code = item(window, QStringLiteral("lanRoomCode"));
+            QVERIFY(code && code->property("text").toString().size() == 14);
+            auto* qr = item(window, QStringLiteral("lanQrImage"));
+            QVERIFY(!qr || !qr->isVisible());
+            click(window, QStringLiteral("lanShowQr"));
+            QTRY_VERIFY((qr = item(window, QStringLiteral("lanQrImage"))) && qr->isVisible());
+            QTRY_COMPARE(qr->property("status").toInt(), 1);
+            QVERIFY(qr->mapToScene({qr->width(), qr->height()}).y() <= window.height());
+            QTest::keyClick(&window, Qt::Key_Escape);
+            QTRY_VERIFY(!qr->isVisible());
 
             QTemporaryDir directory;
             QVERIFY(directory.isValid());

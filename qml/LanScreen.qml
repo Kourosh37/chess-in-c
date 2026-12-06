@@ -3,88 +3,101 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtMultimedia
 
-ScrollView {
+Item {
     id: page
     required property var session
     required property var colors
     required property int gutter
     required property string playerName
-    signal closeRequested()
     objectName: "lanScreen"
-    clip: true
-    contentWidth: availableWidth
+
     property string route: ""
-    property bool details: false
-    property bool scanOpen: false
     property bool cameraAllowed: false
-    property string invitationText: ""
     property string scanError: ""
-    onRouteChanged: if (session) session.browseRooms(route === "join")
-    Component.onDestruction: if (session) {
+    property bool searchWaiting: true
+    readonly property bool inRoom: session.phaseName === "Lobby" || (session.host && session.phaseName === "Waiting")
+    readonly property bool idle: session.phaseName === "Idle"
+    readonly property bool joining: idle && route === "join"
+    readonly property string roomCode: session.roomCode.replace(/(.{4})(?=.)/g, "$1-")
+
+    function goBack() {
+        if (!idle) {
+            session.leave()
+            if (route === "host")
+                route = ""
+        } else if (route.length) {
+            route = ""
+        } else {
+            return false
+        }
+        return true
+    }
+
+    onRouteChanged: {
+        session.browseRooms(route === "join")
+        searchWaiting = true
+    }
+    Component.onDestruction: {
         session.stopScanning()
         session.browseRooms(false)
+    }
+
+    Timer {
+        interval: 3000
+        running: page.joining && page.searchWaiting
+        onTriggered: page.searchWaiting = false
     }
 
     Connections {
         target: page.session
         function onChanged() {
-            if (page.scanOpen && page.session.phaseName !== "Idle") {
-                page.session.stopScanning()
-                page.cameraAllowed = false
-                page.scanOpen = false
+            if (!page.idle) {
+                if (scanner.visible) scanner.close()
+                if (directJoin.visible) directJoin.close()
             }
+            if (!page.inRoom && qr.visible) qr.close()
         }
         function onCameraPermission(granted) {
             page.cameraAllowed = granted
-            if (!granted) page.scanError = qsTr("Camera access is unavailable. Paste an invitation or enter an address.")
+            if (!granted) page.scanError = qsTr("Camera unavailable. Ask the host for their room code.")
         }
         function onInvitationScanned(value) {
-            if (!page.scanOpen) return
-            inviteEntry.text = value
-            page.session.stopScanning()
-            page.scanOpen = false
+            if (!scanner.visible) return
+            scanner.close()
             if (!page.session.joinInvitation(value, page.playerName))
                 page.scanError = qsTr("This invitation could not be opened.")
         }
     }
-    property bool manual: false
-    property bool searchWaiting: true
-    Timer {
-        interval: 3000
-        running: page.route === "join" && page.searchWaiting
-        onTriggered: page.searchWaiting = false
-    }
-    readonly property bool inRoom: session.phaseName === "Lobby"
-        || (session.host && session.phaseName === "Waiting")
-    readonly property bool guestPaired: !session.host
-        && (session.phaseName === "Ready" || session.phaseName === "Waiting")
 
     component LanButton: ActionButton {
         Layout.fillWidth: true
-        implicitHeight: 48
+        Layout.minimumWidth: 0
+        leftPadding: 8
+        rightPadding: 8
         paletteColors: page.colors
     }
 
     ColumnLayout {
-        width: Math.min(540, Math.max(0, page.availableWidth - 2 * page.gutter))
-        x: (page.availableWidth - width) / 2
-        spacing: 12
+        width: Math.min(540, page.width - 2 * page.gutter)
+        x: (page.width - width) / 2
+        y: 8
+        height: page.height - 16
+        spacing: 6
 
-        Item { Layout.preferredHeight: 12 }
         Label {
             Layout.fillWidth: true
             text: page.inRoom ? qsTr("Your room")
-                : page.guestPaired ? qsTr("Local match")
+                : !page.idle ? qsTr("Local match")
                 : page.route === "host" ? qsTr("Create room")
-                : page.route === "join" ? qsTr("Join a game") : qsTr("Local network")
-            font.pixelSize: page.width < 500 ? 27 : 36
+                : page.joining ? qsTr("Join a game") : qsTr("Local network")
+            font.pixelSize: page.height < 500 ? 23 : 32
             font.weight: Font.DemiBold
-            color: page.colors.text
-            wrapMode: Text.Wrap
+            elide: Text.ElideRight
         }
+
         Label {
             Layout.fillWidth: true
-            visible: !page.route.length && !page.inRoom
+            visible: !page.route.length && page.idle
             text: qsTr("Play on two devices connected to the same network.")
             color: page.colors.muted
             wrapMode: Text.Wrap
@@ -92,19 +105,19 @@ ScrollView {
 
         LanButton {
             objectName: "lanCreateRoom"
-            visible: !page.route.length && !page.inRoom
+            visible: !page.route.length && page.idle
             primary: true
             text: qsTr("Create room")
             onClicked: page.route = "host"
         }
         LanButton {
             objectName: "lanJoinRoom"
-            visible: !page.route.length && !page.inRoom
+            visible: !page.route.length && page.idle
             text: qsTr("Join game")
             onClicked: page.route = "join"
         }
         ColumnLayout {
-            visible: page.route === "host" && !page.inRoom
+            visible: page.route === "host" && page.idle
             Layout.fillWidth: true
             Label { text: qsTr("Time control") }
             ClockPicker {
@@ -118,10 +131,10 @@ ScrollView {
                 }
             }
             Label { text: qsTr("Play as") }
-            ComboBox {
+            ChoiceBox {
                 id: sideChoice
+                colors: page.colors
                 Layout.fillWidth: true
-                Layout.preferredHeight: 48
                 model: [qsTr("White"), qsTr("Black"), qsTr("Random")]
                 Component.onCompleted: currentIndex = page.session.preferredColor
             }
@@ -134,238 +147,184 @@ ScrollView {
             }
         }
 
-        Rectangle {
-            visible: page.inRoom || page.guestPaired
+        Label {
             Layout.fillWidth: true
-            implicitHeight: roomInfo.implicitHeight + 24
-            radius: 14
-            color: page.colors.panel
-            border.color: page.colors.rule
-            ColumnLayout {
-                id: roomInfo
-                x: 12
-                y: 12
-                width: parent.width - 24
-                spacing: 5
-                Label {
-                    Layout.fillWidth: true
-                    color: page.colors.text
-                    text: page.session.base
-                        ? qsTr("%1 minutes each · %2 seconds per move").arg(page.session.base / 60).arg(page.session.increment)
-                        : qsTr("Untimed game")
-                    font.weight: Font.DemiBold
-                    wrapMode: Text.Wrap
-                }
-                Label {
-                    Layout.fillWidth: true
-                    color: page.colors.muted
-                    text: page.session.black ? qsTr("You play Black") : qsTr("You play White")
-                }
-                Label {
-                    Layout.fillWidth: true
-                    visible: !!page.session.opponent
-                    text: qsTr("Opponent · %1").arg(page.session.opponent)
-                    elide: Text.ElideRight
-                    color: page.colors.muted
-                }
-            }
+            visible: page.inRoom || page.session.phaseName === "Ready" || page.session.phaseName === "Waiting"
+            color: page.colors.muted
+            text: (page.session.base ? qsTr("%1+%2").arg(page.session.base / 60).arg(page.session.increment)
+                    : qsTr("Untimed")) + " · " + (page.session.black ? qsTr("You play Black") : qsTr("You play White"))
+                + (page.session.opponent ? " · " + page.session.opponent : "")
+            elide: Text.ElideRight
         }
 
-        ColumnLayout {
+        Rectangle {
             visible: page.inRoom
             Layout.fillWidth: true
-            LanButton {
-                text: page.details ? qsTr("Hide connection details") : qsTr("Invite player")
-                onClicked: {
-                    page.details = !page.details
-                    if (page.details) page.invitationText = page.session.invitation()
+            implicitHeight: codeCard.implicitHeight + 20
+            radius: 12
+            color: page.colors.panel
+            border.color: page.colors.rule
+
+            ColumnLayout {
+                id: codeCard
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 3
+                Label {
+                    Layout.fillWidth: true
+                    color: page.colors.muted
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("Share this room code")
                 }
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: page.details
-                text: qsTr("Copy this invitation or share the address and verification code.")
-                color: page.colors.muted
-                wrapMode: Text.Wrap
-            }
-            Canvas {
-                id: qrCode
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: 216
-                Layout.preferredHeight: 216
-                visible: page.details && rows.length > 0
-                readonly property var rows: page.session.invitationMatrix(page.invitationText)
-                Accessible.name: qsTr("Room invitation QR code")
-                onRowsChanged: requestPaint()
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.fillStyle = "#ffffff"
-                    ctx.fillRect(0, 0, width, height)
-                    if (!rows.length) return
-                    const tile = Math.max(1, Math.floor(width / rows.length))
-                    const margin = Math.floor((width - tile * rows.length) / 2)
-                    ctx.fillStyle = "#111919"
-                    for (let y = 0; y < rows.length; ++y)
-                        for (let x = 0; x < rows[y].length; ++x)
-                            if (rows[y][x] === "1") ctx.fillRect(margin + x * tile, margin + y * tile, tile, tile)
+                TextField {
+                    id: hostCode
+                    objectName: "lanRoomCode"
+                    Layout.fillWidth: true
+                    readOnly: true
+                    selectByMouse: true
+                    horizontalAlignment: Text.AlignHCenter
+                    color: page.colors.accent
+                    font.pixelSize: page.width < 400 ? 23 : 30
+                    font.letterSpacing: 1
+                    text: page.roomCode
+                    Accessible.name: qsTr("Room code")
+                    background: Item {}
                 }
-            }
-            TextField {
-                id: invitation
-                Layout.fillWidth: true
-                visible: page.details
-                readOnly: true
-                selectByMouse: true
-                Accessible.name: qsTr("Room invitation")
-                text: page.details ? page.invitationText : ""
-            }
-            LanButton {
-                visible: page.details && !!invitation.text
-                text: qsTr("Copy invitation")
-                onClicked: {
-                    page.invitationText = page.session.invitation()
-                    invitation.selectAll()
-                    invitation.copy()
-                    invitation.deselect()
+                RowLayout {
+                    Layout.fillWidth: true
+                    LanButton {
+                        text: qsTr("Copy code")
+                        onClicked: { hostCode.selectAll(); hostCode.copy(); hostCode.deselect() }
+                    }
+                    LanButton {
+                        objectName: "lanShowQr"
+                        text: qsTr("Show QR")
+                        onClicked: {
+                            qr.invitation = page.session.invitation()
+                            qr.open()
+                        }
+                    }
                 }
-            }
-            Label { visible: page.details; text: qsTr("Address") }
-            TextField {
-                objectName: "lanHostAddress"
-                Layout.fillWidth: true
-                visible: page.details
-                readOnly: true
-                selectByMouse: true
-                text: page.session.addresses.length ? page.session.addresses[0] : ""
-                Accessible.name: qsTr("Host address")
-            }
-            Label { visible: page.details; text: qsTr("Verification code") }
-            TextField {
-                Layout.fillWidth: true
-                visible: page.details
-                readOnly: true
-                selectByMouse: true
-                text: page.session.fingerprint
-                Accessible.name: qsTr("Host verification code")
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: !!page.session.pendingPlayer
-                text: qsTr("%1 wants to join.").arg(page.session.pendingPlayer)
-                wrapMode: Text.Wrap
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                visible: !!page.session.pendingPlayer
-                LanButton { text: qsTr("Decline"); onClicked: page.session.approve(false) }
-                LanButton { objectName: "lanApprove"; primary: true; text: qsTr("Approve player"); onClicked: page.session.approve(true) }
             }
         }
 
-        ColumnLayout {
+        Label {
             Layout.fillWidth: true
-            visible: page.route === "join" && page.session.phaseName === "Idle"
-            Label {
-                Layout.fillWidth: true
-                text: page.session.nearbyRooms.length ? qsTr("Nearby rooms")
-                    : page.searchWaiting ? qsTr("Looking for nearby rooms…") : qsTr("No nearby rooms found.")
-                color: page.colors.muted
-                wrapMode: Text.Wrap
-            }
-            Repeater {
-                model: page.session.nearbyRooms
-                LanButton {
-                    required property var modelData
-                    text: (modelData.name || qsTr("Nearby player"))
-                        + (modelData.base ? " · " + (modelData.base / 60) + "+" + modelData.increment : "")
-                    onClicked: page.session.join(modelData.address, page.playerName, "", "", modelData.id)
-                }
-            }
-            LanButton {
-                text: page.scanOpen ? qsTr("Close camera") : qsTr("Scan QR")
-                onClicked: {
-                    if (page.scanOpen) page.session.stopScanning()
-                    page.cameraAllowed = false
-                    page.scanError = ""
-                    page.scanOpen = !page.scanOpen
-                }
-            }
-            Loader {
-                active: page.scanOpen
-                visible: active
-                Layout.fillWidth: true
-                Layout.preferredHeight: active && page.cameraAllowed ? 200 : 0
-                sourceComponent: Item {
-                    Camera {
-                        id: camera
-                        active: page.scanOpen && page.cameraAllowed
-                        onErrorOccurred: function(error, message) { page.scanError = message }
-                    }
-                    VideoOutput { id: preview; anchors.fill: parent }
-                    CaptureSession { camera: camera; videoOutput: preview }
-                    Component.onCompleted: page.session.scanInvitation(preview.videoSink)
-                }
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: !!page.scanError
-                text: page.scanError
-                wrapMode: Text.Wrap
-            }
+            visible: page.inRoom && !!page.session.pendingPlayer
+            text: qsTr("%1 wants to join.").arg(page.session.pendingPlayer)
+            elide: Text.ElideRight
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: page.inRoom && !!page.session.pendingPlayer
+            LanButton { text: qsTr("Decline"); onClicked: page.session.approve(false) }
+            LanButton { objectName: "lanApprove"; primary: true; text: qsTr("Approve player"); onClicked: page.session.approve(true) }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: page.joining
             TextField {
                 id: inviteEntry
+                objectName: "lanInviteEntry"
                 Layout.fillWidth: true
-                Layout.preferredHeight: 48
-                placeholderText: qsTr("Paste an invitation")
-                Accessible.name: qsTr("Room invitation")
+                Layout.minimumWidth: 0
+                placeholderText: qsTr("Room code")
+                Accessible.name: placeholderText
+                inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhPreferUppercase
+                onAccepted: if (connectCode.enabled) connectCode.clicked()
             }
             LanButton {
+                id: connectCode
                 objectName: "lanConnectInvitation"
-                text: qsTr("Join from invitation")
+                Layout.fillWidth: false
+                text: qsTr("Join")
                 primary: true
-                enabled: inviteEntry.text.length > 0
+                enabled: !!inviteEntry.text.trim().length
                 onClicked: {
-                    if (!page.session.joinInvitation(inviteEntry.text.trim(), page.playerName))
-                        page.scanError = qsTr("This invitation could not be opened.")
+                    page.scanError = ""
+                    const value = inviteEntry.text.trim()
+                    if (value.startsWith("chess37:")) {
+                        if (!page.session.joinInvitation(value, page.playerName))
+                            page.scanError = qsTr("This invitation could not be opened.")
+                    } else {
+                        page.session.joinRoomCode(value, page.playerName)
+                    }
                 }
             }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: page.joining
             LanButton {
-                text: page.manual ? qsTr("Hide address entry") : qsTr("Enter address")
-                onClicked: page.manual = !page.manual
+                objectName: "lanScanQr"
+                text: qsTr("Scan QR")
+                onClicked: scanner.open()
             }
+            LanButton {
+                text: qsTr("Enter address")
+                onClicked: directJoin.open()
+            }
+        }
+        Label {
+            Layout.fillWidth: true
+            visible: page.joining
+            text: page.session.nearbyRooms.length ? qsTr("Nearby rooms")
+                : page.searchWaiting ? qsTr("Looking for nearby rooms…") : qsTr("No nearby rooms found.")
+            color: page.colors.muted
+            elide: Text.ElideRight
+        }
+
+        Label {
+            Layout.fillWidth: true
+            visible: !!text
+            text: page.scanError || page.session.message
+            color: page.colors.muted
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+        }
+
+        ListView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 0
+            visible: page.joining
+            model: page.session.nearbyRooms
+            clip: true
+            spacing: 4
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+            delegate: LanButton {
+                required property var modelData
+                width: ListView.view.width - 10
+                text: (modelData.name || qsTr("Nearby player"))
+                    + (modelData.base ? " · " + (modelData.base / 60) + "+" + modelData.increment : "")
+                onClicked: page.session.join(modelData.address, page.playerName, "", "", modelData.id)
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: page.session.phaseName === "VerifyHost"
             TextField {
-                id: address
-                objectName: "lanAddress"
+                id: verification
+                objectName: "lanVerification"
                 Layout.fillWidth: true
-                Layout.preferredHeight: 48
-                visible: page.manual
-                placeholderText: qsTr("Address and port")
+                Layout.minimumWidth: 0
+                placeholderText: qsTr("Room or verification code")
                 Accessible.name: placeholderText
             }
             LanButton {
-                objectName: "lanConnect"
-                visible: page.manual
-                enabled: !!address.text.trim()
-                text: qsTr("Connect")
-                onClicked: page.session.join(address.text, page.playerName)
+                Layout.fillWidth: false
+                enabled: !!verification.text
+                primary: true
+                text: qsTr("Verify")
+                onClicked: page.session.verifyHost(verification.text)
             }
         }
-        TextField {
-            id: verification
-            objectName: "lanVerification"
-            Layout.fillWidth: true
-            Layout.preferredHeight: 48
-            visible: page.session.phaseName === "VerifyHost"
-            placeholderText: qsTr("Verification code shown by the host")
-            Accessible.name: placeholderText
-        }
-        LanButton {
-            visible: verification.visible
-            enabled: verification.text.length > 0
-            primary: true
-            text: qsTr("Verify host")
-            onClicked: page.session.verifyHost(verification.text)
-        }
+
         LanButton {
             objectName: "lanReady"
             visible: page.session.phaseName === "Ready"
@@ -373,21 +332,120 @@ ScrollView {
             primary: true
             onClicked: page.session.ready()
         }
-        Label {
-            Layout.fillWidth: true
-            visible: !!text
-            text: page.session.message
-            color: page.colors.muted
-            wrapMode: Text.Wrap
-        }
-        LanButton {
-            text: page.session.phaseName === "Idle" ? qsTr("Back") : qsTr("Cancel")
-            onClicked: {
-                if (page.session.phaseName !== "Idle") page.session.leave()
-                else if (page.route.length) page.route = ""
-                else page.closeRequested()
+        Item { Layout.fillHeight: true; visible: !page.joining }
+    }
+
+    component LanDialog: Dialog {
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(390, page.width - 28)
+        modal: true
+        background: Rectangle { radius: 14; color: page.colors.panel; border.color: page.colors.rule }
+    }
+
+    LanDialog {
+        id: qr
+        objectName: "lanQrDialog"
+        title: qsTr("Scan with Chess37")
+        property string invitation: ""
+        property bool showAddress: false
+        standardButtons: Dialog.Close
+        onClosed: { invitation = ""; showAddress = false }
+        ColumnLayout {
+            width: parent.width
+            Image {
+                objectName: "lanQrImage"
+                visible: !qr.showAddress
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: Math.max(100, Math.min(300, parent.width, page.height - 153))
+                Layout.preferredHeight: Layout.preferredWidth
+                source: qr.invitation ? page.session.invitationImage(qr.invitation) : ""
+                smooth: false
+                fillMode: Image.PreserveAspectFit
+                Accessible.name: qsTr("Chess37 room invitation QR code")
+            }
+            Label {
+                visible: qr.showAddress
+                text: qsTr("Host address and verification code")
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+            TextField {
+                objectName: "lanHostAddress"
+                visible: qr.showAddress
+                Layout.fillWidth: true
+                readOnly: true
+                selectByMouse: true
+                text: page.session.addresses[0] || ""
+                Accessible.name: qsTr("Host address")
+            }
+            TextField {
+                visible: qr.showAddress
+                Layout.fillWidth: true
+                readOnly: true
+                selectByMouse: true
+                text: page.session.fingerprint
+                Accessible.name: qsTr("Host verification code")
+            }
+            LanButton {
+                text: qr.showAddress ? qsTr("Show QR") : qsTr("Connection details")
+                onClicked: qr.showAddress = !qr.showAddress
             }
         }
-        Item { Layout.preferredHeight: 12 }
+    }
+
+    LanDialog {
+        id: directJoin
+        title: qsTr("Join by address")
+        ColumnLayout {
+            width: parent.width
+            TextField {
+                id: address
+                objectName: "lanAddress"
+                Layout.fillWidth: true
+                placeholderText: qsTr("Address and port")
+                Accessible.name: placeholderText
+            }
+            LanButton {
+                objectName: "lanConnect"
+                enabled: !!address.text.trim()
+                primary: true
+                text: qsTr("Connect")
+                onClicked: page.session.join(address.text, page.playerName)
+            }
+        }
+    }
+
+    LanDialog {
+        id: scanner
+        title: qsTr("Scan a Chess37 code")
+        standardButtons: Dialog.Close
+        onOpened: {
+            page.scanError = ""
+            page.session.scanInvitation(preview.videoSink)
+        }
+        onClosed: {
+            page.session.stopScanning()
+            page.cameraAllowed = false
+        }
+        ColumnLayout {
+            width: parent.width
+            Item {
+                visible: page.cameraAllowed
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(250, page.height - 150)
+                Camera {
+                    id: camera
+                    active: scanner.visible && page.cameraAllowed
+                    onErrorOccurred: function(error, message) { page.scanError = message }
+                }
+                VideoOutput { id: preview; anchors.fill: parent }
+                CaptureSession { camera: camera; videoOutput: preview }
+            }
+            Label {
+                Layout.fillWidth: true
+                text: page.scanError || qsTr("Point the camera at the host’s QR code.")
+                wrapMode: Text.Wrap
+            }
+        }
     }
 }

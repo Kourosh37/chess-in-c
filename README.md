@@ -2,7 +2,7 @@
 
 Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black, or pass one device between two local players. The board and move history sit side by side in wide windows and stack in narrow ones. Play with a mouse, touch, or the keyboard. Use Tab to focus the board, arrow keys to navigate, and Enter or Space to select a square.
 
-For a match on two devices, open **Play on local network**. The host chooses the rules, opens a room and shares an invitation. The guest can find nearby rooms, scan a QR code, paste an invitation, or enter the host's address and verify its code. Both devices must be able to reach each other on the local network. If the connection drops, use **Continue LAN game** to restore the saved seat and board.
+For a match on two devices, open **Local network**. The host chooses the rules, opens a room and shares its short code. The guest can also scan a code from **Show QR**, select a nearby room, or enter the host address. Both devices must be able to reach each other on the local network. If the connection drops, use **Resume LAN** to restore the saved seat and board.
 
 Choose Practice to play the computer with Undo and Redo, or Serious game to play without takebacks. In Practice, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 

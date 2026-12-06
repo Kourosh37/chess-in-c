@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QNetworkInterface>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
 #include <QSslServer>
@@ -184,7 +185,9 @@ bool Session::join(const QString& address, const QString& name, const QString& p
     }
     const auto target = Endpoint::parse(address);
     const auto normalized = pin.trimmed().toLower();
-    if (!target.port || (!normalized.isEmpty() && !isToken(normalized))) {
+    static const QRegularExpression shortPin(QStringLiteral("\\A[0-9a-f]{12}\\z"));
+    if (!target.port || (!normalized.isEmpty() && !isToken(normalized)
+        && !shortPin.match(normalized).hasMatch())) {
         transition(Idle, tr("Enter a valid address and verification code."));
         return false;
     }
@@ -235,7 +238,7 @@ void Session::connectGuest()
         presentedPin_ = certificateFingerprint(cert);
         const auto now = QDateTime::currentDateTimeUtc();
         if (presentedPin_.isEmpty() || cert.effectiveDate() > now || cert.expiryDate() <= now
-            || (!pin_.isEmpty() && presentedPin_ != pin_)) {
+            || (!pin_.isEmpty() && !presentedPin_.startsWith(pin_))) {
             socket->abort();
             socket->deleteLater();
             if (recovering_) {
@@ -248,8 +251,11 @@ void Session::connectGuest()
         auto* channel = new Channel(socket, socket);
         peer_ = channel;
         attach(channel);
-        if (pin_.isEmpty()) transition(VerifyHost, tr("Enter the verification code shown by the host."));
-        else openHandshake();
+        if (pin_.isEmpty()) transition(VerifyHost, tr("Enter the host’s room code or full verification code."));
+        else {
+            pin_ = presentedPin_;
+            openHandshake();
+        }
     });
     QTimer::singleShot(6000, socket, [this, socket] {
         if (connecting_ != socket) return;
@@ -273,7 +279,10 @@ void Session::guestConnectionFailed()
 
 bool Session::verifyHost(const QString& pin)
 {
-    if (phase_ != VerifyHost || !peer_ || presentedPin_ != pin.trimmed().toLower().toLatin1()) {
+    auto code = pin.trimmed().toLower().toLatin1();
+    code.replace("-", "");
+    const bool matches = presentedPin_ == code || (code.size() == 12 && presentedPin_.startsWith(code));
+    if (phase_ != VerifyHost || !peer_ || !matches) {
         if (phase_ == VerifyHost) transition(VerifyHost, tr("The code does not match. Check it on the host."));
         return false;
     }

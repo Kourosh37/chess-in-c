@@ -1,6 +1,6 @@
 # Chess37 LAN protocol
 
-Version 1 runs on a TLS connection. A frame starts with a four-byte unsigned big-endian size followed by a UTF-8 JSON object. The receiver bounds the body to 1 MiB, checks its version and type, and processes frames in order. Unsupported major versions close the connection with an error. The application verifies the host's SHA-256 certificate fingerprint before sending an invitation token or reconnect credential.
+Version 1 runs on a TLS connection. A frame starts with a four-byte unsigned big-endian size followed by a UTF-8 JSON object. The receiver bounds the body to 1 MiB, checks its version and type, and processes frames in order. Unsupported major versions close the connection with an error. QR invitations and reconnects verify the complete SHA-256 certificate fingerprint before sending any credential. A typed room code looks up an open room on the local network and checks the first 48 bits of its presented certificate's SHA-256 fingerprint. The guest records the full fingerprint for reconnects. Host approval still applies to every new player.
 
 ## Pair and start
 

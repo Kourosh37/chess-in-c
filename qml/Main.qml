@@ -198,7 +198,6 @@ ApplicationWindow {
             colors: window.colors
             gutter: window.gutter
             playerName: window.game.playerName
-            onCloseRequested: window.workspace = ""
         }
     }
 

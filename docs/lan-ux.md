@@ -11,21 +11,21 @@ Design for two people who are already on a reachable local network. They should 
 
 ## Player routes
 
-1. **Host a game.** Home → **Play on local network** → **Create room** → choose time and color → **Open room**. The lobby shows the rules, room name, waiting state and **Invite player**. Approving a guest counts as host readiness. The host can cancel before approving, or leave with an explicit confirmation once paired.
-2. **Join a game.** Home → **Play on local network** → **Join game** → select a nearby room, scan the QR, or enter an address → verify the host and review the rules → **Ready** after approval. Keep the chosen room and method visible during the request. Confirmed readiness from both seats starts the match.
-3. **Return to play.** On disconnect, keep the current board and show status in its usual place. After verification and synchronization, show a three-second countdown in that same area, then restore input and focus. Reopened apps use **Continue LAN game** to restore the previous role and match.
+1. **Host a game.** Home → **Local network** → **Create room** → choose time and color → **Open room**. The lobby shows the rules, waiting state, short room code and **Show QR**. Approving a guest counts as host readiness. The host can cancel before approving, or leave with an explicit confirmation once paired.
+2. **Join a game.** Home → **Local network** → **Join game** → enter the short code, select a nearby room, scan the QR, or enter an address → verify the host when prompted and review the rules → **Ready** after approval. Keep the chosen room and method visible during the request. Confirmed readiness from both seats starts the match.
+3. **Return to play.** On disconnect, keep the current board and show status in its usual place. After verification and synchronization, show a three-second countdown in that same area, then restore input and focus. Reopened apps use **Resume LAN** to restore the previous role and match.
 4. **Finish or save.** The match actions menu contains **Offer draw**, **Resign**, and **Save and leave** when valid. Saving clearly describes that the game is paused and how to continue. At the end, show the result and reason on the board screen, with **Rematch** and **Review game**. A rematch starts when both players agree.
 
 ```text
 Home
-├─ Continue LAN game → Restore seat → Synchronize → Countdown → Match
-└─ Play on local network
+├─ Resume LAN → Restore seat → Synchronize → Countdown → Match
+└─ Local network
    ├─ Create room → Set rules → Lobby → Approve guest → Host ready
    └─ Join game → Nearby room / QR / Address → Verify → Guest ready
 
 Both ready → Match
 Match → Connection lost → Reconnect → Synchronize → Countdown → Match
-  ├─ Save and leave → Home → Continue LAN game
+  ├─ Save and leave → Home → Resume LAN
   └─ Result → Rematch request or Library review
 ```
 
@@ -33,10 +33,10 @@ Match → Connection lost → Reconnect → Synchronize → Countdown → Match
 
 | Surface | Dominant content and action | Secondary actions and feedback |
 | --- | --- | --- |
-| Home | One **Play on local network** entry with “Two devices on the same network” | Show **Continue LAN game** only when a recoverable session exists. Keep the existing same-device and computer entries. |
+| Home | One **Local network** entry with “Two devices on the same network” | Show **Resume LAN** only when a recoverable session exists. Keep the existing same-device and computer entries. |
 | LAN entry | Two clear choices for **Create room** and **Join game** | Each choice has one short description. If permissions are needed, ask when the user chooses the action that needs access. |
 | Create room | Time-control preset and side selector, followed by **Open room** | Preselect the last LAN preferences with 5+3 and Random as the initial values. Show an honest time summary such as “5 minutes each · 3 seconds added per move.” |
-| Host lobby | Room name and rules, guest slot, and **Invite player** | Put QR and **Copy invitation** in the invite sheet. Keep address and host verification details in **Connection details**. Once a request arrives, switch the primary action to **Approve player** and show **Decline**. |
+| Host lobby | Room rules and short room code | Offer **Copy code** beside **Show QR**. Keep address and full fingerprint in **Connection details** inside the QR dialog. Once a request arrives, switch the primary action to **Approve player** and show **Decline**. |
 | Join game | Nearby rooms with a short name and time-control summary when available | **Scan QR** and **Enter address** stay visible during search, empty results and errors. The review step shows room identity, rules, chosen side and access verification. The ready action is enabled after host approval. |
 | Match | Board, opponent and player strips, clocks, plus a reserved status line | History stays adjacent on desktop and below the board on phones. Show compact actions and current move state. The visible board and input focus survive connection updates. |
 | Result | Result and reason on the same board screen | Offer **Rematch**, **Review game** and **Home**. Show who is waiting for rematch acceptance. |

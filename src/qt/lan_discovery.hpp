@@ -21,7 +21,7 @@ public:
     explicit Discovery(QObject* parent = nullptr);
     ~Discovery() override;
     void browse(bool enabled);
-    void publish(const QString& id, const QString& name, quint16 port, bool open, int base, int increment);
+    void publish(const QString& id, const QString& name, quint16 port, bool open, int base, int increment, const QString& code = {});
     void stopPublishing();
     QVariantList rooms() const;
     QString resolve(const QString& room) const;
@@ -37,6 +37,7 @@ private:
         int base = 0;
         int increment = 0;
         bool open = false;
+        QString code;
     };
 
     void update();
@@ -52,7 +53,7 @@ private:
     QHash<QString, Room> rooms_;
     QList<QNetworkInterface> interfaces_;
     QSet<int> joined4_, joined6_;
-    QString id_, name_;
+    QString id_, name_, code_;
     quint16 port_ = 0;
     int base_ = 0, increment_ = 0;
     bool browsing_ = false, open_ = false;

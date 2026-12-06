@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QPermissions>
+#include <QPainter>
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <QtConcurrentRun>
@@ -16,13 +17,29 @@ QImage invitationQr(const QString& invitation)
 {
     if (!invitation.startsWith(QLatin1String("chess37:")) || invitation.size() > 900) return {};
     try {
-        const auto matrix = ZXing::MultiFormatWriter(ZXing::BarcodeFormat::QRCode).setMargin(4).setEccLevel(2)
+        const auto matrix = ZXing::MultiFormatWriter(ZXing::BarcodeFormat::QRCode).setMargin(4).setEccLevel(8)
             .encode(invitation.toStdString(), 0, 0);
         QImage image(matrix.width(), matrix.height(), QImage::Format_Grayscale8);
         for (int y = 0; y < image.height(); ++y)
             for (int x = 0; x < image.width(); ++x)
                 image.scanLine(y)[x] = matrix.get(x, y) ? 0 : 255;
-        return image;
+        const QImage logo(QStringLiteral(":/assets/icons/app_icon.png"));
+        if (logo.isNull()) return image;
+        constexpr int pixelsPerModule = 6;
+        auto branded = image.scaled(image.size() * pixelsPerModule, Qt::IgnoreAspectRatio,
+            Qt::FastTransformation).convertToFormat(QImage::Format_RGB32);
+        const int logoModules = qMin(11, (matrix.width() - 8) / 9);
+        if (logoModules < 3) return branded;
+        const int side = logoModules * pixelsPerModule;
+        const int start = (matrix.width() - logoModules) / 2 * pixelsPerModule;
+        {
+            QPainter painter(&branded);
+            const QRect box(start, start, side, side);
+            painter.fillRect(box, Qt::white);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.drawImage(box.adjusted(4, 4, -4, -4), logo);
+        }
+        return readInvitationQr(branded) == invitation ? branded : image;
     } catch (const std::exception&) {
         return {};
     }

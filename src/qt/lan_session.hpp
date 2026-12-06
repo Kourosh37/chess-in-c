@@ -44,6 +44,7 @@ class Session : public QObject {
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QStringList addresses READ addresses NOTIFY changed)
     Q_PROPERTY(QVariantList nearbyRooms READ nearbyRooms NOTIFY roomsChanged)
+    Q_PROPERTY(QString roomCode READ roomCode NOTIFY changed)
     Q_PROPERTY(QString fingerprint READ fingerprint NOTIFY changed)
     Q_PROPERTY(QString pendingPlayer READ pendingPlayer NOTIFY changed)
     Q_PROPERTY(QString opponent READ opponent NOTIFY changed)
@@ -72,6 +73,7 @@ public:
     QString message() const { return message_; }
     QStringList addresses() const;
     QVariantList nearbyRooms() const { return discovery_.rooms(); }
+    QString roomCode() const { return host_ ? fingerprint().left(12).toUpper() : QString{}; }
     QString fingerprint() const { return QString::fromLatin1(host_ ? identity_.fingerprint : presentedPin_); }
     QString pendingPlayer() const { return pendingPlayer_; }
     QString opponent() const { return opponent_; }
@@ -94,6 +96,7 @@ public:
     Q_INVOKABLE bool openRoom(int base, int increment, int color, const QString& name);
     Q_INVOKABLE bool join(const QString& address, const QString& name, const QString& pin = {},
                           const QString& invite = {}, const QString& room = {});
+    Q_INVOKABLE bool joinRoomCode(const QString& code, const QString& name);
     Q_INVOKABLE bool verifyHost(const QString& pin);
     Q_INVOKABLE void approve(bool accepted);
     Q_INVOKABLE void ready();
@@ -101,7 +104,7 @@ public:
     Q_INVOKABLE bool resume();
     Q_INVOKABLE void leave();
     Q_INVOKABLE QString invitation();
-    Q_INVOKABLE QStringList invitationMatrix(const QString& invitation) const;
+    Q_INVOKABLE QString invitationImage(const QString& invitation) const;
     Q_INVOKABLE void scanInvitation(QObject* sink);
     Q_INVOKABLE void stopScanning();
     Q_INVOKABLE void browseRooms(bool enabled);
