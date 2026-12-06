@@ -361,7 +361,7 @@ private slots:
             played = game.history();
             squares = game.squares();
             game.undo();
-            QVERIFY(game.canRedo());
+            QTRY_VERIFY(game.canRedo());
             game.leave();
             QVERIFY(!game.active());
         });
@@ -371,7 +371,7 @@ private slots:
             QCOMPARE(game.history().size(), 0);
             QVERIFY(!game.clock().isEmpty());
             game.redo();
-            QCOMPARE(game.history(), played);
+            QTRY_COMPARE(game.history(), played);
             QCOMPARE(game.squares(), squares);
             QCOMPARE(game.latestReview().value(QStringLiteral("grade")).toInt(), int(MoveGrade::Book));
             game.leave();
@@ -530,12 +530,14 @@ private slots:
             QCOMPARE(game.moveReviews().size(), 2);
             QVERIFY(game.moveReviews().at(1).toMap().isEmpty());
             game.undo();
+            QTRY_VERIFY(game.moveReviews().isEmpty());
             QVERIFY(game.latestReview().isEmpty());
-            QVERIFY(game.moveReviews().isEmpty());
             game.redo();
+            QTRY_COMPARE(game.history().size(), 2);
             QCOMPARE(grade(), static_cast<int>(MoveGrade::Book));
 
             game.undo();
+            QTRY_VERIFY(game.playable());
             move(window, "h2h3");
             QVERIFY(!game.canRedo());
             QTRY_VERIFY(grade() > static_cast<int>(MoveGrade::Book));
@@ -668,7 +670,7 @@ private slots:
             QVERIFY(dot);
             QTRY_VERIFY(dot->opacity() < 0.95);
             QTRY_COMPARE(game.history().size(), 1);
-            QVERIFY(responseTime.elapsed() >= 500);
+            QVERIFY(responseTime.elapsed() >= 1000);
             QVERIFY(!indicator->isVisible());
             QVERIFY(!game.thinking());
 
@@ -704,18 +706,27 @@ private slots:
             QCOMPARE(game.whiteCaptures().size(), 1);
 
             heardEffects.clear();
+            QElapsedTimer pace;
+            pace.start();
             game.undo();
             QVERIFY(game.whiteCaptures().isEmpty());
+            QVERIFY(!game.canRedo() && !game.playable());
             QCOMPARE(heardEffects, QList{AUDIO_SFX_CAPTURE});
+            QTRY_VERIFY(game.canRedo());
+            QVERIFY(pace.elapsed() >= 2000);
+            QCOMPARE(heardEffects, (QList{AUDIO_SFX_CAPTURE, AUDIO_SFX_MOVE}));
             heardEffects.clear();
             game.redo();
-            QCOMPARE(game.whiteCaptures().size(), 1);
-            QCOMPARE(heardEffects, QList{AUDIO_SFX_CAPTURE});
+            QCOMPARE(heardEffects, QList{AUDIO_SFX_MOVE});
+            QTRY_COMPARE(game.whiteCaptures().size(), 1);
+            QCOMPARE(heardEffects, (QList{AUDIO_SFX_MOVE, AUDIO_SFX_CAPTURE}));
 
             game.setSetting(QStringLiteral("sound"), false);
             heardEffects.clear();
             game.undo();
+            QTRY_VERIFY(game.canRedo());
             game.redo();
+            QTRY_COMPARE(game.history().size(), 3);
             QVERIFY(heardEffects.isEmpty());
 
             game.setSetting(QStringLiteral("sound"), true);
@@ -724,8 +735,10 @@ private slots:
             QTRY_COMPARE(game.history().size(), 2);
             heardEffects.clear();
             game.undo();
+            QTRY_VERIFY(game.canRedo());
             game.redo();
-            QCOMPARE(heardEffects, (QList{AUDIO_SFX_MOVE, AUDIO_SFX_MOVE}));
+            QTRY_COMPARE(game.history().size(), 2);
+            QCOMPARE(heardEffects, (QList{AUDIO_SFX_MOVE, AUDIO_SFX_MOVE, AUDIO_SFX_MOVE, AUDIO_SFX_MOVE}));
             QCOMPARE(app_move_sound(MOVE_FLAG_PROMOTION | MOVE_FLAG_CAPTURE), AUDIO_SFX_PROMOTION);
 
             game.leave();
@@ -760,14 +773,15 @@ private slots:
             const auto played = game.history();
             const auto playedSquares = game.squares();
             click(window, QStringLiteral("undoButton"));
+            QTRY_VERIFY(game.history().isEmpty());
             QCOMPARE(game.squares(), startingSquares);
-            QVERIFY(game.history().isEmpty());
             click(window, QStringLiteral("redoButton"));
-            QCOMPARE(game.history(), played);
+            QTRY_COMPARE(game.history(), played);
             QCOMPARE(game.squares(), playedSquares);
             QVERIFY(!game.thinking());
 
             click(window, QStringLiteral("undoButton"));
+            QTRY_VERIFY(game.playable());
             move(window, "d2d4");
             QTRY_COMPARE(game.history().size(), 2);
             QVERIFY(!game.canRedo());
@@ -780,11 +794,11 @@ private slots:
             move(window, "g8f6");
             QTRY_COMPARE(game.history().size(), 3);
             game.undo();
-            QCOMPARE(game.history(), opening);
+            QTRY_COMPARE(game.history(), opening);
             QVERIFY(game.flipped());
             QVERIFY(!game.canUndo());
             game.redo();
-            QCOMPARE(game.history().size(), 3);
+            QTRY_COMPARE(game.history().size(), 3);
 
             game.start(true);
             move(window, "e2e4");
@@ -862,15 +876,16 @@ private slots:
             QCOMPARE(game.losses(), priorLosses + 1);
 
             game.undo();
+            QTRY_COMPARE(game.history().size(), 0);
             QVERIFY(!game.finished());
             QCOMPARE(game.clock(), QStringLiteral("0:10"));
             QCOMPARE(game.losses(), priorLosses);
             game.redo();
-            QVERIFY(game.finished());
+            QTRY_VERIFY(game.finished());
             QCOMPARE(game.clock(), QStringLiteral("0:00"));
             QCOMPARE(game.losses(), priorLosses + 1);
             game.undo();
-            QCOMPARE(game.losses(), priorLosses);
+            QTRY_COMPARE(game.losses(), priorLosses);
         });
     }
 

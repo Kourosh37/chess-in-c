@@ -24,7 +24,8 @@ public:
     Audio()
     {
         for (size_t i = 0; i < effects.size(); ++i)
-            effects[i].setSource(audioUrl(filenames[i]));
+            for (auto& voice : effects[i])
+                voice.setSource(audioUrl(filenames[i]));
         music.setAudioOutput(&output);
         music.setLoops(QMediaPlayer::Infinite);
     }
@@ -43,7 +44,7 @@ public:
             music.play();
     }
 
-    std::array<QSoundEffect, AUDIO_SFX_COUNT> effects;
+    std::array<std::array<QSoundEffect, 2>, AUDIO_SFX_COUNT> effects;
     QAudioOutput output;
     QMediaPlayer music;
     float menuVolume = 0.55f;
@@ -71,7 +72,8 @@ void audio_set_enabled(bool enabled)
     audio->enabled = enabled;
     if (!enabled)
         for (auto& effect : audio->effects)
-            effect.stop();
+            for (auto& voice : effect)
+                voice.stop();
     audio->update();
 }
 
@@ -79,7 +81,8 @@ void audio_set_sfx_volume(float volume)
 {
     if (audio)
         for (auto& effect : audio->effects)
-            effect.setVolume(volume);
+            for (auto& voice : effect)
+                voice.setVolume(volume);
 }
 
 void audio_set_menu_music_volume(float volume)
@@ -116,11 +119,17 @@ void audio_set_game_music_active(bool active)
 
 bool audio_is_loaded(AudioSfx effect)
 {
-    return audio && effect >= 0 && effect < AUDIO_SFX_COUNT && audio->effects[effect].isLoaded();
+    return audio && effect >= 0 && effect < AUDIO_SFX_COUNT && audio->effects[effect].front().isLoaded();
 }
 
 void audio_play(AudioSfx effect)
 {
-    if (audio && audio->enabled && audio_is_loaded(effect))
-        audio->effects[effect].play();
+    if (!audio || !audio->enabled || !audio_is_loaded(effect))
+        return;
+    for (auto& voice : audio->effects[effect]) {
+        if (voice.isLoaded() && !voice.isPlaying()) {
+            voice.play();
+            return;
+        }
+    }
 }

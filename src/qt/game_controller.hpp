@@ -71,7 +71,7 @@ public:
     quint32 losses() const { return app_.profile.losses; }
     bool active() const { return app_.screen == SCREEN_PLAY; }
     bool finished() const { return app_.game_over; }
-    bool thinking() const { return active() && !networkMatch() && !finished() && !app_is_human_turn(&app_); }
+    bool thinking() const { return active() && !networkMatch() && !finished() && !takebackPending_ && !app_is_human_turn(&app_); }
     bool blackTurn() const { return app_.position.side_to_move == SIDE_BLACK; }
     bool flipped() const { return local() ? rotateLocalBoard_ && blackTurn() : app_.human_side == SIDE_BLACK; }
     bool rotateLocalBoard() const { return rotateLocalBoard_; }
@@ -90,6 +90,7 @@ public:
     bool canRedo() const;
 
     Q_INVOKABLE void claimDraw();
+    Q_INVOKABLE void playUiSound() { audio_play(AUDIO_SFX_UI_CLICK); }
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE void start(bool localPlay, bool humanBlack = false, bool rotateLocalBoard = true,
@@ -147,7 +148,9 @@ private:
     void startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard, int baseSeconds, int incrementSeconds);
     void restoreBoard();
     void updateContinue();
-    void restoreCheckpoint(std::size_t previousCursor);
+    void restoreCheckpoint();
+    void stepTakeback();
+    void finishTakeback();
     void finishTurn();
     void tick();
     void cancelAiMove();
@@ -186,6 +189,9 @@ private:
     QTimer timer_;
     QElapsedTimer elapsed_;
     QTimer aiMoveDelay_;
+    QTimer takebackDelay_;
+    std::size_t takebackTarget_ = 0;
+    bool takebackPending_ = false;
     QElapsedTimer aiSearchElapsed_;
     QFutureWatcher<SearchResult> search_;
     std::atomic_bool canceled_{false};

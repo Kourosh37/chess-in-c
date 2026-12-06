@@ -5,12 +5,14 @@ Button {
     id: control
     required property var paletteColors
     property bool primary: false
+    property bool clickSound: true
 
     implicitHeight: 42
     implicitWidth: Math.max(80, contentItem.implicitWidth + 32)
     leftPadding: 16
     rightPadding: 16
     hoverEnabled: true
+    onClicked: if (clickSound) ApplicationWindow.window?.game?.playUiSound()
     Keys.onReturnPressed: if (enabled) clicked()
     font.pixelSize: 15
     font.weight: Font.DemiBold

@@ -319,6 +319,7 @@ Item {
                     rowSpacing: 5
                     ActionButton {
                         objectName: "undoButton"
+                        clickSound: false
                         visible: page.game.practice
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -332,6 +333,7 @@ Item {
                     }
                     ActionButton {
                         objectName: "redoButton"
+                        clickSound: false
                         visible: page.game.practice
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0

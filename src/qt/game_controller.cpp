@@ -16,7 +16,7 @@
 #include <utility>
 
 namespace {
-constexpr int minimumAiTurnMs = 500;
+constexpr int minimumAiTurnMs = 1000;
 constexpr int aiClockMarginMs = 200;
 
 QString pieceCode(Side side, PieceType piece)
@@ -50,6 +50,9 @@ GameController::GameController(QObject* parent) : QObject(parent),
     updateContinue();
     updateAudio();
     connect(&timer_, &QTimer::timeout, this, &GameController::tick);
+    takebackDelay_.setSingleShot(true);
+    takebackDelay_.setTimerType(Qt::PreciseTimer);
+    connect(&takebackDelay_, &QTimer::timeout, this, &GameController::stepTakeback);
     aiMoveDelay_.setSingleShot(true);
     aiMoveDelay_.setTimerType(Qt::PreciseTimer);
     connect(&aiMoveDelay_, &QTimer::timeout, this, &GameController::playAiMove);
@@ -80,6 +83,8 @@ GameController::GameController(QObject* parent) : QObject(parent),
 
 GameController::~GameController()
 {
+    suspended_ = true;
+    finishTakeback();
     saveMatch();
     cancelAiMove();
     reviewCanceled_ = true;
@@ -158,12 +163,12 @@ QVariantMap GameController::reviewInfo(const MatchState& state) const
     switch (state.review.grade) {
     case Grade::None: return {};
     case Grade::Pending: title = tr("Analysing move"); symbol = QStringLiteral("…"); break;
-    case Grade::Book: title = tr("Book"); symbol = QStringLiteral("B"); break;
+    case Grade::Book: title = tr("Book"); symbol = QStringLiteral("▤"); tone = QStringLiteral("book"); break;
     case Grade::Brilliant: title = tr("Brilliant"); symbol = QStringLiteral("!!"); tone = QStringLiteral("strong"); break;
     case Grade::Great: title = tr("Great"); symbol = QStringLiteral("!"); tone = QStringLiteral("strong"); break;
     case Grade::Best: title = tr("Best"); symbol = QStringLiteral("★"); tone = QStringLiteral("positive"); break;
     case Grade::Excellent: title = tr("Excellent"); symbol = QStringLiteral("✓"); tone = QStringLiteral("positive"); break;
-    case Grade::Good: title = tr("Good"); symbol = QStringLiteral("OK"); tone = QStringLiteral("positive"); break;
+    case Grade::Good: title = tr("Good"); symbol = QStringLiteral("✓"); tone = QStringLiteral("good"); break;
     case Grade::Inaccuracy: title = tr("Inaccuracy"); symbol = QStringLiteral("?!"); tone = QStringLiteral("caution"); break;
     case Grade::Mistake: title = tr("Mistake"); symbol = QStringLiteral("?"); tone = QStringLiteral("caution"); break;
     case Grade::Blunder: title = tr("Blunder"); symbol = QStringLiteral("??"); tone = QStringLiteral("negative"); break;
@@ -280,7 +285,7 @@ QString GameController::playerName() const
 
 bool GameController::playable() const
 {
-    return active() && !finished() && !thinking() && (!networkMatch()
+    return active() && !finished() && !thinking() && !takebackPending_ && (!networkMatch()
         || (lan_.canAct() && lan_.seat() == app_.position.side_to_move));
 }
 
@@ -306,12 +311,12 @@ bool GameController::canUndo() const
 {
     // When playing Black, keep the computer's opening move as the first playable position.
     const std::size_t opening = app_.human_side == SIDE_BLACK ? 1 : 0;
-    return active() && practice() && !promotionPending() && cursor_ > opening;
+    return active() && practice() && !takebackPending_ && !promotionPending() && cursor_ > opening;
 }
 
 bool GameController::canRedo() const
 {
-    return active() && practice() && !promotionPending() && cursor_ + 1 < timeline_.size();
+    return active() && practice() && !takebackPending_ && !promotionPending() && cursor_ + 1 < timeline_.size();
 }
 
 GameController::MatchState GameController::checkpoint(const QString& moveText, unsigned moveFlags) const
@@ -361,9 +366,8 @@ void GameController::restoreBoard()
 
 }
 
-void GameController::restoreCheckpoint(std::size_t previousCursor)
+void GameController::restoreCheckpoint()
 {
-    cancelAiMove();
     restoreBoard();
     const auto& state = timeline_[cursor_];
     if (app_.profile.wins != state.wins || app_.profile.losses != state.losses) {
@@ -374,10 +378,6 @@ void GameController::restoreCheckpoint(std::size_t previousCursor)
     }
 
     elapsed_.restart();
-    unsigned moveFlags = 0;
-    for (std::size_t i = std::min(cursor_, previousCursor) + 1; i <= std::max(cursor_, previousCursor); ++i)
-        moveFlags |= timeline_[i].moveFlags;
-    audio_play(app_move_sound(moveFlags));
     saveMatch();
     emit boardChanged();
     emit reviewsChanged();
@@ -386,26 +386,61 @@ void GameController::restoreCheckpoint(std::size_t previousCursor)
     requestReview();
 }
 
+void GameController::stepTakeback()
+{
+    cancelAiMove();
+    const auto previous = cursor_;
+    if (cursor_ < takebackTarget_) ++cursor_;
+    else --cursor_;
+    const auto sound = app_move_sound(timeline_[std::max(previous, cursor_)].moveFlags);
+    audio_play(sound);
+    if (cursor_ == takebackTarget_) {
+        takebackPending_ = false;
+        restoreCheckpoint();
+        return;
+    }
+
+    // Keep each restored ply visible for the full duration of its move effect.
+    takebackPending_ = true;
+    int delay = 320;
+    if (app_.sound_enabled && app_.sfx_volume > 0) {
+        if (sound == AUDIO_SFX_PROMOTION) delay = 3100;
+        if (sound == AUDIO_SFX_CAPTURE) delay = 2020;
+    }
+    takebackDelay_.start(delay);
+    restoreBoard();
+    emit boardChanged();
+    emit reviewsChanged();
+    emit clockChanged();
+}
+
+void GameController::finishTakeback()
+{
+    if (!takebackPending_) return;
+    takebackDelay_.stop();
+    takebackPending_ = false;
+    cursor_ = takebackTarget_;
+    restoreCheckpoint();
+}
+
 void GameController::undo()
 {
-    if (!canUndo())
-        return;
-    const auto previousCursor = cursor_;
+    if (!canUndo()) return;
+    takebackTarget_ = cursor_;
     do {
-        --cursor_;
-    } while (cursor_ > 0 && timeline_[cursor_].position.side_to_move != app_.human_side);
-    restoreCheckpoint(previousCursor);
+        --takebackTarget_;
+    } while (takebackTarget_ > 0 && timeline_[takebackTarget_].position.side_to_move != app_.human_side);
+    stepTakeback();
 }
 
 void GameController::redo()
 {
-    if (!canRedo())
-        return;
-    const auto previousCursor = cursor_;
+    if (!canRedo()) return;
+    takebackTarget_ = cursor_;
     do {
-        ++cursor_;
-    } while (cursor_ + 1 < timeline_.size() && timeline_[cursor_].position.side_to_move != app_.human_side);
-    restoreCheckpoint(previousCursor);
+        ++takebackTarget_;
+    } while (takebackTarget_ + 1 < timeline_.size() && timeline_[takebackTarget_].position.side_to_move != app_.human_side);
+    stepTakeback();
 }
 
 void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoard, int baseSeconds, int incrementSeconds)
@@ -420,6 +455,7 @@ void GameController::startComputer(bool practice, bool humanBlack, int baseSecon
 
 void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard, int baseSeconds, int incrementSeconds)
 {
+    finishTakeback();
     if (!saveMatch()) return;
     matchId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     cancelAiMove();
@@ -466,6 +502,7 @@ void GameController::declineDraw()
 
 void GameController::conclude(MatchEnding ending)
 {
+    if (takebackPending_) return;
     tick();
     if (!active() || finished()) return;
     ending_ = ending;
@@ -500,6 +537,7 @@ void GameController::setSuspended(bool suspended)
     if (suspended) {
         tick();
         suspended_ = true;
+        finishTakeback();
         cancelAiMove();
         saveMatch();
     } else {
@@ -525,6 +563,7 @@ void GameController::leave()
         lan_.leave();
         return;
     }
+    finishTakeback();
     if (!saveMatch()) return;
     cancelAiMove();
     reviewCanceled_ = true;
@@ -649,7 +688,7 @@ void GameController::finishTurn()
 
 void GameController::tick()
 {
-    if (suspended_) return;
+    if (suspended_ || takebackPending_) return;
     if (networkMatch()) {
         app_.screen = SCREEN_MENU;
         const bool saving = app_.settings_save_pending;
@@ -707,9 +746,7 @@ void GameController::playAiMove()
         return;
 
     // Recheck the monotonic deadline when the UI timer fires, including coarse platform wakes.
-    int delay = minimumAiTurnMs - static_cast<int>(aiSearchElapsed_.elapsed());
-    if (app_has_clock(&app_))
-        delay = std::min(delay, int(app_.turn_time_remaining * 1000) - aiClockMarginMs);
+    const int delay = minimumAiTurnMs - static_cast<int>(aiSearchElapsed_.elapsed());
     if (delay > 0) {
         aiMoveDelay_.start(delay);
         return;
