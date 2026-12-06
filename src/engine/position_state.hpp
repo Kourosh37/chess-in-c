@@ -1,0 +1,34 @@
+#pragma once
+
+#include "types.h"
+
+#include <cassert>
+
+namespace position_state {
+
+inline uint8_t encode(Side side, PieceType piece)
+{
+    return static_cast<uint8_t>((side << 3) | (piece + 1));
+}
+
+inline void put(Position& position, Side side, PieceType piece, int square)
+{
+    assert(position.squares[square] == 0);
+    const auto bit = UINT64_C(1) << square;
+    position.pieces[side][piece] |= bit;
+    position.occupied[side] |= bit;
+    position.all_occupied |= bit;
+    position.squares[square] = encode(side, piece);
+}
+
+inline void remove(Position& position, Side side, PieceType piece, int square)
+{
+    assert(position.squares[square] == encode(side, piece));
+    const auto mask = ~(UINT64_C(1) << square);
+    position.pieces[side][piece] &= mask;
+    position.occupied[side] &= mask;
+    position.all_occupied &= mask;
+    position.squares[square] = 0;
+}
+
+}

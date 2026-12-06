@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "position_state.hpp"
 #include "kpk.hpp"
 
 #include <stdlib.h>
@@ -708,10 +709,9 @@ static Bitboard attackers_for_piece(const Position& pos, Side side, PieceType pi
 static void exchange_capture(Position& pos, Side us, PieceType attacker, PieceType placed,
                              PieceType victim, int from, int to) {
     const Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
-    pos.pieces[them][victim] &= ~bb_square(to);
-    pos.pieces[us][attacker] &= ~bb_square(from);
-    pos.pieces[us][placed] |= bb_square(to);
-    position_refresh_occupancy(&pos);
+    position_state::remove(pos, them, victim, to);
+    position_state::remove(pos, us, attacker, from);
+    position_state::put(pos, us, placed, to);
 }
 
 static int recapture_gain(const Position& pos, Side us, PieceType victim, int to) {

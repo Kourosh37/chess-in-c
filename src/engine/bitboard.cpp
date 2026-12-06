@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "position_state.hpp"
 #include "sliding_attacks.hpp"
 
 #include <ctype.h>
@@ -385,15 +386,18 @@ void position_set_empty(Position* pos) {
 
 /* Recomputes side and total occupancy bitboards from piece bitboards. */
 void position_refresh_occupancy(Position* pos) {
-    pos->occupied[SIDE_WHITE] = 0ULL;
-    pos->occupied[SIDE_BLACK] = 0ULL;
-
-    for (int piece = 0; piece < 6; ++piece) {
-        pos->occupied[SIDE_WHITE] |= pos->pieces[SIDE_WHITE][piece];
-        pos->occupied[SIDE_BLACK] |= pos->pieces[SIDE_BLACK][piece];
+    pos->occupied[SIDE_WHITE] = 0;
+    pos->occupied[SIDE_BLACK] = 0;
+    pos->all_occupied = 0;
+    memset(pos->squares, 0, sizeof(pos->squares));
+    for (const Side side : {SIDE_WHITE, SIDE_BLACK}) {
+        for (int type = PIECE_PAWN; type <= PIECE_KING; ++type) {
+            auto pieces = pos->pieces[side][type];
+            pos->occupied[side] |= pieces;
+            while (pieces) pos->squares[pop_lsb(&pieces)] = position_state::encode(side, static_cast<PieceType>(type));
+        }
+        pos->all_occupied |= pos->occupied[side];
     }
-
-    pos->all_occupied = pos->occupied[SIDE_WHITE] | pos->occupied[SIDE_BLACK];
 }
 
 /* Loads standard chess starting position. */
@@ -596,6 +600,17 @@ static bool validate_position(const Position* pos, bool strict_material) {
             ((castle & 2) && !(pieces[PIECE_ROOK] & bb_square(home))))) return false;
     }
     if (occupied != pos->all_occupied) return false;
+    for (int square = 0; square < BOARD_SQUARES; ++square) {
+        const auto code = pos->squares[square];
+        if (!code) {
+            if (occupied & bb_square(square)) return false;
+            continue;
+        }
+        const auto side = code >> 3;
+        const int type = (code & 7) - 1;
+        if (side > SIDE_BLACK || type < PIECE_PAWN || type > PIECE_KING ||
+            !(pos->pieces[side][type] & bb_square(square))) return false;
+    }
     const auto side = pos->side_to_move;
     const auto other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
     const int ep = pos->en_passant_square;
@@ -644,9 +659,9 @@ static bool legal_en_passant(const Position* pos) {
     while (candidates) {
         const int from = pop_lsb(&candidates);
         Position after = *pos;
-        after.pieces[us][PIECE_PAWN] ^= bb_square(from) | bb_square(to);
-        after.pieces[them][PIECE_PAWN] ^= bb_square(captured);
-        position_refresh_occupancy(&after);
+        position_state::remove(after, us, PIECE_PAWN, from);
+        position_state::remove(after, them, PIECE_PAWN, captured);
+        position_state::put(after, us, PIECE_PAWN, to);
         if (!engine_in_check(&after, us)) return true;
     }
     return false;
@@ -773,28 +788,12 @@ bool engine_is_square_attacked(const Position* pos, int square, Side side) {
 
 /* Piece lookup helper for GUI and debug validation paths. */
 bool position_piece_at(const Position* pos, int square, Side* out_side, PieceType* out_piece) {
-    if (!is_square_on_board(square)) {
-        return false;
-    }
-
-    {
-        Bitboard mask = bb_square(square);
-        for (int side = 0; side < 2; ++side) {
-            for (int piece = 0; piece < 6; ++piece) {
-                if ((pos->pieces[side][piece] & mask) != 0ULL) {
-                    if (out_side != NULL) {
-                        *out_side = (Side)side;
-                    }
-                    if (out_piece != NULL) {
-                        *out_piece = (PieceType)piece;
-                    }
-                    return true;
-                }
-            }
-        }
-    }
-
-    return false;
+    if (!is_square_on_board(square)) return false;
+    const auto piece = pos->squares[square];
+    if (!piece) return false;
+    if (out_side) *out_side = static_cast<Side>(piece >> 3);
+    if (out_piece) *out_piece = static_cast<PieceType>((piece & 7) - 1);
+    return true;
 }
 
 /* Converts piece identity to a simple character representation. */

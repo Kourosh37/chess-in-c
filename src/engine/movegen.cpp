@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "position_state.hpp"
 
 #include <string.h>
 #ifdef _MSC_VER
@@ -275,15 +276,6 @@ static void generate_pseudo_legal_moves(const Position* pos, MoveList* list) {
     generate_king_moves(pos, us, list);
 }
 
-/* Clears any piece from a side at one square. */
-static void clear_piece_at(Position* pos, Side side, int square) {
-    Bitboard mask = ~bb_square(square);
-
-    for (int piece = 0; piece < 6; ++piece) {
-        pos->pieces[side][piece] &= mask;
-    }
-}
-
 /* Updates castling rights after king/rook moves or rook captures. */
 static void update_castling_rights(Position* pos, Side us, PieceType moved_piece, int from, int to) {
     if (moved_piece == PIECE_KING) {
@@ -422,19 +414,19 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
             !(pos->pieces[them][PIECE_PAWN] & bb_square(cap_square)) ||
             (pos->all_occupied & bb_square(move.to))) return false;
 
-        pos->pieces[them][PIECE_PAWN] &= ~bb_square(cap_square);
+        position_state::remove(*pos, them, PIECE_PAWN, cap_square);
         is_capture = true;
     } else if (!is_castle) {
         Side cap_side;
         PieceType cap_piece;
 
         if (position_piece_at(pos, move.to, &cap_side, &cap_piece) && cap_side == them) {
-            clear_piece_at(pos, them, move.to);
+            position_state::remove(*pos, them, cap_piece, move.to);
             is_capture = true;
         }
     }
 
-    pos->pieces[us][moved_piece] &= ~bb_square(move.from);
+    position_state::remove(*pos, us, moved_piece, move.from);
 
     {
         PieceType placed_piece = moved_piece;
@@ -447,12 +439,12 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
             }
         }
 
-        pos->pieces[us][placed_piece] |= bb_square(move.to);
+        position_state::put(*pos, us, placed_piece, move.to);
     }
 
     if (is_castle) {
-        pos->pieces[us][PIECE_ROOK] &= ~bb_square(castle_rook_from);
-        pos->pieces[us][PIECE_ROOK] |= bb_square(castle_rook_to);
+        position_state::remove(*pos, us, PIECE_ROOK, castle_rook_from);
+        position_state::put(*pos, us, PIECE_ROOK, castle_rook_to);
     }
 
     update_castling_rights(pos, us, moved_piece, move.from, move.to);
@@ -474,7 +466,6 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
     }
 
     pos->side_to_move = them;
-    position_refresh_occupancy(pos);
     if (update_key) pos->zobrist_key = position_compute_zobrist(pos);
 
     return true;
