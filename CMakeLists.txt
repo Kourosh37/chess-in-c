@@ -185,7 +185,7 @@ if(CHESS_BUILD_APP)
     endif()
 
     set(chess_qml
-        qml/Main.qml qml/ActionButton.qml qml/ClockPicker.qml qml/ChessBoard.qml qml/PieceImage.qml qml/MoveBadge.qml
+        qml/Main.qml qml/ActionButton.qml qml/ClockPicker.qml qml/ChoiceBox.qml qml/ChessBoard.qml qml/PieceImage.qml qml/MoveBadge.qml
         qml/HomeScreen.qml qml/LanScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml qml/StudyScreen.qml)
     foreach(qml_file IN LISTS chess_qml)
         get_filename_component(qml_name "${qml_file}" NAME)
@@ -203,7 +203,7 @@ if(CHESS_BUILD_APP)
                            game_over game_victory piece_select)
         list(APPEND chess_assets "assets/sfx/${sound}.wav")
     endforeach()
-    list(APPEND chess_assets assets/sfx/menu_bgm.mp3 assets/sfx/game_bgm.mp3)
+    list(APPEND chess_assets assets/sfx/menu_bgm.mp3 assets/sfx/game_bgm.mp3 assets/puzzles/lichess.tsv)
     qt_add_resources(chess_session "chess_assets" PREFIX "/" FILES ${chess_assets})
 
     if(CHESS_ENABLE_WARNINGS)

@@ -1,3 +1,4 @@
+#include "game_state.h"
 #include "study_controller.hpp"
 #include "game_record.hpp"
 
@@ -22,6 +23,15 @@ QString filePath(const QUrl& url)
 
 StudyController::StudyController(QObject* parent) : QObject(parent)
 {
+    puzzleReply_.setSingleShot(true);
+    connect(&puzzleReply_, &QTimer::timeout, this, [this] {
+        Move reply;
+        if (!puzzleActive() || ply_ >= puzzleLine_.size()
+            || !game_record::legalMove(position(), puzzleLine_.at(ply_), reply)) return;
+        appendMove(reply);
+        if (ply_ >= puzzleLine_.size()) finishPuzzle();
+    });
+
     engine_init();
     connect(&analysis_, &QFutureWatcher<std::vector<AnalysisLine>>::finished, this, [this] {
         analysisBusy_ = false;
@@ -193,6 +203,7 @@ void StudyController::newBoard()
 
 void StudyController::setGame(notation::Game game, const QString& title, int ply)
 {
+    puzzleReply_.stop();
     puzzleId_.clear();
     puzzleSolved_ = false;
     editing_ = false;
@@ -203,7 +214,7 @@ void StudyController::setGame(notation::Game game, const QString& title, int ply
     variation_ = false;
     message_.clear();
     rebuildPositions();
-    seek(ply);
+    seekTo(ply);
 }
 
 void StudyController::rebuildPositions()
@@ -217,6 +228,14 @@ void StudyController::rebuildPositions()
 }
 
 void StudyController::seek(int ply)
+{
+    if (puzzleActive() || editing_) return;
+    if (ply != ply_ && ply >= 0 && ply < static_cast<int>(positions_.size()))
+        audio_play(app_move_sound(game_.moves[std::max(ply_, ply) - 1].flags));
+    seekTo(ply);
+}
+
+void StudyController::seekTo(int ply)
 {
     ply_ = std::clamp(ply, 0, static_cast<int>(positions_.size()) - 1);
     selection_ = promotionTarget_ = -1;
@@ -243,7 +262,8 @@ QVariantList StudyController::cells() const
     const int king = !editing_ && engine_in_check(&board, board.side_to_move)
         ? engine_find_king_square(&board, board.side_to_move) : -1;
     for (int index = 0; index < 64; ++index) {
-        const int square = (7 - index / 8) * 8 + index % 8;
+        const int whiteSquare = (7 - index / 8) * 8 + index % 8;
+        const int square = puzzleActive() && game_.start.side_to_move == SIDE_BLACK ? 63 - whiteSquare : whiteSquare;
         Side side;
         PieceType kind;
         const auto coordinate = notation::square(square);
@@ -269,7 +289,7 @@ QVariantList StudyController::cells() const
 
 void StudyController::selectSquare(int square)
 {
-    if (square < 0 || square >= 64 || promotionPending()) return;
+    if (square < 0 || square >= 64 || promotionPending() || puzzleWaiting() || puzzleSolved_) return;
     if (editing_) {
         editSquare(square);
         return;
@@ -288,6 +308,7 @@ void StudyController::selectSquare(int square)
     Side side;
     selection_ = position_piece_at(&position(), square, &side, nullptr) && side == position().side_to_move
                  && selection_ != square ? square : -1;
+    if (selection_ >= 0) audio_play(AUDIO_SFX_PIECE_SELECT);
     emit changed();
 }
 
@@ -339,7 +360,10 @@ void StudyController::appendMove(Move move)
     engine_apply_move(&next, move);
     positions_.push_back(next);
     game_.result = QStringLiteral("*");
-    seek(ply_ + 1);
+    audio_play(app_move_sound(move.flags));
+    if (engine_in_check(&next, next.side_to_move) && engine_has_legal_move(&next))
+        audio_play(AUDIO_SFX_CHECK);
+    seekTo(ply_ + 1);
 }
 
 void StudyController::returnToGame()

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-ScrollView {
+Item {
     id: page
     objectName: "settingsViewport"
     required property var game
@@ -13,9 +13,10 @@ ScrollView {
     readonly property var timerOptions: [0, 10, 30, 60, 120].includes(game.settings.turnTime)
         ? [0, 10, 30, 60, 120] : [0, 10, 30, 60, 120, game.settings.turnTime]
 
-    contentWidth: availableWidth
-    clip: true
-    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    readonly property bool shortPage: height < 460
+    readonly property bool computer: !inMatch || (!game.local && !game.networkMatch)
+    readonly property bool rules: !inMatch || game.local
+    property string category: computer ? "level" : "board"
 
     component SettingsCard: Rectangle {
         id: card
@@ -23,15 +24,15 @@ ScrollView {
         required property string heading
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
-        implicitHeight: contents.implicitHeight + 36
+        implicitHeight: contents.implicitHeight + (page.shortPage ? 20 : 32)
         radius: 16
         color: page.colors.panel
         border.color: page.colors.rule
         ColumnLayout {
             id: contents
             anchors.fill: parent
-            anchors.margins: 18
-            spacing: 12
+            anchors.margins: page.shortPage ? 10 : 16
+            spacing: page.shortPage ? 5 : 10
             Label {
                 text: card.heading
                 font.pixelSize: 21
@@ -49,8 +50,8 @@ ScrollView {
         Layout.minimumWidth: 0
         leftPadding: 11
         rightPadding: 11
-        topPadding: 10
-        bottomPadding: 10
+        topPadding: page.shortPage ? 5 : 10
+        bottomPadding: page.shortPage ? 5 : 10
         hoverEnabled: true
         Accessible.description: description
         indicator: Item {}
@@ -91,7 +92,7 @@ ScrollView {
             Row {
                 visible: choice.previewSet >= 0
                 Layout.fillWidth: true
-                readonly property int tileSize: Math.min(34, Math.floor(width / 3))
+                readonly property int tileSize: Math.min(page.shortPage ? 28 : 38, Math.floor(width / 3))
                 Repeater {
                     model: choice.previewSet < 0 ? [] : ["wn", "bq", "wr"]
                     Rectangle {
@@ -138,7 +139,7 @@ ScrollView {
             id: slider
             objectName: setting.key + "Slider"
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: page.shortPage ? 34 : 44
             from: 0
             to: setting.limit
             stepSize: setting.step
@@ -172,46 +173,47 @@ ScrollView {
         }
     }
 
-    GridLayout {
-        id: cards
-        width: Math.min(1050, page.availableWidth - 2 * page.gutter)
-        x: (page.availableWidth - width) / 2
-        columns: page.wide ? 2 : 1
-        columnSpacing: 16
-        rowSpacing: 16
+    ColumnLayout {
+        width: Math.min(780, page.width - 2 * page.gutter)
+        x: (page.width - width) / 2
+        y: page.shortPage ? 8 : 20
+        spacing: page.shortPage ? 7 : 14
 
-        Item { Layout.columnSpan: cards.columns; Layout.preferredHeight: 8 }
-
-        Label {
-            Layout.columnSpan: cards.columns
+        RowLayout {
             Layout.fillWidth: true
-            text: qsTr("Settings")
-            font.pixelSize: page.wide ? 44 : 34
-            font.weight: Font.DemiBold
+            spacing: 5
+            uniformCellSizes: true
+            Repeater {
+                model: [{ id: "level", title: qsTr("Level"), shown: page.computer },
+                        { id: "board", title: qsTr("Board"), shown: true },
+                        { id: "rules", title: qsTr("Rules"), shown: page.rules },
+                        { id: "sound", title: qsTr("Sound"), shown: true }]
+                ActionButton {
+                    required property var modelData
+                    visible: modelData.shown
+                    objectName: "settingsTab-" + modelData.id
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    leftPadding: 4
+                    rightPadding: 4
+                    paletteColors: page.colors
+                    primary: page.category === modelData.id
+                    text: modelData.title
+                    onClicked: page.category = modelData.id
+                }
+            }
         }
 
         Label {
             visible: text.length > 0
-            Layout.columnSpan: cards.columns
             Layout.fillWidth: true
             text: page.game.settings.message
             color: "#ffb8a4"
-            wrapMode: Text.WordWrap
-        }
-
-        Label {
-            visible: page.inMatch
-            Layout.columnSpan: cards.columns
-            Layout.fillWidth: true
-            color: page.colors.muted
-            wrapMode: Text.WordWrap
-            text: page.game.clock.length > 0 && !page.game.finished
-                ? qsTr("The game clock keeps running while settings are open.")
-                : qsTr("Changes apply to this game.")
+            elide: Text.ElideRight
         }
 
         SettingsCard {
-            visible: !page.inMatch || (!page.game.local && !page.game.networkMatch)
+            visible: page.computer && page.category === "level"
             heading: qsTr("Computer difficulty")
             GridLayout {
                 objectName: "difficultySetting"
@@ -245,7 +247,7 @@ ScrollView {
         }
 
         SettingsCard {
-            visible: page.inMatch && page.game.local
+            visible: page.inMatch && page.game.local && page.category === "rules"
             heading: qsTr("Local game")
             Switch {
                 objectName: "liveRotateBoardSetting"
@@ -266,7 +268,7 @@ ScrollView {
 
         SettingsCard {
             heading: qsTr("Board appearance")
-            Layout.rowSpan: page.wide && page.inMatch ? 2 : 1
+            visible: page.category === "board"
             GridLayout {
                 objectName: "pieceStyleSetting"
                 Layout.fillWidth: true
@@ -319,11 +321,12 @@ ScrollView {
         }
 
         SettingsCard {
-            visible: !page.inMatch
+            visible: !page.inMatch && page.category === "rules"
             heading: qsTr("Match rules")
             Label { text: qsTr("Time per turn"); color: page.colors.muted }
-            ComboBox {
-                id: timerPicker
+            ChoiceBox {
+                colors: page.colors
+                optionObjectName: "timerOption"
                 objectName: "timerSetting"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
@@ -333,27 +336,6 @@ ScrollView {
                 currentIndex: page.timerOptions.indexOf(page.game.settings.turnTime)
                 Accessible.name: qsTr("Time per turn")
                 onActivated: function(index) { page.game.setSetting("turnTime", page.timerOptions[index]) }
-                delegate: ItemDelegate {
-                    id: timeOption
-                    required property int index
-                    required property string modelData
-                    objectName: "timerOption" + index
-                    width: ListView.view ? ListView.view.width : timerPicker.width
-                    height: 44
-                    text: modelData
-                    highlighted: timerPicker.highlightedIndex === index
-                    readonly property bool selected: highlighted || timerPicker.currentIndex === index
-                    contentItem: Label {
-                        text: timeOption.text
-                        color: timeOption.selected ? page.colors.ink : page.colors.text
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-                    background: Rectangle {
-                        color: timeOption.selected ? page.colors.accent
-                              : timeOption.hovered ? page.colors.raised : page.colors.panel
-                    }
-                }
             }
             Switch {
                 objectName: "touchMoveSetting"
@@ -372,6 +354,7 @@ ScrollView {
         }
 
         SettingsCard {
+            visible: page.category === "sound"
             heading: qsTr("Sound")
             Switch {
                 objectName: "soundSetting"
@@ -386,6 +369,12 @@ ScrollView {
             SettingSlider { label: qsTr("Game music"); key: "gameMusic"; enabled: page.game.settings.sound }
         }
 
-        Item { Layout.columnSpan: cards.columns; Layout.preferredHeight: 12 }
+        Label {
+            visible: page.inMatch && page.game.clock.length > 0 && !page.game.finished
+            Layout.fillWidth: true
+            text: qsTr("The game clock keeps running.")
+            color: page.colors.muted
+            elide: Text.ElideRight
+        }
     }
 }

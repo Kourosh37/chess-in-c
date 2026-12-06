@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QFutureWatcher>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantList>
 
@@ -21,6 +22,9 @@ class StudyController : public QObject {
     Q_PROPERTY(QString fen READ fen NOTIFY changed)
     Q_PROPERTY(bool puzzleActive READ puzzleActive NOTIFY changed)
     Q_PROPERTY(bool puzzleSolved READ puzzleSolved NOTIFY changed)
+    Q_PROPERTY(QString puzzleId READ puzzleId NOTIFY changed)
+    Q_PROPERTY(QString puzzleExplanation READ puzzleExplanation NOTIFY changed)
+    Q_PROPERTY(bool puzzleWaiting READ puzzleWaiting NOTIFY changed)
     Q_PROPERTY(QString puzzlePrompt READ puzzlePrompt NOTIFY changed)
     Q_PROPERTY(bool analysisEnabled READ analysisEnabled NOTIFY changed)
     Q_PROPERTY(bool analysing READ analysing NOTIFY changed)
@@ -45,6 +49,9 @@ public:
     QString fen() const;
     bool puzzleActive() const { return !puzzleId_.isEmpty(); }
     bool puzzleSolved() const { return puzzleSolved_; }
+    QString puzzleId() const { return puzzleId_; }
+    QString puzzleExplanation() const { return puzzleSolved_ ? puzzleExplanation_ : QString{}; }
+    bool puzzleWaiting() const { return puzzleReply_.isActive(); }
     QString puzzlePrompt() const { return puzzlePrompt_; }
     bool analysisEnabled() const { return analysisEnabled_; }
     bool analysing() const { return analysisEnabled_ && analysisBusy_; }
@@ -89,8 +96,10 @@ signals:
 private:
     void setGame(notation::Game game, const QString& title, int ply);
     void rebuildPositions();
+    void seekTo(int ply);
     void play(Move move);
     void playPuzzle(Move move);
+    void finishPuzzle();
     bool startPuzzle(const QString& id, const Position& position, const QString& title,
                      const QString& prompt, const QStringList& line, bool anyMate);
     void appendMove(Move move);
@@ -116,6 +125,8 @@ private:
     bool variation_ = false;
     QString puzzleId_;
     QString puzzlePrompt_;
+    QString puzzleExplanation_;
+    QTimer puzzleReply_;
     QStringList puzzleLine_;
     bool puzzleMate_ = false;
     bool puzzleSolved_ = false;

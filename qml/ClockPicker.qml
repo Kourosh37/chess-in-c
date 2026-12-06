@@ -1,9 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 
-ComboBox {
+ChoiceBox {
     id: picker
-    required property var colors
     property string zeroLabel: qsTr("Use time setting")
     implicitHeight: 44
     textRole: "name"
@@ -16,25 +15,4 @@ ComboBox {
     ]
     readonly property int baseSeconds: model[currentIndex]?.base ?? 0
     readonly property int incrementSeconds: model[currentIndex]?.increment ?? 0
-    delegate: ItemDelegate {
-        id: option
-        required property int index
-        required property var modelData
-        width: ListView.view ? ListView.view.width : picker.width
-        height: 44
-        text: modelData.name
-        highlighted: picker.highlightedIndex === index
-        readonly property bool selected: highlighted || picker.currentIndex === index
-        palette.text: picker.colors.text
-        palette.highlight: picker.colors.accent
-        palette.highlightedText: picker.colors.ink
-        contentItem: Label {
-            text: option.text
-            color: option.selected ? picker.colors.ink : picker.colors.text
-            verticalAlignment: Text.AlignVCenter
-        }
-        background: Rectangle {
-            color: option.selected ? picker.colors.accent : option.hovered ? picker.colors.raised : picker.colors.panel
-        }
-    }
 }

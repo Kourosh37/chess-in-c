@@ -38,6 +38,13 @@ ApplicationWindow {
     palette.highlightedText: colors.ink
     font.pixelSize: 15
 
+    function back() {
+        if (!settingsOpen && !game.active && workspace.length && currentPage.item?.goBack
+                && currentPage.item.goBack())
+            return
+        home()
+    }
+
     function home() {
         if (settingsOpen) {
             game.saveSettings()
@@ -71,16 +78,30 @@ ApplicationWindow {
 
     header: Rectangle {
         color: window.colors.background
-        implicitHeight: window.compact || window.game.active ? 62 : 76
+        implicitHeight: window.height < 500 ? 49 : window.compact || window.game.active ? 56 : 64
 
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: window.gutter
             anchors.rightMargin: window.gutter
-            spacing: 10
+            spacing: window.width < 460 ? 5 : 10
 
             ActionButton {
+                objectName: "backButton"
+                visible: window.settingsOpen || window.game.active || window.workspace.length > 0
+                paletteColors: window.colors
+                implicitWidth: window.width < 460 ? 44 : 80
+                leftPadding: 7
+                rightPadding: 7
+                text: window.width < 460 ? "‹" : qsTr("‹ Back")
+                Accessible.name: qsTr("Back")
+                onClicked: window.back()
+            }
+            ActionButton {
                 objectName: "homeButton"
+                implicitWidth: window.width < 460 ? 76 : Math.max(80, contentItem.implicitWidth + 32)
+                leftPadding: window.width < 460 ? 6 : 16
+                rightPadding: leftPadding
                 paletteColors: window.colors
                 text: "Chess37"
                 font.pixelSize: window.compact ? 17 : 19
@@ -90,6 +111,9 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             ActionButton {
                 objectName: "settingsButton"
+                implicitWidth: window.width < 460 ? 72 : Math.max(80, contentItem.implicitWidth + 32)
+                leftPadding: window.width < 460 ? 6 : 16
+                rightPadding: leftPadding
                 visible: !window.settingsOpen
                 paletteColors: window.colors
                 text: qsTr("Settings")
@@ -97,6 +121,9 @@ ApplicationWindow {
             }
             ActionButton {
                 objectName: "doneOrLeaveButton"
+                implicitWidth: window.width < 460 ? 62 : Math.max(80, contentItem.implicitWidth + 32)
+                leftPadding: window.width < 460 ? 6 : 16
+                rightPadding: leftPadding
                 visible: window.settingsOpen || window.game.active
                 paletteColors: window.colors
                 text: window.settingsOpen ? qsTr("Done") : window.width < 420 ? qsTr("Leave") : qsTr("Leave game")
@@ -132,6 +159,7 @@ ApplicationWindow {
     }
 
     Loader {
+        id: currentPage
         anchors.fill: parent
         visible: !window.settingsOpen
         enabled: visible

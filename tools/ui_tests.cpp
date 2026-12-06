@@ -261,12 +261,14 @@ private slots:
             QVERIFY(board);
             click(window, QStringLiteral("settingsButton"));
             QVERIFY(!board->isVisible());
+            click(window, QStringLiteral("settingsTab-rules"));
             click(window, QStringLiteral("liveRotateBoardSetting"));
             QVERIFY(game.rotateLocalBoard() && game.flipped());
             for (const auto* key : {"difficultySetting", "timerSetting", "touchMoveSetting"}) {
                 auto* setting = item(window, QString::fromLatin1(key));
                 QVERIFY(setting && !setting->isVisible());
             }
+            click(window, QStringLiteral("settingsTab-board"));
             click(window, QStringLiteral("emeraldThemeSetting"));
             QCOMPARE(game.settings().value(QStringLiteral("theme")).toInt(), 1);
             game.setSetting(QStringLiteral("turnTime"), 0);
@@ -289,6 +291,7 @@ private slots:
             difficulty->forceActiveFocus();
             QTest::keyClick(&window, Qt::Key_Space);
             QTRY_COMPARE(game.settings().value(QStringLiteral("difficultyLevel")).toInt(), 3);
+            click(window, QStringLiteral("settingsTab-sound"));
             click(window, QStringLiteral("soundSetting"));
             QCOMPARE(game.settings().value(QStringLiteral("sound")).toBool(),
                      !prior.value(QStringLiteral("sound")).toBool());
@@ -366,6 +369,37 @@ private slots:
         });
     }
 
+    void compactPagesKeepNavigationAndControlsVisible()
+    {
+        withWindow([&](QQuickWindow& window, GameController&) {
+            const auto fits = [&](const char* name) {
+                const auto* control = item(window, QString::fromLatin1(name));
+                if (!control || !control->isVisible() || control->height() <= 0) return false;
+                const auto corner = control->mapToScene({control->width(), control->height()});
+                return corner.x() <= window.width() && corner.y() <= window.height();
+            };
+
+            for (const auto& size : {QSize(320, 420), QSize(390, 844), QSize(680, 430), QSize(1240, 860)}) {
+                window.resize(size);
+                QTRY_VERIFY(fits("practiceButton") && fits("openPuzzlesButton"));
+                click(window, QStringLiteral("settingsButton"));
+                click(window, QStringLiteral("settingsTab-board"));
+                QTRY_VERIFY(fits("pieceStyleOption3") && fits("emeraldThemeSetting"));
+                click(window, QStringLiteral("settingsTab-sound"));
+                QTRY_VERIFY(fits("gameMusicSlider"));
+                click(window, QStringLiteral("backButton"));
+                click(window, QStringLiteral("openAnalysisButton"));
+                QTRY_VERIFY(fits("studyBoard") && fits("editPositionButton"));
+                click(window, QStringLiteral("editPositionButton"));
+                QTRY_VERIFY(fits("studyBoard"));
+                click(window, QStringLiteral("backButton"));
+                QTRY_VERIFY(fits("editPositionButton"));
+                click(window, QStringLiteral("backButton"));
+                QTRY_VERIFY(fits("practiceButton"));
+            }
+        });
+    }
+
     void settingsAndComputer()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {
@@ -376,12 +410,8 @@ private slots:
             click(window, QStringLiteral("difficultyOption0"));
             QTRY_COMPARE(game.settings().value(QStringLiteral("difficultyLevel")).toInt(), 0);
             auto* settings = item(window, QStringLiteral("settingsViewport"));
-            QVERIFY(settings);
-            auto* scroller = settings->property("contentItem").value<QQuickItem*>();
-            QVERIFY(scroller);
-            auto* timer = item(window, QStringLiteral("timerSetting"));
-            QVERIFY(timer);
-            scroller->setProperty("contentY", scroller->property("contentY").toReal() + timer->mapToScene({0, 0}).y() - 180);
+            QVERIFY(settings && !settings->property("contentItem").isValid());
+            click(window, QStringLiteral("settingsTab-rules"));
             click(window, QStringLiteral("timerSetting"));
             auto* selected = item(window, QStringLiteral("timerOption0"));
             QVERIFY(selected && selected->isVisible());
@@ -510,19 +540,40 @@ private slots:
             click(window, QStringLiteral("openPuzzlesButton"));
             QVERIFY(item(window, QStringLiteral("studyPuzzlesTab")));
             auto* study = game.study();
-            QVERIFY(study->puzzles().size() >= 6);
+            QVERIFY(study->puzzles().size() >= 1206);
+            StudyController verifier;
             for (const auto& entry : study->puzzles()) {
                 const auto id = entry.toMap().value(QStringLiteral("id")).toString();
-                if (!id.startsWith(QStringLiteral("retry/"))) QVERIFY(study->openPuzzle(id));
+                if (!id.startsWith(QStringLiteral("retry/"))) {
+                    QVERIFY2(verifier.openPuzzle(id), qPrintable(id));
+                }
             }
             QVERIFY(study->openPuzzle(QStringLiteral("smothered")));
+            window.resize(320, 420);
+            auto* board = item(window, QStringLiteral("studyBoard"));
+            QVERIFY(board && board->isVisible());
+            QTRY_VERIFY(board->width() > 0);
+            QTest::qWait(50);
+            const auto boardPosition = board->mapToScene({0, 0});
+            const auto boardSize = board->size();
+            QVERIFY(board->mapToScene({board->width(), board->height()}).y() <= window.height());
+            heardEffects.clear();
             study->selectSquare(44);
             study->selectSquare(62);
-            QCOMPARE(study->ply(), 2);
+            QVERIFY(study->puzzleWaiting());
+            QCOMPARE(study->ply(), 1);
+            QTRY_COMPARE(study->ply(), 2);
             QVERIFY(!study->puzzleSolved());
             study->selectSquare(47);
             study->selectSquare(53);
             QVERIFY(study->puzzleSolved());
+            QVERIFY(!study->puzzleExplanation().isEmpty());
+            QVERIFY(heardEffects.contains(AUDIO_SFX_CAPTURE));
+            QVERIFY(heardEffects.contains(AUDIO_SFX_VICTORY));
+            QCOMPARE(board->mapToScene({0, 0}), boardPosition);
+            QCOMPARE(board->size(), boardSize);
+            click(window, QStringLiteral("puzzleHintOrExplain"));
+            QTest::keyClick(&window, Qt::Key_Escape);
             study->restartPuzzle();
             QVERIFY(study->puzzleActive() && !study->puzzleSolved());
             QCOMPARE(study->ply(), 0);

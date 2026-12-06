@@ -6,7 +6,7 @@ Button {
     required property var paletteColors
     property bool primary: false
 
-    implicitHeight: 48
+    implicitHeight: 42
     implicitWidth: Math.max(80, contentItem.implicitWidth + 32)
     leftPadding: 16
     rightPadding: 16

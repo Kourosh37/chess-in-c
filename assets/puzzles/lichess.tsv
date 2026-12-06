@@ -1,0 +1,1200 @@
+02kXH	pin	800	1r2k2r/pq1n1ppb/4p2p/4P3/Q1N3P1/1Pp1P2P/P4P2/R4RK1 w k - 2 20	c4d6 e8e7 d6b7	Nd6+ Ke7 Nxb7	0
+00MS3	mateIn2	807	rn1qr1k1/1p3ppp/2p2b2/p2p4/3P4/2N2N2/PPP1QPPP/2KRR3 w - - 0 13	e2e8 d8e8 e1e8	Qxe8+ Qxe8 Rxe8#	1
+04wVb	quietMove	808	8/2r3pp/1K6/6k1/3P4/8/8/8 w - - 0 44	b6c7 g5f4 d4d5 g7g5 d5d6 g5g4 d6d7 g4g3 d7d8q	Kxc7 Kf4 d5 g5 d6 g4 d7 g3 d8=Q	0
+00Vof	quietMove	809	6k1/6p1/1pp4p/P3p3/2P1P3/3Pp2P/2P3P1/5K2 b - - 0 30	b6a5 f1e2 a5a4 e2e3 a4a3 e3d2 a3a2	bxa5 Ke2 a4 Kxe3 a3 Kd2 a2	0
+00HPz	mateIn1	810	6r1/7p/2pk1p2/P2p4/P2KbP2/2N1P3/5R1P/8 b - - 2 35	c6c5	c5#	1
+00Hk4	mateIn1	810	5rk1/p4ppp/4p3/1Q6/1P1BN1b1/8/Pq3PPP/2R1KB1R b K - 0 18	b2c1	Qxc1#	1
+02LMw	promotion	815	6k1/7p/2P3p1/8/2K2pP1/5r2/8/8 w - - 0 44	c6c7 f3e3 c7c8q	c7 Re3 c8=Q+	0
+02jP2	rookEndgame	817	7k/p4r1p/2pR4/8/6RP/6P1/PP3r2/6K1 b - - 0 27	f2f1 g1h2 f7f2 h2h3 f1h1	Rf1+ Kh2 R7f2+ Kh3 Rh1#	1
+00EBZ	fork	818	3rr1k1/p4pp1/1pp4p/3pPQ2/1P3P2/2P2RqP/P2R2P1/6K1 b - - 2 24	g3e1 g1h2 e1d2	Qe1+ Kh2 Qxd2	0
+01wTd	discoveredAttack	818	8/5pk1/2q1p1p1/p1BpPnPp/Pp3P2/1P2P3/2Q2K2/8 w - - 4 43	c5f8 g7f8 c2c6	Bf8+ Kxf8 Qxc6	0
+00gNl	rookEndgame	820	6k1/5R2/pp4p1/2p4p/7P/1P6/P2rr1PK/5R2 w - - 1 39	f7f8 g8h7 f1f7 h7h6 f8h8	Rf8+ Kh7 R1f7+ Kh6 Rh8#	1
+00Enl	mateIn1	825	2kr4/1pp5/p1b4R/2PpP3/3B2p1/2P1Q1Pp/PPq4P/5RK1 b - - 0 27	c2g2	Qg2#	1
+00ERL	mateIn1	832	4r1k1/2Q4p/pp6/2p2n2/P2P1P1q/2P4P/2PB2b1/4R1K1 w - - 0 30	e1e8	Rxe8#	1
+00EWi	mateIn1	836	8/8/5pkp/1RP5/1P3PKP/r7/8/8 b - - 0 48	f6f5	f5#	1
+00Mj0	rookEndgame	837	5R2/8/1p1p2p1/1P4k1/2P1P3/5KP1/8/6r1 b - - 18 55	g1f1 f3e3 f1f8	Rf1+ Ke3 Rxf8	0
+02q4G	rookEndgame	838	8/7k/6pP/5p2/r4P2/4K2R/8/8 b - - 5 58	a4a3 e3d4 a3h3	Ra3+ Kd4 Rxh3	0
+02nxc	sacrifice	839	r3k2r/pp5p/2q1p1p1/2bN4/P5Pn/8/RPP4P/2BQR2K w kq - 1 20	e1e6 c6e6 d5c7 e8f7 c7e6	Rxe6+ Qxe6 Nc7+ Kf7 Nxe6	0
+03EI3	rookEndgame	843	3r4/6pp/2p5/ppPk4/6P1/7P/1P6/4R1K1 w - - 2 33	e1d1 d5c5 d1d8	Rd1+ Kxc5 Rxd8	0
+02zOY	sacrifice	850	r4r1k/ppp3pp/1q1pQ3/3P2B1/4R3/8/PP3PPP/R5K1 b - - 0 23	b6f2 g1h1 f2f1 a1f1 f8f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+00HLP	fork	851	r4rk1/3nqpp1/4p2p/1p2P3/2pn1Q2/P6N/1P3PPP/1B1R1RK1 b - - 1 24	d4e2 g1h1 e2f4	Ne2+ Kh1 Nxf4	0
+008rw	mateIn1	852	rn2kb1r/pp2pp1p/2p2np1/4q3/8/2N4Q/PPPPBPPP/R1B1K2R w KQkq - 0 9	h3c8	Qc8#	1
+03TxG	promotion	853	6k1/8/3B1pp1/2PP4/3p2pP/p2K4/r2N1P2/8 b - - 0 41	a2d2 d3d2 a3a2 c5c6 a2a1q	Rxd2+ Kxd2 a2 c6 a1=Q	0
+01kUc	rookEndgame	855	7R/8/5pk1/7p/4P1r1/5KP1/8/8 w - - 17 57	h8g8 g6f7 g8g4 h5g4 f3g4	Rg8+ Kf7 Rxg4 hxg4+ Kxg4	0
+00MWz	quietMove	860	8/8/2B5/4pK2/3k1pPp/7P/8/6n1 w - - 4 58	g4g5 g1e2 g5g6	g5 Ne2 g6	0
+00GBX	discoveredAttack	862	r6k/pp2n1pp/2nN4/4p1r1/1PB5/2P4b/P3Nb1P/R2R3K w - - 0 23	d6f7 h8g8 f7g5	Nf7+ Kg8 Nxg5+	0
+004WZ	mateIn1	866	r6k/1b3pp1/p1q1pn1p/2p5/P1B5/1PN4Q/2P1RP1P/R5K1 b - - 0 26	c6h1	Qh1#	1
+00xGN	discoveredAttack	867	r2q1rk1/ppp1nppp/3b4/1B6/3QP3/2N2P2/PPP2P1P/R1B2RK1 b - - 0 10	d6h2 g1h2 d8d4	Bxh2+ Kxh2 Qxd4	0
+002Q2	mateIn1	868	7k/p4R1p/3p3B/2pN1n2/2PbB1b1/3P2P1/P3r3/5R1K b - - 0 28	f5g3	Nxg3#	1
+00H9n	mateIn1	868	7k/6p1/8/4p3/Pp1Q4/1P3b1q/6P1/5RK1 b - - 0 45	h3g2	Qxg2#	1
+00HHN	mateIn1	870	4r2k/p4R1p/1p6/2p5/2P5/1P4R1/r5PP/2K5 b - - 1 32	e8e1	Re1#	1
+00mvr	discoveredAttack	871	7r/ppp1k2p/2n5/8/8/2P2pP1/P6P/R1Br1BK1 w - - 0 21	c1g5 e7e6 a1d1	Bg5+ Ke6 Rxd1	0
+02nTH	sacrifice	872	3r4/pQ2pkbp/2n3p1/2q3B1/8/P4N2/1P3PPP/2R3K1 b - - 1 24	c5c1 g5c1 d8d1 f3e1 d1e1	Qxc1+ Bxc1 Rd1+ Ne1 Rxe1#	1
+005x9	mateIn1	874	r1b1kb1Q/ppp4p/6pB/3P4/2pn4/8/PPP1qPPP/RNK4R b q - 3 13	e2c2	Qxc2#	1
+03Ud3	sacrifice	875	6k1/p1p1R1pp/bqp2r2/3p4/6Q1/1B6/PPPB1PPP/R5K1 b - - 0 19	b6f2 g1h1 f2f1 a1f1 f6f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+00O9a	sacrifice	877	1k3r2/q5r1/2Qp3p/3Bp3/2N1P1p1/P7/1PP2PPP/R5K1 b - - 13 35	a7f2 g1h1 f2f1 a1f1 f8f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+00Keu	mateIn2	882	R7/1p3kp1/2pK3p/3p1PP1/3r2nP/8/1P6/8 w - - 0 40	g5g6 f7f6 a8f8	g6+ Kf6 Rf8#	1
+02tV1	sacrifice	885	5r2/p2pb2Q/1k3qp1/1p2N1p1/4R3/2PP4/PP3PPP/R5K1 b - - 3 22	f6f2 g1h1 f2f1 a1f1 f8f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+02wKw	promotion	889	6R1/ppp3P1/4k3/2qp4/8/1P6/PK6/8 w - - 1 45	g8e8 e6d7 g7g8q	Re8+ Kd7 g8=Q	0
+03AhR	promotion	889	8/8/2R5/2k4P/8/5PK1/2p3P1/8 b - - 2 59	c5c6 h5h6 c2c1q	Kxc6 h6 c1=Q	0
+009eX	mateIn1	891	2r3k1/7p/6q1/p1Np4/Qp2pr2/P4P2/1PR2P1K/6R1 b - - 1 36	f4h4	Rh4#	1
+01mGq	defensiveMove	894	8/8/p1k3p1/P1P2P2/2K4p/7P/8/8 b - - 0 51	g6f5 c4d4 f5f4	gxf5 Kd4 f4	0
+004nd	fork	898	3q2k1/3r4/pp3p1Q/2b1n3/P3N3/2P5/1P4PP/R6K w - - 1 25	e4f6 d8f6 h6f6	Nxf6+ Qxf6 Qxf6	0
+00AGs	mateIn1	898	rn5Q/4kp2/2p1p1r1/1q4p1/8/8/4NPPP/3R1K1R w - - 6 24	h8d8	Qd8#	1
+0082f	mateIn1	900	r4rk1/2q2ppp/3pp3/4Pb1N/1p6/1p4Q1/PPP3PP/1K1RR3 w - - 0 22	g3g7	Qxg7#	1
+00sO1	discoveredAttack	901	3r4/ppk2pp1/2p1p3/4b3/P3n1P1/8/KPP2PN1/3rBR1R w - - 3 32	e1a5 b7b6 f1d1	Ba5+ b6 Rxd1	0
+00M92	mateIn2	903	3q1r1k/p3r1pp/1p1b1p2/2p5/3pR2N/1QPn2P1/PP1B1P1P/R5K1 w - - 0 22	h4g6 h7g6 e4h4	Ng6+ hxg6 Rh4#	1
+00BNd	fork	906	1rr3k1/4ppbp/3p1np1/1b1N4/P2BP3/5P2/P2R2PP/R5K1 w - - 0 22	d5e7 g8f8 e7c8	Nxe7+ Kf8 Nxc8	0
+00HEx	fork	906	R7/5pk1/4pn1p/8/3NP3/5P2/6PP/2rB2K1 b - - 0 31	c1d1 g1f2 d1d4	Rxd1+ Kf2 Rxd4	0
+00ISm	fork	907	5r2/5p1k/2ppq1p1/4p1b1/4N2P/3P4/1P1R1P2/4K1R1 w - - 0 30	e4g5 h7h6 g5e6	Nxg5+ Kh6 Nxe6	0
+04EiV	promotion	907	8/p2k4/1p4R1/2p2Pp1/2P3P1/3p1P2/PP4K1/7r b - - 1 38	d3d2 g2h1 d2d1q	d2 Kxh1 d1=Q+	0
+002p5	mateIn2	908	r1bqr1k1/pp1nbpp1/2p5/3n2P1/2BP4/P7/1PQNNPP1/R3K2R w KQ - 1 14	c2h7 g8f8 h7h8	Qh7+ Kf8 Qh8#	1
+01gQ1	pin	908	2kr1b1r/pbp5/1pn1q2p/3p1pp1/3P4/P1P1BQ1B/1P3P1P/R3K1R1 w Q - 0 19	h3f5 e6f5 f3f5	Bxf5 Qxf5 Qxf5+	0
+037nr	promotion	908	8/6P1/1p2bK2/8/8/p7/1k4P1/8 w - - 0 51	f6e6 a3a2 g7g8q	Kxe6 a2 g8=Q	0
+0100g	rookEndgame	910	8/8/5k2/R2K4/2P4r/8/P7/8 b - - 2 43	h4h5 d5d6 h5a5	Rh5+ Kd6 Rxa5	0
+009lk	mateIn2	914	1R6/6pk/2p4p/3bP2r/5B1P/2P1RqP1/P4P1Q/6K1 b - - 3 40	f3d1 e3e1 d1e1	Qd1+ Re1 Qxe1#	1
+00MGA	mateIn2	915	r3r1k1/6b1/p2Nn2p/1P1Qp3/6nq/2P3P1/1PB2P2/R1B1R1K1 b - - 0 30	h4h2 g1f1 h2f2	Qh2+ Kf1 Qxf2#	1
+0000H	mateIn1	916	r4rk1/pp3ppp/8/2bqp2Q/3N4/P2Bn2P/1PPN1P2/R1B2RK1 b - - 0 15	d5g2	Qg2#	1
+002Mm	mateIn2	918	rn1qrk2/ppp3pQ/3p1pP1/3Pp3/2P1P3/8/PP3PP1/R1B1K3 w Q - 3 17	h7h8 f8e7 h8g7	Qh8+ Ke7 Qxg7#	1
+01ysM	rookEndgame	919	3r3k/4R1pp/p2P1p2/8/6P1/8/P6P/6K1 w - - 0 35	d6d7 h8g8 e7e8 g8f7 e8d8	d7 Kg8 Re8+ Kf7 Rxd8	0
+00C8Y	mateIn1	927	rnb2rk1/pp3p1p/3p2Pb/4p1q1/3pQ3/5N2/PPP1PPP1/RN2KB1R b KQ - 2 12	g5c1	Qc1#	1
+01Cds	promotion	928	8/pb3k2/3P4/3N2p1/4p3/2K4P/8/8 w - - 2 46	d6d7 b7d5 d7d8q	d7 Bxd5 d8=Q	0
+03IYz	rookEndgame	933	6k1/p4p1p/6p1/3r4/5P2/PPprR1P1/5P1P/2R3K1 b - - 0 34	d3d1 c1d1 d5d1 g1g2 c3c2	Rd1+ Rxd1 Rxd1+ Kg2 c2	0
+09Lzt	quietMove	933	8/8/1K5p/6p1/8/2P3kP/P7/8 b - - 0 45	g3h3 b6b5 g5g4 c3c4 g4g3 c4c5 g3g2	Kxh3 Kb5 g4 c4 g3 c5 g2	0
+01IKM	promotion	934	8/2Q2pkp/6p1/8/4Pp2/7P/r1p3P1/7K b - - 1 40	a2a1 h1h2 c2c1q c7c1 a1c1	Ra1+ Kh2 c1=Q Qxc1 Rxc1	0
+028i3	rookEndgame	934	8/p1r1kRpp/R1r1P3/8/1p6/6P1/5P1P/6K1 b - - 2 36	e7e6 a6c6 c7c6	Kxe6 Rxc6+ Rxc6	0
+00F6y	sacrifice	937	2k3r1/pppb1prp/1q6/8/Q7/2P1R1P1/P4P1P/4R1K1 w - - 4 24	e3e8 d7e8 e1e8 g8e8 a4e8	Re8+ Bxe8 Rxe8+ Rxe8 Qxe8#	1
+00JfN	mateIn2	937	r6r/1bpnk3/1p1pB3/pP1P4/P3PQP1/2b2N1q/2P2P2/R3R1K1 w - - 0 25	f4f7 e7d8 f7d7	Qf7+ Kd8 Qxd7#	1
+00ybx	deflection	937	6k1/p7/2p1r1bp/3p2p1/8/1PP3BP/P4P2/4RK2 b - - 1 35	g6d3 f1g2 e6e1	Bd3+ Kg2 Rxe1	0
+0BhUs	quietMove	937	8/8/6p1/7p/7P/2K4k/P7/8 w - - 0 63	a2a4 h3h4 a4a5 g6g5 a5a6 g5g4 a6a7 g4g3 a7a8q	a4 Kxh4 a5 g5 a6 g4 a7 g3 a8=Q	0
+05psn	quietMove	939	6k1/5p2/6p1/K1R2r1p/1P6/8/8/8 w - - 0 44	c5f5 g6f5 b4b5 f5f4 b5b6 g8g7 b6b7	Rxf5 gxf5 b5 f4 b6 Kg7 b7	0
+01zpX	intermezzo	940	r3k2r/pp1q1ppp/8/3Qb3/8/2N5/PP3PPP/R3K2R b KQkq - 0 14	e5c3 b2c3 d7d5	Bxc3+ bxc3 Qxd5	0
+00Htd	intermezzo	943	rnbqk2r/1p3ppp/p4b2/2PQ4/8/2N2N2/PP2PPPP/R3KB1R b KQkq - 0 9	f6c3 b2c3 d8d5	Bxc3+ bxc3 Qxd5	0
+00lap	rookEndgame	945	8/8/2k3r1/R7/P2p3p/3K4/8/8 w - - 0 46	a5a6 c6d7 a6g6	Ra6+ Kd7 Rxg6	0
+01S2P	sacrifice	945	r4rk1/5qpp/p1p1p3/3pB3/6Q1/4R3/PPP2PPP/R5K1 b - - 5 18	f7f2 g1h1 f2f1 a1f1 f8f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+00RiT	rookEndgame	947	8/pp1k1p2/4p3/2ppPr1r/7P/2P2pP1/P1P5/2K1RR2 w - - 0 23	g3g4 f5e5 g4h5	g4 Rxe5 gxh5	0
+02CA5	deflection	947	rnb1k2r/pp1p1ppp/2p2B2/q2Pp3/2P5/2P5/P3PPPP/R2QKBNR b KQkq - 0 7	a5c3 d1d2 c3a1	Qxc3+ Qd2 Qxa1+	0
+09HOf	intermezzo	958	r3k2r/pp3pp1/2nbp2p/8/3qB3/P5PP/1P3P2/R2QK1NR w KQkq - 0 14	e4c6 b7c6 d1d4	Bxc6+ bxc6 Qxd4	0
+01bFi	deflection	959	8/5k2/6RK/8/8/3r4/8/8 b - - 2 58	d3h3 h6g5 h3g3 g5f4 g3g6	Rh3+ Kg5 Rg3+ Kf4 Rxg6	0
+0Dh6K	intermezzo	959	4rr1k/pBp3p1/7p/2p2p2/2Pp3P/3n2P1/PP3P2/3RR1K1 w - - 0 24	e1e8 f8e8 d1d3	Rxe8 Rxe8 Rxd3	0
+03FLH	sacrifice	960	8/8/5pK1/4kP2/4b1BP/4p1P1/1P6/8 b - - 2 48	e4f5 g4f5 e3e2 h4h5 e2e1q	Bxf5+ Bxf5 e2 h5 e1=Q	0
+02gbF	pin	962	2k2b1r/7p/p2p4/2pB2R1/3pP3/1P1P4/2PK1P2/8 b - - 0 33	f8h6 f2f4 h6g5	Bh6 f4 Bxg5	0
+00ZPK	sacrifice	964	5r2/R2R1pk1/P7/5p2/6p1/1KP5/5r2/8 w - - 0 45	d7f7 f8f7 a7f7 g7f7 a6a7	Rxf7+ Rxf7 Rxf7+ Kxf7 a7	0
+01VvX	discoveredAttack	964	5rk1/pp3Npp/3p2r1/8/bnN5/8/5RP1/5RK1 w - - 0 27	f7h6 g7h6 f2f8 g8g7 f1f7	Nh6+ gxh6 Rxf8+ Kg7 R1f7#	1
+01vlR	discoveredAttack	964	1r2k1nr/N3pp1p/6p1/8/8/8/PbP2PPP/1RB1K2R b Kk - 1 14	b2c3 e1e2 b8b1	Bc3+ Ke2 Rxb1	0
+07ME7	intermezzo	969	r4r1k/p2Bbp1p/2b5/1p1p2Q1/3P4/2N4P/PPP3P1/2KR3R b - - 0 25	e7g5 c1b1 c6d7	Bxg5+ Kb1 Bxd7	0
+00Aae	promotion	973	1R6/1P6/4pkp1/5p2/3P4/3KP2p/8/1r6 w - - 0 44	b8f8 f6e7 b7b8q b1b8 f8b8	Rf8+ Ke7 b8=Q Rxb8 Rxb8	0
+00QW1	rookEndgame	973	8/3r1ppp/4p3/k3P3/pR2R2P/2P5/3r1PP1/2K5 b - - 5 31	d2d1 c1b2 d7d2 b2a3 d1a1	Rd1+ Kb2 R7d2+ Ka3 Ra1#	1
+05HlX	defensiveMove	973	8/8/6p1/1k5p/3pKP1P/8/8/8 w - - 0 52	e4d4 b5c6 d4e5	Kxd4 Kc6 Ke5	0
+000pA	mateIn1	975	5rk1/5pp1/7p/3p4/1KpPn3/4PPP1/1P2N1P1/r4R1R b - - 0 24	f8b8	Rb8#	1
+01Ag5	discoveredAttack	980	2k2r1r/p2n3p/1pqbQ3/8/3P4/2P2N2/P2B1PPP/R4RK1 b - - 0 19	d6h2 f3h2 c6e6	Bxh2+ Nxh2 Qxe6	0
+0F9xB	intermezzo	983	r1bqk2r/pp3ppp/2n2b2/1B1Q4/8/2N1P3/PP3PPP/R3K1NR b KQkq - 0 10	f6c3 b2c3 d8d5	Bxc3+ bxc3 Qxd5	0
+0BZVZ	quietMove	984	8/8/8/p1p3K1/P6P/1k6/8/8 b - - 1 55	c5c4 h4h5 c4c3 h5h6 c3c2	c4 h5 c3 h6 c2	0
+01fG3	pin	987	1kq1Q3/2p5/1p3p1p/4p3/8/2P1n3/PP1R2rP/7K w - - 4 32	d2d8 c8d8 e8d8	Rd8 Qxd8 Qxd8+	0
+00Foc	mateIn2	990	r1b1r2k/p1p2p1p/2q1N3/7p/8/b1NPB3/PP3P1P/R3K1R1 w Q - 2 19	e3d4 f7f6 d4f6	Bd4+ f6 Bxf6#	1
+0092z	mateIn2	991	2r3k1/3R1ppp/p1q5/2p2Q2/P7/7P/5PP1/6K1 w - - 4 27	f5f7 g8h8 f7g7	Qxf7+ Kh8 Qxg7#	1
+04EKu	defensiveMove	991	8/1p3k2/p2p1np1/3P4/1P2BP2/5K2/P7/8 b - - 5 38	f6e4 f3e4 f7f6	Nxe4 Kxe4 Kf6	0
+00CtS	mateIn2	993	Q7/5qk1/p2p4/b1p1pr2/P7/6P1/4KP1R/8 w - - 4 39	a8h8 g7g6 h8h6	Qh8+ Kg6 Qh6#	1
+00HZa	fork	995	6k1/6pp/1p6/p1n5/4q3/1P2pN2/P4PPP/3Q2K1 w - - 0 29	d1d8 g8f7 f3g5 f7g6 g5e4	Qd8+ Kf7 Ng5+ Kg6 Nxe4	0
+0BaF8	quietMove	996	8/6pk/7p/pRp5/8/3p3P/P5P1/7K b - - 1 44	d3d2 b5b1 c5c4 b1d1 c4c3	d2 Rb1 c4 Rd1 c3	0
+00XL2	pin	999	2kr3r/ppp3pp/6q1/3Pnp2/1PPQp3/7P/P3NPP1/R4RK1 b - - 2 17	e5f3 g1h1 f3d4	Nf3+ Kh1 Nxd4	0
+02OoP	pin	999	1q4k1/5pp1/R3p2p/p1r5/P3Q3/6PP/5P1K/8 w - - 1 34	a6a8 b8a8 e4a8	Ra8 Qxa8 Qxa8+	0
+00oYS	promotion	1000	8/3KP1k1/8/8/8/8/2p1R3/2r5 b - - 11 59	c1d1 d7e6 c2c1q	Rd1+ Ke6 c1=Q	0
+01SLc	deflection	1000	8/3k1p2/3Pb3/4P1p1/N7/4K3/8/8 w - - 10 55	a4c5 d7c6 c5e6	Nc5+ Kc6 Nxe6	0
+01XCL	promotion	1000	4r2k/4P1p1/1p1p3p/p3pQ2/P3n3/7P/1P3PPK/2r5 w - - 0 30	f5f8 e8f8 e7f8q	Qf8+ Rxf8 exf8=Q+	0
+00Pc8	fork	1005	r1b2r2/pp1n2k1/2p3pp/4Np2/2BP4/8/PP4PP/2KRR3 w - - 1 19	e5d7 c8d7 e1e7 g7f6 e7d7	Nxd7 Bxd7 Re7+ Kf6 Rxd7	0
+0D4NL	intermezzo	1006	r1b1r1k1/pp1np2p/2pp1pp1/6bB/2P4P/P1NPQ1P1/1P2PP2/2KR3R b - - 0 17	g5e3 f2e3 g6h5	Bxe3+ fxe3 gxh5	0
+00Nej	fork	1007	6k1/1p3pp1/pB2q2p/2P1b3/1P6/6QP/4r1P1/3R3K w - - 5 34	d1d8 g8h7 g3d3 e6g6 d3e2	Rd8+ Kh7 Qd3+ Qg6 Qxe2	0
+017Ut	discoveredAttack	1008	3r3r/pp3pp1/5k2/2Qbq3/3N4/5PP1/PPP1N2p/R3R2K b - - 0 22	d5f3 d4f3 e5c5	Bxf3+ Nxf3 Qxc5	0
+01vCu	sacrifice	1008	rn2r1k1/ppp2ppp/3p4/4q3/4P3/4BQP1/P1P4P/R4RK1 w - - 4 18	f3f7 g8h8 f7f8 e8f8 f1f8	Qxf7+ Kh8 Qf8+ Rxf8 Rxf8#	1
+00Gvp	fork	1013	8/2kn1p2/8/3P4/R7/2PKN3/1r6/8 b - - 14 70	d7c5 d3d4 c5a4	Nc5+ Kd4 Nxa4	0
+01kih	deflection	1013	6k1/pp3pp1/1n4p1/2p5/6P1/1B3PKP/PP1r4/4R3 w - - 6 29	e1e8 g8h7 b3f7	Re8+ Kh7 Bxf7	0
+00FH6	mateIn1	1014	r6r/1q2bpk1/7p/p1p1pPpn/Pp2P1nP/1P1B1N2/1BP3P1/3RR1QK b - - 8 30	h5g3	Ng3#	1
+00DPI	fork	1015	3r2k1/1B3p1p/6p1/3N4/3p2r1/8/5KP1/3R4 w - - 0 36	d5f6 g8g7 f6g4	Nf6+ Kg7 Nxg4	0
+02sY0	deflection	1015	5rk1/pp4pp/3qQ3/6N1/3r4/1P3BP1/P5KP/R7 b - - 0 22	d6e6 g5e6 d4d2 g2h3 f8f3	Qxe6 Nxe6 Rd2+ Kh3 Rxf3	0
+001om	mateIn2	1016	5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26	c5f2 g2g3 f2g3	Bf2+ g3 Bxg3#	1
+00E29	discoveredAttack	1016	r1b2rk1/4bppp/p1n5/3q4/Pp6/3B1N2/1B3PPP/R2Q1RK1 w - - 0 18	d3h7 g8h7 d1d5	Bxh7+ Kxh7 Qxd5	0
+03BNm	pin	1016	1r5k/p1p4p/2p3r1/3pR1n1/5p2/1NP2P2/PP4PP/R1B3K1 b - - 0 25	g5f3 g1h1 f3e5	Nxf3+ Kh1 Nxe5	0
+039sR	sacrifice	1017	6k1/p2q2pp/8/4pN2/3b2P1/2pQ3P/P1P2P2/6K1 b - - 1 30	d4f2 g1f2 d7d3 c2d3 c3c2	Bxf2+ Kxf2 Qxd3 cxd3 c2	0
+003jv	fork	1018	7R/1p2k2p/p2n2p1/4K3/8/6P1/P6P/8 b - - 11 37	d6f7 e5e4 f7h8	Nf7+ Ke4 Nxh8	0
+02myt	defensiveMove	1018	8/8/5r2/1p1pBk2/p1pP4/P1P2K2/1P6/8 w - - 0 47	e5f6 f5f6 f3f4	Bxf6 Kxf6 Kf4	0
+00yPS	discoveredAttack	1019	5k2/p3pp2/7p/2Qp1P2/6q1/8/2K5/8 w - - 0 44	c5c8 f8g7 f5f6 g7f6 c8g4	Qc8+ Kg7 f6+ Kxf6 Qxg4	0
+02zve	promotion	1020	8/8/8/P1k3p1/3p4/3K1p1P/2N5/8 b - - 3 53	f3f2 d3e2 d4d3 e2d3 f2f1q	f2 Ke2 d3+ Kxd3 f1=Q+	0
+01Pkt	defensiveMove	1021	8/p6p/6p1/1P2p3/Pk2K3/5P2/6PP/8 b - - 5 34	b4a4 e4e5 a4b5 f3f4 a7a5	Kxa4 Kxe5 Kxb5 f4 a5	0
+009bR	mateIn2	1024	4r2k/3q3r/1p4pQ/p1pP4/2P4P/1N4p1/PP3RK1/8 w - - 2 38	f2f8 e8f8 h6f8	Rf8+ Rxf8 Qxf8#	1
+003Jb	fork	1025	6k1/Q2bqr1p/2rpp1pR/p7/Pp2P3/1B3P2/1PP3P1/2KR4 b - - 7 22	e7g5 c1b1 g5h6	Qg5+ Kb1 Qxh6	0
+00xmm	pin	1025	r6r/ppk3pp/2pb4/4P3/8/6PQ/PP3PKP/R1Bq4 w - - 0 25	e5d6 d1d6 c1f4 d6f4 g3f4	exd6+ Qxd6 Bf4 Qxf4 gxf4	0
+05ykT	defensiveMove	1025	1k6/2pr1p2/6p1/p1Q1P2p/P2PqP2/6P1/1PPR2P1/1K6 b - - 10 30	e4e1 b1a2 e1d2 c5b5 b8c8	Qe1+ Ka2 Qxd2 Qb5+ Kc8	0
+003o0	fork	1026	r1bqk2r/pp1nbppp/3p4/1B1p4/3P1B2/5N2/PPP2PPP/R2QK2R b KQkq - 3 9	d8a5 d1d2 a5b5	Qa5+ Qd2 Qxb5	0
+02SpU	promotion	1026	6k1/ppKPR3/8/1P5p/P4P2/2p5/7P/3r4 b - - 2 50	c3c2 c7b7 c2c1q	c2 Kxb7 c1=Q	0
+05x7b	defensiveMove	1026	r1b1r2k/pp6/3p1Q1b/2p1N3/1q2P3/8/PPP2PPP/1R3K1R b - - 0 20	h6g7 f6h4 h8g8	Bg7 Qh4+ Kg8	0
+03Fdm	intermezzo	1028	r1bqk2r/pp3ppp/5b2/3Q4/8/2N1P3/PP3PPP/R3KB1R b KQkq - 0 11	f6c3 b2c3 d8d5	Bxc3+ bxc3 Qxd5	0
+091Wn	intermezzo	1031	rnbqk2r/pp3pp1/5b1p/2pB4/8/2NP2P1/PPP2P1P/R2QK1NR b KQkq - 0 9	f6c3 b2c3 d8d5	Bxc3+ bxc3 Qxd5	0
+001wr	fork	1033	r4rk1/p3ppbp/Pp1q1np1/3PpbB1/2B5/2N2P2/1PPQ2PP/3RR1K1 b - - 0 18	d6c5 g1h1 c5c4	Qc5+ Kh1 Qxc4	0
+003AX	mateIn1	1033	2r2rk1/5ppp/bq2p3/p2pP1N1/Pb1p2P1/1P2P2P/2QN4/2R1K2R w K - 0 19	c2h7	Qxh7#	1
+001w5	mateIn2	1034	1rb3k1/q4rP1/4p2p/3p3p/3P1P2/2P5/2QK3P/3R2R1 w - - 1 30	c2h7 g8h7 g7g8q	Qh7+ Kxh7 g8=Q#	1
+03R4G	rookEndgame	1034	8/5p2/8/4kP2/6P1/R2K4/P7/6r1 b - - 0 45	g1g3 d3e2 g3a3	Rg3+ Ke2 Rxa3	0
+00Bm8	mateIn1	1039	8/6kp/4b1q1/1p6/1PpPN2Q/2P1P3/r5P1/5RK1 b - - 0 34	g6g2	Qxg2#	1
+00ZSZ	defensiveMove	1039	3r4/6pp/pNnNpk2/1p6/3p1R2/8/PPP2PPK/8 b - - 5 32	f6e5 d6f7 e5f4 f7d8 c6d8	Ke5 Nf7+ Kxf4 Nxd8 Nxd8	0
+00Tdk	pin	1040	r6r/4kppp/2pNpnq1/p1P1n3/8/B3P3/PP1Q1PPP/3R1RK1 b - - 8 20	e5f3 g1h1 f3d2	Nf3+ Kh1 Nxd2	0
+008tL	rookEndgame	1041	8/7k/R6p/3p4/5r2/2P1p2P/P5P1/6K1 b - - 0 40	e3e2 a6e6 f4f1	e2 Re6 Rf1+	0
+03RFD	sacrifice	1041	r4r1k/6p1/p6p/4Q3/3P4/P1P1R3/2q2PPP/R5K1 b - - 0 23	c2f2 g1h1 f2f1 a1f1 f8f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+02a9L	pin	1042	7k/1p1rp1bp/pB4p1/4rp2/P4Q2/2P4P/1P3PP1/4R1K1 b - - 1 34	e5e1 g1h2 g7e5 f4e5 e1e5	Rxe1+ Kh2 Be5 Qxe5+ Rxe5	0
+00WG3	pin	1043	8/pk1r1Rp1/1p2p2p/4P1bP/4N3/8/PP6/1K1r1R2 w - - 5 34	f1d1 d7f7 e4d6 b7c7 d6f7	Rxd1 Rxf7 Nd6+ Kc7 Nxf7	0
+00GyL	mateIn2	1046	8/1p6/p2q3p/5rk1/1PpNQ1n1/P1P5/6K1/8 w - - 0 41	e4f5 g5h4 d4f3	Qxf5+ Kh4 Nf3#	1
+007hv	mateIn1	1048	6k1/5p1p/1p4p1/p1bN1p2/2Pq1P2/1PQ4P/1P4P1/7K b - - 2 32	d4g1	Qg1#	1
+01A3W	rookEndgame	1048	4r3/pp5p/4k3/2p1r3/3p4/PP1P4/3KR2P/5R2 w - - 2 32	e2e5 e6e5 f1e1 e5d6 e1e8	Rxe5+ Kxe5 Re1+ Kd6 Rxe8	0
+02Wbe	deflection	1049	8/8/2k5/P2RK1p1/8/5P2/r7/8 b - - 6 57	a2e2 e5d4 e2d2 d4e3 d2d5	Re2+ Kd4 Rd2+ Ke3 Rxd5	0
+00yIS	deflection	1050	7k/p5p1/5q1p/8/P1b5/3rQ1RP/6BK/8 w - - 7 43	e3e8 c4g8 g3d3	Qe8+ Bg8 Rxd3	0
+00LNB	mateIn2	1051	kr6/1pR4p/p4R2/n7/P3p3/3rB3/6PP/6K1 w - - 1 39	f6a6 b7a6 c7a7	Rxa6+ bxa6 Ra7#	1
+01oGn	promotion	1051	N1b4r/pp2kppp/4p3/8/3P4/Q1q1P3/2pN1PPP/R3KB1R b KQ - 7 19	c3a3 a1a3 c2c1q	Qxa3 Rxa3 c1=Q+	0
+00Gt0	discoveredAttack	1052	R7/4k3/5p2/3p2p1/4b2p/2K1PP1P/6P1/8 b - - 0 47	d5d4 c3d4 e4a8	d4+ Kxd4 Bxa8	0
+06Qtv	intermezzo	1052	r1bqk1nr/ppp2p1p/6p1/3Qb3/8/2N1PP2/PPP3PP/R3KBNR b KQkq - 0 8	e5c3 b2c3 d8d5	Bxc3+ bxc3 Qxd5	0
+00Evs	fork	1054	5qk1/pQ3p2/7p/b2N1bp1/P3r3/5K2/7P/R4B2 w - - 0 25	d5f6 g8h8 f6e4	Nf6+ Kh8 Nxe4	0
+06EjQ	quietMove	1055	8/p1p5/8/5pK1/4kP2/8/P6P/8 b - - 2 41	c7c5 h2h4 c5c4 h4h5 c4c3 h5h6 c3c2 h6h7 c2c1q	c5 h4 c4 h5 c3 h6 c2 h7 c1=Q	0
+02iWd	pin	1056	5rk1/pp3ppp/2prqn2/4p3/1P6/2N1P1Q1/P4RPP/5RK1 w - - 2 24	f2f6 e6f6 f1f6	Rxf6 Qxf6 Rxf6	0
+04jmi	intermezzo	1057	2r5/4k3/7p/p2R1p1n/P4P2/N7/5P1P/6K1 b - - 0 32	c8c1 g1g2 h5f4 g2g3 f4d5	Rc1+ Kg2 Nxf4+ Kg3 Nxd5	0
+0Ef1B	intermezzo	1057	8/8/3N4/2p5/2PkP1P1/R6B/6PK/r3r3 b - - 0 45	e1h1 h2g3 a1a3	Rh1+ Kg3 Rxa3+	0
+07AFw	intermezzo	1058	2k2r2/ppp2Rp1/7p/2brp3/4P3/3P4/PPnB2PP/1R3K2 w - - 0 18	f7f8 c5f8 e4d5	Rxf8+ Bxf8 exd5	0
+0112g	rookEndgame	1061	7R/8/8/8/r2k4/4p3/8/4K3 w - - 2 58	h8h4 d4c3 h4a4	Rh4+ Kc3 Rxa4	0
+02ffy	deflection	1064	5rk1/1p3rpp/p5p1/2pBq3/2Pb4/1Q4P1/PP3PP1/4RRK1 b - - 11 26	d4f2 f1f2 e5e1 g1h2 e1f2	Bxf2+ Rxf2 Qxe1+ Kh2 Qxf2	0
+03a1M	sacrifice	1064	r5k1/ppp1Qppp/1q6/6r1/2P2R2/2P1P2P/PB3PP1/1b4K1 w - - 0 23	e7f7 g8h8 f7f8 a8f8 f4f8	Qxf7+ Kh8 Qf8+ Rxf8 Rxf8#	1
+003jb	fork	1067	r3kb1r/p4ppp/b3p3/2pq4/3Q4/4BN2/PPP2PPP/R3K2R w KQkq - 0 12	d4a4 a6b5 a4b5	Qa4+ Bb5 Qxb5+	0
+003r5	fork	1068	r2qr1k1/ppp2ppp/4P3/8/1nP2Q2/2N2N1P/PP3KP1/R4R2 b - - 0 15	b4d3 f2g1 d3f4	Nd3+ Kg1 Nxf4	0
+0D68N	intermezzo	1068	2r3k1/1Q3pb1/p5pp/2p1P3/2q2P2/5K1P/1PP3P1/3r3R w - - 0 31	b7c8 g8h7 h1d1	Qxc8+ Kh7 Rxd1	0
+01pl8	pin	1069	3r4/pR4p1/2p2N1k/4p2p/2B1Pn1N/1P6/P1P2PPP/3R2K1 b - - 0 31	d8d1 c4f1 f4e2 g1h1 d1f1	Rxd1+ Bf1 Ne2+ Kh1 Rxf1#	1
+02vy3	quietMove	1071	8/7p/2Pk3K/p1nB4/2P5/6PP/5P2/8 b - - 2 46	a5a4 h6h7 a4a3	a4 Kxh7 a3	0
+0CtLj	intermezzo	1075	3r2k1/pb3p2/1p6/6b1/8/2r1P3/2Q2PPP/qNKR3R w - - 0 29	d1d8 g5d8 c2c3	Rxd8+ Bxd8 Qxc3	0
+00AfZ	mateIn1	1076	2r3kq/Q7/8/1brpN3/5Pp1/4P1P1/6K1/1B6 w - - 0 44	a7f7	Qf7#	1
+00JaW	rookEndgame	1080	8/8/rk5p/3R2p1/4p1P1/4P3/3K4/8 w - - 0 49	d5d6 b6a5 d6a6 a5a6 d2c3 a6b7 c3d4	Rd6+ Ka5 Rxa6+ Kxa6 Kc3 Kb7 Kd4	0
+00PGi	fork	1081	3r1q1k/p1pb2pp/1pnp4/6N1/5B2/1Q4P1/PP4PP/4R2K w - - 0 25	g5f7 f8f7 b3f7	Nf7+ Qxf7 Qxf7	0
+01vel	promotion	1084	q5k1/Pr1Q1pp1/5bb1/3p4/8/3pB2P/5PP1/R5K1 w - - 2 32	d7b7 a8b7 a7a8q b7a8 a1a8	Qxb7 Qxb7 a8=Q+ Qxa8 Rxa8+	0
+02q6M	rookEndgame	1084	8/5pk1/1R4p1/6K1/6PP/8/1P6/5r2 b - - 2 39	f7f6 b6f6 f1f6	f6+ Rxf6 Rxf6	0
+008Y3	discoveredAttack	1085	r5k1/1p1r1pp1/p3pnp1/2qN4/8/1Q5P/PP3PP1/3RR1K1 w - - 0 25	d5f6 g7f6 d1d7	Nxf6+ gxf6 Rxd7	0
+04Nyf	promotion	1086	8/p3P1k1/4q1r1/1p6/2pP1Qp1/P2p1P2/1P3KP1/8 w - - 0 39	f4f8 g7h7 e7e8q	Qf8+ Kh7 e8=Q	0
+00AoZ	deflection	1088	8/1R6/p1pk4/2q3bp/1QP5/P7/KP6/3r4 w - - 3 45	b7d7 d6d7 b4c5	Rd7+ Kxd7 Qxc5	0
+005nD	mateIn2	1089	3rk2r/2qn2p1/p1Q1p3/3n3p/8/8/PP4PP/5R1K w k - 0 24	c6e6 d5e7 e6f7	Qxe6+ Ne7 Qf7#	1
+02hRj	promotion	1090	8/R2P4/5p2/p2rk1p1/8/8/6P1/5K2 w - - 0 43	a7a5 d5a5 d7d8q	Rxa5 Rxa5 d8=Q	0
+00DEc	discoveredAttack	1091	8/p5pk/1p3b1p/3r3P/6P1/3nBN2/P4PK1/3R4 b - - 4 30	d3f4 e3f4 d5d1	Nf4+ Bxf4 Rxd1	0
+02ccm	defensiveMove	1091	8/8/4k2p/4p1p1/4P1P1/rK3P1P/8/8 w - - 0 48	b3a3 e6d7 a3b4 d7c6 b4c4	Kxa3 Kd7 Kb4 Kc6 Kc4	0
+030ui	pin	1091	2kr3r/pp1q1ppp/2pb1n2/3p4/6P1/2NB3P/PPPQ1P2/2KRR3 w - - 0 16	d3f5 d7f5 g4f5	Bf5 Qxf5 gxf5	0
+0039T	defensiveMove	1092	1r5r/p3kp2/4p2p/4P3/R4Pp1/6P1/P1P4P/4K2R b K - 2 25	b8b1 e1f2 b1h1 a4a7 e7f8	Rb1+ Kf2 Rxh1 Rxa7+ Kf8	0
+00J1Y	mateIn2	1093	1q3r2/p5k1/1p2pbpp/2p5/2P1p3/2P2PQP/PP3P2/6RK w - - 0 30	g3g6 g7h8 g6h6	Qxg6+ Kh8 Qxh6#	1
+02nyA	defensiveMove	1094	8/1p3Rp1/p1p3r1/P1P5/1P3k1K/7P/8/8 b - - 1 45	g6f6 f7f6 g7f6	Rf6 Rxf6+ gxf6	0
+03Hd9	defensiveMove	1095	8/8/4p3/8/1k1p4/2N5/2K2P2/8 b - - 0 55	d4c3 f2f4 b4c4	dxc3 f4 Kc4	0
+01OYe	defensiveMove	1098	8/p2Q2k1/1p2p1pn/1P1p1p1R/3P1P2/qN2r3/P1r3PP/R5K1 b - - 3 40	h6f7 h5h7 g7h7	Nf7 Rh7+ Kxh7	0
+03YmY	defensiveMove	1098	8/4R2p/8/8/4k1P1/7P/1r3p2/5K2 b - - 6 60	e4f3 e7f7 f3g3	Kf3 Rf7+ Kg3	0
+02ZJA	pin	1099	2kr4/1bp1n1pp/pp4q1/3Pn3/4PP2/2NB4/PP1Q2PP/2R1R1K1 b - - 0 18	e5f3 g1h1 f3d2	Nf3+ Kh1 Nxd2	0
+03LXp	sacrifice	1101	r5k1/ppb3p1/2pq2r1/3P1Q2/4p3/1P2P1PP/PB3P2/2R2RK1 b - - 0 27	g6g3 f2g3 d6g3 g1h1 g3h2	Rxg3+ fxg3 Qxg3+ Kh1 Qh2#	1
+01s5n	sacrifice	1102	3r4/p4ppk/2q4p/2NpPb2/1PPQ4/5P2/P6P/3R3K b - - 0 41	d5c4 d4d8 c6f3	dxc4 Qxd8 Qxf3+	0
+0050w	fork	1104	5rk1/1p2p2p/p2p4/2pPb2R/2P1P3/1P1BKPrR/8/8 w - - 5 31	h3g3 e5g3 h5g5 g8f7 g5g3	Rxg3+ Bxg3 Rg5+ Kf7 Rxg3	0
+027QT	quietMove	1105	rnb5/pp5p/1kp3p1/8/P2Q2r1/5P2/1P4PP/R1B2RK1 b - - 0 22	g4d4 c1e3 c6c5 e3d4 c5d4	Rxd4 Be3 c5 Bxd4 cxd4	0
+06Pl7	defensiveMove	1105	8/4R3/1BQ3k1/2P2n2/2K5/5r1p/5q1P/8 b - - 7 55	g6g5 c6f3 f2f3	Kg5 Qxf3 Qxf3	0
+00Ycz	sacrifice	1108	5k2/5r1p/pp2Q3/8/8/1P6/P1q2PPP/4R1K1 b - - 0 32	c2f2 g1h1 f2f1 e1f1 f7f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+00GuD	sacrifice	1109	1n5k/6p1/p2q1rPp/1ppB4/8/3P4/PPP1rPQ1/2K4R w - - 0 26	h1h6 g7h6 g6g7 h8h7 g7g8q	Rxh6+ gxh6 g7+ Kh7 g8=Q#	1
+000rO	fork	1110	3R4/8/8/KB2b3/1p6/1P2k3/3p4/8 b - - 0 58	e5c7 a5b4 c7d8	Bc7+ Kxb4 Bxd8	0
+00UHZ	discoveredAttack	1110	6k1/6p1/pp2np1p/8/2r1NR1P/6P1/1PP5/1K6 w - - 2 33	e4f6 g7f6 f4c4	Nxf6+ gxf6 Rxc4	0
+06eep	quietMove	1110	8/8/1K2p3/5p2/P2Pk3/8/8/8 w - - 2 44	a4a5 e4d4 a5a6 f5f4 a6a7 f4f3 a7a8q	a5 Kxd4 a6 f4 a7 f3 a8=Q	0
+02T47	pin	1111	r3k2r/pp1qppbp/2p2np1/4B3/3P4/2N2Q2/PPP3PP/R3R1K1 w kq - 5 15	e5f6 g7f6 f3f6	Bxf6 Bxf6 Qxf6	0
+00L84	rookEndgame	1112	6k1/5pp1/7p/2p5/2P5/1Rrp2PP/P4P2/5K2 b - - 1 37	c3c1 f1g2 d3d2	Rc1+ Kg2 d2	0
+01fHH	deflection	1112	r4rk1/pp3ppp/2p2q2/3p4/4n3/1P1BQN2/2K2PPP/3R3R b - - 3 18	f6c3 c2b1 c3b3	Qc3+ Kb1 Qxb3+	0
+01ghr	defensiveMove	1112	8/8/5k2/6p1/3rK1P1/5P2/8/8 w - - 0 69	e4d4 f6e6 d4e4	Kxd4 Ke6 Ke4	0
+01kSp	discoveredAttack	1112	8/6k1/2bb2pp/4pP2/6P1/3BBPKP/8/8 b - - 0 38	e5e4 f3f4 e4d3	e4+ f4 exd3	0
+03sKG	promotion	1113	8/8/3KR3/5pP1/1pk2P2/6n1/4r3/8 w - - 0 63	e6e2 g3e2 g5g6 c4c3 g6g7 b4b3 g7g8q	Rxe2 Nxe2 g6 Kc3 g7 b3 g8=Q	0
+0GIjw	intermezzo	1114	3r2k1/1p3pp1/1Q2p2p/p4q2/8/P5rP/5PP1/2R3K1 w - - 0 37	b6d8 g8h7 f2g3	Qxd8+ Kh7 fxg3	0
+0CHyU	intermezzo	1116	r2b2k1/5p1p/6p1/8/B7/8/P5PP/3R2K1 b - - 0 25	d8b6 g1h1 a8a4	Bb6+ Kh1 Rxa4	0
+00Mgf	mateIn2	1117	2RQ4/p4pp1/4p1kp/8/6PP/4qPK1/1r6/8 w - - 0 36	h4h5 g6h7 d8g8	h5+ Kh7 Qg8#	1
+01Nbh	promotion	1120	r5k1/P4pp1/4p2p/3p4/4n3/2q3P1/2P1QP1P/1R5K w - - 3 25	b1b8 a8b8 a7b8q	Rb8+ Rxb8 axb8=Q+	0
+01luH	quietMove	1124	2k5/p7/8/4P2p/2Q5/1PPqP1PK/7P/8 b - - 4 44	d3c4 b3c4 a7a5 h3h4 a5a4 h4h5 a4a3	Qxc4 bxc4 a5 Kh4 a4 Kxh5 a3	0
+03726	deflection	1124	2r1q2k/6b1/p5pp/1nQ1Nr2/5P2/2P5/PP4PP/R3R1K1 w - - 1 24	e5g6 e8g6 c5c8	Nxg6+ Qxg6 Qxc8+	0
+09M1j	quietMove	1124	8/8/8/8/6Kp/8/6kP/8 w - - 2 62	h2h3 g2f2 g4h4 f2f3 h4g5	h3 Kf2 Kxh4 Kf3 Kg5	0
+0BL69	quietMove	1125	8/8/8/7p/4K2k/5P2/8/8 b - - 1 51	h4g3 f3f4 h5h4 f4f5 h4h3 f5f6 h3h2 f6f7 h2h1q	Kg3 f4 h4 f5 h3 f6 h2 f7 h1=Q+	0
+02QrB	pin	1126	3r2k1/p5p1/6p1/b2r1p2/P4P2/1R1BP3/4K3/1R6 w - - 2 37	d3c4 g8f8 c4d5	Bc4 Kf8 Bxd5	0
+04H0e	intermezzo	1126	4r1k1/pp2qppp/2p5/3N3P/3b2n1/1P2P3/1P1K2P1/R3R3 w - - 0 24	d5e7 e8e7 e3d4	Nxe7+ Rxe7 exd4	0
+00L76	deflection	1127	5rk1/5p2/4p1p1/7R/2P5/2n2N2/5r2/2K4R w - - 0 38	h5h8 g8g7 h1h7 g7f6 h8f8	Rh8+ Kg7 R1h7+ Kf6 Rxf8	0
+00Aas	fork	1128	3r1rk1/1p2q1pp/5p2/8/1P1n4/6Q1/PPBB1PPP/R4RK1 b - - 0 20	d4e2 g1h1 e2g3 f2g3 d8d2	Ne2+ Kh1 Nxg3+ fxg3 Rxd2	0
+02tEk	sacrifice	1128	1r3rk1/p5pp/1qp5/4R3/8/PPQ5/2P2PPP/4R1K1 b - - 0 21	b6f2 g1h1 f2f1 e1f1 f8f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+017c1	rookEndgame	1129	8/8/8/1p6/3k4/2p4P/rP2RK2/8 w - - 2 50	b2c3 d4c3 e2a2	bxc3+ Kxc3 Rxa2	0
+006HV	mateIn2	1132	1r6/5k2/2Q1pNp1/p5Pp/1p2P2P/2P4R/KP3P2/3q4 b - - 0 31	b4b3 a2a3 d1a1	b3+ Ka3 Qa1#	1
+0071K	defensiveMove	1132	3N1r2/R7/kp6/p2pPp1Q/2pP2P1/2q5/2P5/2K5 b - - 1 38	a6a7 h5h7 a7a6	Kxa7 Qh7+ Ka6	0
+0088O	deflection	1132	7Q/2p5/1p2prp1/p4k1p/q4p1P/8/6RK/8 w - - 0 38	g2g5 f5e4 h8f6	Rg5+ Ke4 Qxf6	0
+001Wz	mateIn2	1134	6k1/5ppp/r1p5/p1n1rP2/8/2P2N1P/2P3P1/3R2K1 w - - 0 22	d1d8 e5e8 d8e8	Rd8+ Re8 Rxe8#	1
+002HE	mateIn1	1134	1qr2rk1/1p1p1ppp/pB2p1n1/7n/2P1P3/1Q2NP1P/PP2BKPb/3R1R2 b - - 2 20	b8g3	Qg3#	1
+009IO	mateIn2	1134	3r4/4kp1r/p2Np1p1/3bP3/P2n4/8/1P3RPP/5RK1 w - - 5 26	f2f7 h7f7 f1f7	Rxf7+ Rxf7 Rxf7#	1
+02TLp	quietMove	1134	8/8/5p2/1p5p/2k1KP2/P7/7P/8 b - - 0 36	c4b3 e4f5 b3a3 f5f6 b5b4 f6e7 b4b3 f4f5 b3b2 f5f6 b2b1q	Kb3 Kf5 Kxa3 Kxf6 b4 Ke7 b3 f5 b2 f6 b1=Q	0
+02YZr	promotion	1134	1bK5/pP3p2/B7/1P4p1/6k1/8/7p/8 w - - 0 44	c8b8 h2h1q b8a7 h1d1 b7b8q	Kxb8 h1=Q Kxa7 Qd1 b8=Q	0
+03Byg	deflection	1136	r1b3k1/pp3ppp/8/2q5/2B5/2b4P/P2N1PP1/4QRK1 w - - 0 21	e1e8 c5f8 c4f7 g8h8 e8f8	Qe8+ Qf8 Bxf7+ Kh8 Qxf8#	1
+0C4FM	intermezzo	1136	r2qk2r/pppnb3/2npp2p/4p3/4P3/3P1Q1P/PPP1NP2/RNB1K2R w KQkq - 0 11	f3h5 e8f8 c1h6 h8h6 h5h6	Qh5+ Kf8 Bxh6+ Rxh6 Qxh6+	0
+0BVjV	quietMove	1137	8/8/8/2K3p1/1P2Pk2/8/1PP5/8 b - - 2 46	g5g4 c5c6 g4g3 b4b5 g3g2 b5b6 g2g1q	g4 Kc6 g3 b5 g2 b6 g1=Q	0
+00OxK	fork	1139	3r2k1/1p3p2/p1n2P2/2P3P1/1PR1p3/P2pP3/3B4/6K1 b - - 1 33	c6e5 c4e4 e5f3 g1f2 f3d2	Ne5 Rxe4 Nf3+ Kf2 Nxd2	0
+00Uo9	discoveredAttack	1139	4Q3/4qppk/2p2b1p/1p2pP2/2r1B3/5P1P/6P1/5R1K w - - 4 34	e8e7 f6e7 f5f6 c4e4 f6e7	Qxe7 Bxe7 f6+ Rxe4 fxe7	0
+02N8e	promotion	1139	3r4/1Q1P2bk/p6p/1p4p1/2p5/8/PP1q1PPP/5RK1 w - - 1 29	b7e4 h7h8 e4e8 d8e8 d7e8q	Qe4+ Kh8 Qe8+ Rxe8 dxe8=Q+	0
+038TX	sacrifice	1140	3r2k1/5ppp/bQn1p3/8/8/Rp1q1NB1/3N1PPP/1R4K1 b - - 0 25	d3b1 d2b1 d8d1 f3e1 d1e1	Qxb1+ Nxb1 Rd1+ Ne1 Rxe1#	1
+00BJm	fork	1142	r4rk1/1Q2bppp/p1N1p3/1p1q4/2pP1n2/2P5/PP3PPP/R4RK1 w - - 2 19	c6e7 g8h8 e7d5	Nxe7+ Kh8 Nxd5	0
+01do1	promotion	1142	5rk1/n2P3p/1p2p1pQ/pP6/q3p1p1/8/5PPP/5RK1 w - - 0 35	h6f8 g8f8 d7d8q	Qxf8+ Kxf8 d8=Q+	0
+00PZo	deflection	1143	7r/8/3b4/3p1P2/6R1/2kN4/4KP2/8 b - - 0 67	h8e8 e2f3 c3d3	Re8+ Kf3 Kxd3	0
+01B6x	discoveredAttack	1143	6k1/1B2ppbp/p2p2p1/3P4/1P2P3/P3B1P1/4qP1P/1Q1b2K1 b - - 0 28	e2e1 g1g2 d1f3 g2f3 e1b1	Qe1+ Kg2 Bf3+ Kxf3 Qxb1	0
+02gYs	deflection	1143	8/3pr3/R4pk1/1p1BP1p1/4Kp2/P7/1P5P/8 b - - 0 43	e7e5 e4f3 e5d5	Rxe5+ Kf3 Rxd5	0
+03ney	intermezzo	1143	2R2rk1/5ppp/3qpn2/n7/3P4/4rPPP/4N1B1/2Q2RK1 w - - 0 24	c8f8 d6f8 c1e3	Rxf8+ Qxf8 Qxe3	0
+003jH	fork	1144	rn3rk1/p5pp/3N4/4np1q/5Q2/1P6/PB1P1KP1/2R4R b - - 1 25	e5d3 f2e3 d3f4 h1h5 f4h5	Nd3+ Ke3 Nxf4 Rxh5 Nxh5	0
+007QU	mateIn1	1144	2rq1rk1/1b5p/p3p3/1p1pBpp1/2nP2N1/1RP1PP2/P1Q3PP/3R2K1 w - - 0 23	g4h6	Nh6#	1
+01c3W	pin	1144	3r1rk1/ppp1qp1p/6p1/8/2B1p1b1/4P3/PPP2RPP/RN3QK1 b - - 1 17	d8d1 f1d1 g4d1	Rd1 Qxd1 Bxd1	0
+01tZ5	sacrifice	1144	1r4r1/2q2ppk/2pb1n2/1p2pN1p/4P3/4Q1RP/PP3PP1/R5K1 w - - 0 26	g3g7 g8g7 e3h6 h7g8 h6g7	Rxg7+ Rxg7 Qh6+ Kg8 Qxg7#	1
+009f8	mateIn2	1149	8/1p4p1/pb2pp1p/3n1k2/3P4/P3BN1P/1P2KPP1/8 w - - 1 27	f3h4 f5e4 f2f3	Nh4+ Ke4 f3#	1
+01bkF	discoveredAttack	1149	8/p1q3k1/6r1/3pp1R1/7Q/7P/P5PK/8 b - - 7 54	e5e4 h4g3 c7g3	e4+ Qg3 Qxg3+	0
+00n3G	pin	1151	1k4r1/7p/1p4r1/pPp1qp2/P1Pp1R2/3Q1RNP/2P4K/8 b - - 5 32	g6g3 f3g3 e5f4	Rxg3 Rxg3 Qxf4	0
+03XSU	sacrifice	1151	2r2bk1/1p3ppp/1P4b1/3Np3/2B5/1Q2P2P/3q1PP1/2R3K1 w - - 1 31	d5e7 f8e7 c4f7 g6f7 c1c8	Ne7+ Bxe7 Bxf7+ Bxf7 Rxc8+	0
+096Vs	quietMove	1151	8/6k1/7p/8/1R1K4/1P6/6r1/8 b - - 0 46	g2g4 d4c5 g4b4 c5b4 h6h5 b4c3 h5h4	Rg4+ Kc5 Rxb4 Kxb4 h5 Kc3 h4	0
+0Eqto	intermezzo	1151	r2qk1nr/pp2p2p/2n3p1/1B1Qb3/8/2N4P/PP3PP1/R1B1K2R b KQkq - 0 12	e5c3 b2c3 d8d5	Bxc3+ bxc3 Qxd5	0
+01x2C	rookEndgame	1154	2r5/4r3/3kP2p/pppPRRpP/3pKpP1/1P3P2/1P6/8 w - - 2 47	f5f7 e7f7 e6f7	Rf7 Rxf7 exf7	0
+02IJi	deflection	1154	3r2k1/p6p/1p4p1/3q1p2/8/3Q2PP/P4P2/4R1K1 w - - 0 29	e1e8 d8e8 d3d5	Re8+ Rxe8 Qxd5+	0
+02WQZ	promotion	1154	5rk1/3P1pbp/q3p1p1/3p4/rQ3P2/N1P1B3/PP4PP/R5K1 w - - 3 24	b4f8 g7f8 d7d8q	Qxf8+ Bxf8 d8=Q	0
+00GY4	mateIn1	1156	3k2r1/pR5R/3r4/4p3/7q/3Pn1PP/PP5K/8 w - - 0 28	b7b8	Rb8#	1
+02Ub7	deflection	1156	2r2nk1/p5pp/bp2p3/3pP1q1/3P4/1P3QP1/P2N2B1/5RK1 w - - 2 24	f3f7 g8h8 f7f8 c8f8 f1f8	Qf7+ Kh8 Qxf8+ Rxf8 Rxf8#	1
+07WSb	quietMove	1156	6K1/7p/5k2/7P/8/8/8/8 b - - 2 63	h7h6 g8f8 f6g5 f8e7 g5h5	h6 Kf8 Kg5 Ke7 Kxh5	0
+009uB	mateIn2	1157	3br1kr/7p/4p1pQ/P5P1/1B5P/P6q/5R2/6K1 w - - 2 36	f2f8 e8f8 h6f8	Rf8+ Rxf8 Qxf8#	1
+02FdM	deflection	1157	3rr1k1/5ppp/8/R7/3P4/P1PQ1qPP/1P3P2/3R2K1 b - - 2 28	e8e1 d1e1 f3d3	Re1+ Rxe1 Qxd3	0
+02vTI	deflection	1158	2k3r1/2p2pq1/p3p3/3p4/1PnP1P2/P1N1P3/4QKP1/R5R1 b - - 8 32	g7g3 f2f1 c4e3 e2e3 g3e3	Qg3+ Kf1 Nxe3+ Qxe3 Qxe3	0
+01yds	pin	1160	2r3k1/5p2/4b1p1/4P2p/3QKP2/6P1/7P/8 b - - 4 65	c8c4 d4c4 e6c4	Rc4 Qxc4 Bxc4	0
+02W8D	defensiveMove	1160	8/8/8/p7/PpK4R/1P6/5bk1/8 b - - 0 78	f2h4 c4b5 h4d8	Bxh4 Kb5 Bd8	0
+02zar	sacrifice	1160	r1bk1r2/pppp2pp/8/2PNQq2/8/8/PPP3PP/R1B1R1K1 b - - 0 17	f5f2 g1h1 f2f1 e1f1 f8f1	Qf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+02MwE	pin	1161	4rn1k/pb2r1pp/1p1q1p2/5P2/2BppN2/7R/PP1Q2PP/4R1K1 w - - 2 25	f4g6 f8g6 f5g6	Ng6+ Nxg6 fxg6	0
+01Qta	intermezzo	1162	6r1/8/p1p1k3/P1B3Rr/1P2pp1P/2P5/7K/6R1 b - - 0 44	h5h4 h2g2 g8g5	Rxh4+ Kg2 Rxg5+	0
+06AH0	defensiveMove	1162	4r1k1/pp3p1p/3p2p1/8/3n4/P2RN1q1/1P6/1B1Q2K1 w - - 1 34	e3g2 d4e2 d1e2 e8e2 d3g3	Ng2 Ne2+ Qxe2 Rxe2 Rxg3	0
+03WiF	intermezzo	1164	r4qk1/pp2r2p/4p1PQ/3pRpP1/3P4/2P5/PP6/5RK1 b - - 0 27	f8h6 g5h6 h7g6	Qxh6 gxh6 hxg6	0
+01Kz0	sacrifice	1165	4rr2/1Q4pk/R1p2q1p/8/8/1P1P4/2P2PPP/5RK1 b - - 4 29	f6f2 f1f2 e8e1 f2f1 e1f1	Qxf2+ Rxf2 Re1+ Rf1 Rexf1#	1
+06BMo	defensiveMove	1165	8/pq6/1p5P/5Q2/2P5/3k4/P3p1P1/7K b - - 1 41	b7e4 f5e4 d3e4	Qe4 Qxe4+ Kxe4	0
+01a8M	rookEndgame	1166	8/R4pkp/1p1R4/8/4PP1K/2r3rP/P7/8 b - - 0 34	g3h3 h4g5 c3g3 g5f5 h3h5	Rxh3+ Kg5 Rcg3+ Kf5 Rh5#	1
+009oc	mateIn2	1167	5Q2/pbp3np/1p1pq1pk/1P6/P6P/6K1/8/8 w - - 0 33	f8f4 g6g5 f4g5	Qf4+ g5 Qxg5#	1
+02GkM	defensiveMove	1168	1r1qkb1r/1p3ppp/4b3/p2pP3/P7/1QN5/1P3PPP/R1B2RK1 b k - 4 15	d5d4 b3b5 e6d7 b5d3 d4c3	d4 Qb5+ Bd7 Qd3 dxc3	0
+01nyk	quietMove	1169	8/1k6/1P1Kp1p1/3pP3/7P/8/8/8 b - - 2 48	d5d4 d6e6 d4d3	d4 Kxe6 d3	0
+0240A	deflection	1170	3b4/3P1k2/2pB4/1p1bK1p1/2p3B1/2P5/P4P2/8 b - - 3 47	d8f6 e5f5 d5e6 f5e4 e6g4	Bf6+ Kf5 Be6+ Ke4 Bxg4	0
+0Fqs7	intermezzo	1170	5rk1/pp1b1ppp/1q2p1n1/3pP3/PP1Q1P2/2r5/4B1PP/RN3RK1 w - - 0 16	d4b6 a7b6 b1c3	Qxb6 axb6 Nxc3	0
+00Y6y	discoveredAttack	1171	5k2/5pp1/8/1p2N3/1P6/7P/3nR1PK/2r5 b - - 2 48	d2f1 h2g1 f1g3 g1f2 g3e2	Nf1+ Kg1 Ng3+ Kf2 Nxe2	0
+00mvP	discoveredAttack	1171	r1b2k1r/pppp2pp/5q2/4n3/2BQ4/8/PPP2PPP/RN2R1K1 b - - 0 13	e5f3 g2f3 f6d4	Nf3+ gxf3 Qxd4	0
+023eI	defensiveMove	1171	7k/p6p/1p1b4/8/1P1pBPq1/3Q4/P6P/7K w - - 3 31	d3d4 g4g7 d4d6 g7a1 h1g2	Qxd4+ Qg7 Qxd6 Qa1+ Kg2	0
+02CNX	pin	1171	8/5k2/1p4p1/1R1K2P1/r6P/8/8/8 b - - 12 58	a4a5 b5a5 b6a5	Ra5 Rxa5 bxa5	0
+00byq	pin	1173	2r3k1/2r1bppp/3ppn2/qp6/4P3/1Q2B1P1/PP3PBP/1RR3K1 b - - 6 21	c7c1 b1c1 c8c1 e3c1 a5e1 g2f1 e1c1	Rxc1+ Rxc1 Rxc1+ Bxc1 Qe1+ Bf1 Qxc1	0
+01vYl	deflection	1174	r6r/p1p3k1/1p1qpbp1/8/3P2R1/2P2P2/PPQ2P1P/2KR4 w - - 0 19	c2g6 g7f8 g6f6	Qxg6+ Kf8 Qxf6+	0
+0048h	rookEndgame	1175	4r3/p5k1/2R4p/2Pp4/1P1pr1P1/P6P/8/3R3K b - - 0 35	e4e1 d1e1 e8e1 h1g2 d4d3	Re1+ Rxe1 Rxe1+ Kg2 d3	0
+01M89	pin	1175	8/2p5/1p2B3/p7/5r2/P4p2/1PP1N2k/1K4R1 b - - 2 59	f3e2 g1e1 f4f1 b1c1 f1e1	fxe2 Re1 Rf1 Kc1 Rxe1+	0
+08s4P	quietMove	1175	8/8/8/p7/1pPk2p1/1P2p1P1/P2K4/8 w - - 0 52	d2e2 d4e4 c4c5 e4d5 e2e3	Ke2 Ke4 c5 Kd5 Kxe3	0
+01gyY	discoveredAttack	1177	8/R1b3r1/8/1pPk4/1P2p3/P3B3/8/4K3 b - - 5 42	c7g3 e1f1 g7a7	Bg3+ Kf1 Rxa7	0
+08wqk	intermezzo	1178	1r6/pP3r1k/6pp/3qN3/3P4/6Q1/P5PP/6K1 w - - 0 28	g3g6 h7h8 e5f7 d5f7 g6f7	Qxg6+ Kh8 Nxf7+ Qxf7 Qxf7	0
+00f1Y	discoveredAttack	1179	2r5/p2n1pkp/4p1p1/2Np4/1r6/1P1K1P1P/P3R1P1/2R5 w - - 6 37	c5e6 f7e6 c1c8	Nxe6+ fxe6 Rxc8	0
+00d9q	deflection	1180	1r3r2/Q1qk3p/2pp1npb/2p2P2/8/2N5/PP3PPP/4RRK1 w - - 1 20	e1e7 d7e7 a7c7	Re7+ Kxe7 Qxc7+	0
+03mei	defensiveMove	1182	r1bkr3/ppp2ppp/8/8/8/4P1P1/PP1P1bBP/R1Bn1K1R w - - 1 12	f1e2 c8g4 g2f3	Ke2 Bg4+ Bf3	0
+033rG	deflection	1183	5r1k/1p3qbp/3Q2p1/2P5/1P6/8/6PP/3R1NK1 b - - 2 29	f7f2 g1h1 f2f1 d1f1 f8f1	Qf2+ Kh1 Qxf1+ Rxf1 Rxf1#	1
+0AHOK	quietMove	1183	8/8/4p1k1/3p3p/3P1K1P/5P2/8/8 w - - 1 52	f4e5 g6f7 f3f4 f7e7 f4f5 e6f5 e5f5	Ke5 Kf7 f4 Ke7 f5 exf5 Kxf5	0
+01YpY	discoveredAttack	1184	2r3k1/5ppp/1p3n2/4p3/2Bq4/5P2/PQ4PP/2R3K1 w - - 0 33	b2d4 e5d4 c4f7 g8f7 c1c8	Qxd4 exd4 Bxf7+ Kxf7 Rxc8	0
+00kWx	defensiveMove	1186	8/8/1p2pk2/p1p3P1/P1Pp3K/1P1P4/8/8 b - - 0 42	f6g6 h4g4 e6e5	Kg6 Kg4 e5	0
+0248u	quietMove	1187	8/8/8/p4p2/2pPkP2/2K5/1P6/8 w - - 1 38	c3c4 e4f4 d4d5 f4e5 c4c5 f5f4 d5d6 e5e6 c5c6	Kxc4 Kxf4 d5 Ke5 Kc5 f4 d6 Ke6 Kc6	0
+01GnH	promotion	1188	1R6/P7/6p1/7p/2q5/7k/K7/8 w - - 2 44	b8b3 h3g4 a7a8q	Rb3+ Kg4 a8=Q	0
+03Qx8	rookEndgame	1189	8/6k1/6p1/8/3Pp1P1/R3K3/8/6r1 b - - 2 48	g1g3 e3f4 g3a3	Rg3+ Kf4 Rxa3	0
+00Bul	discoveredAttack	1191	rnbqk2r/pp3ppp/5n2/4N3/2p5/2P5/P1PPQPPP/R1B1K2R w KQkq - 0 9	e5c6 c8e6 c6d8	Nc6+ Be6 Nxd8	0
+00O3h	defensiveMove	1192	5k2/R3Rp2/6p1/1p5p/1P1r3K/2n5/7P/8 w - - 8 44	h4g5 c3e4 g5h6	Kg5 Ne4+ Kh6	0
+02cdm	pin	1194	r2qk1nr/p2b2pp/2pbpp2/2ppN3/5P2/1P2P2P/PBPP2P1/RN1QK2R w KQkq - 0 10	d1h5 g7g6 e5g6 h7g6 h5h8	Qh5+ g6 Nxg6 hxg6 Qxh8	0
+043c7	promotion	1196	8/8/5K1p/5P1P/4pkP1/8/8/8 b - - 0 59	e4e3 f6g7 e3e2 f5f6 e2e1q	e3 Kg7 e2 f6 e1=Q	0
+04JQd	quietMove	1196	8/8/5p1p/5R2/2K5/2P3k1/P4r2/8 w - - 2 47	f5f2 g3f2 a2a4 f6f5 a4a5 f5f4 a5a6 f4f3 a6a7	Rxf2 Kxf2 a4 f5 a5 f4 a6 f3 a7	0
+0BcIk	quietMove	1198	8/4k3/4PpK1/p4Pp1/P3B3/2p5/8/8 b - - 0 46	g5g4 g6h5 g4g3	g4 Kh5 g3	0
+01Xgf	sacrifice	1199	5r1k/p1p3p1/7p/4p1N1/2P2q2/1P5Q/P5PP/3R2K1 b - - 0 32	f4f2 g1h1 f2f1 d1f1 f8f1	Qf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+00LPw	mateIn1	1202	1rb4r/pp1nb1pp/6k1/3np3/2q1P3/2N2Q2/PPP2PPP/R1B1K2R w KQ - 0 13	f3f5	Qf5#	1
+01tnZ	defensiveMove	1204	4R3/1p6/1Pp4K/5k2/P4r2/8/8/8 w - - 0 51	e8f8 f5e4 f8f4 e4f4 a4a5	Rf8+ Ke4 Rxf4+ Kxf4 a5	0
+00L4x	promotion	1206	1r4k1/4Pp1p/p5pb/2q5/p2n4/P2Q2B1/r2N1PPP/3KR2R w - - 1 28	e7e8q b8e8 e1e8	e8=Q+ Rxe8 Rxe8+	0
+01Vrb	sacrifice	1206	2k5/pp4pp/4pr2/2qp1n2/8/2PN2P1/PP4PP/R2Q1R1K b - - 3 20	f5g3 h2g3 f6h6 d1h5 h6h5	Nxg3+ hxg3 Rh6+ Qh5 Rxh5#	1
+017AB	promotion	1208	8/5k2/7p/1R3Kp1/4P3/5P1P/1pr5/8 b - - 3 51	c2c5 b5c5 b2b1q	Rc5+ Rxc5 b1=Q	0
+00nHy	discoveredAttack	1214	r2q1rk1/p4pbp/1pp1p1p1/4n3/2PQN3/1P4P1/PB2PP1P/1R3RK1 b - - 0 16	e5f3 e2f3 g7d4	Nf3+ exf3 Bxd4	0
+004LZ	defensiveMove	1215	8/7R/5p2/p7/7P/2p5/3k2N1/1K6 b - - 0 48	c3c2 b1a2 c2c1q h7d7 d2e2	c2+ Ka2 c1=Q Rd7+ Ke2	0
+009J1	mateIn1	1216	rn3k1r/pp2bp1p/2p1pNp1/6B1/5P2/7P/PPP4P/2K1RR2 w - - 4 18	g5h6	Bh6#	1
+00cy1	pin	1216	2rknb2/3q1pp1/p1pP3r/1pQ1P3/5P1p/1P4P1/PB4K1/3R4 w - - 0 28	c5b6 e8c7 d6c7	Qb6+ Nc7 dxc7+	0
+01gkL	discoveredAttack	1216	r1b2bkN/ppp3p1/3pPq1p/4n3/3Q4/8/PPP2PPP/RNB1K2R b KQ - 0 12	e5f3 g2f3 f6d4	Nf3+ gxf3 Qxd4	0
+00Oim	sacrifice	1220	1r3rk1/q5pp/2R5/3P4/2Q5/1p2NpPb/1P3P1P/3R2K1 b - - 1 32	a7e3 f2e3 f3f2	Qxe3 fxe3 f2+	0
+01Cjs	rookEndgame	1220	8/5p2/3pkPrp/1p1rp2R/1P6/2P2RP1/4KP1P/8 b - - 2 34	e5e4 h5h4 e4f3	e4 Rh4 exf3+	0
+009wR	mateIn2	1227	1R2R3/p7/1p1k3p/1Pb5/P5p1/6P1/5r1P/7K b - - 7 41	f2f1 h1g2 f1g1	Rf1+ Kg2 Rg1#	1
+00O9q	mateIn1	1228	5r2/5p2/4nP1k/4N1p1/8/6P1/6K1/R7 w - - 2 79	a1h1	Rh1#	1
+00TQf	mateIn2	1230	4r1k1/p1R1n2p/4N3/5r2/6K1/6PP/P3R3/8 b - - 4 46	h7h5 g4h4 e7g6	h5+ Kh4 Ng6#	1
+02ICB	promotion	1231	8/8/8/8/1k4P1/p2K3R/8/2b5 b - - 4 86	a3a2 h3h8 a2a1q h8b8 b4c5	a2 Rh8 a1=Q Rb8+ Kc5	0
+00hck	mateIn1	1232	8/pp3k1p/3B2p1/2P5/1P6/4n2P/P4qPK/2Q5 b - - 1 33	f2g2	Qxg2#	1
+02PPX	defensiveMove	1233	6k1/1p2npp1/p5qp/8/P7/4BN1P/1b3PP1/3Q2K1 w - - 0 27	d1d8 g8h7 d8e7 g6b1 g1h2	Qd8+ Kh7 Qxe7 Qb1+ Kh2	0
+00qX2	mateIn2	1236	1r2r2k/Q1R4p/6p1/4qb2/8/8/PP3PPP/3R2K1 w - - 0 29	c7h7 h8g8 a7f7	Rxh7+ Kg8 Qf7#	1
+00eGd	rookEndgame	1237	7R/8/p3p3/2rk3p/p4K2/6PP/P7/8 w - - 4 40	h8h5 e6e5 h5e5	Rxh5+ e5+ Rxe5+	0
+00Ybq	fork	1238	2r5/4kp2/p3p2q/1p3nNP/3rQP2/P1N5/1P3K2/6R1 w - - 0 35	e4b7 d4d7 b7c8	Qb7+ Rd7 Qxc8	0
+00QZ3	mateIn2	1241	r1bq1k1r/ppppn1pp/2n5/b5N1/4P3/B1P5/P4PPP/RN1QK2R w KQ - 2 10	d1f3 f8e8 f3f7	Qf3+ Ke8 Qf7#	1
+01eV6	quietMove	1242	8/8/8/p1k4p/P1p4P/2K2P2/8/8 w - - 1 40	f3f4 c5d5 f4f5 d5e5 c3c4 e5f5 c4b5 f5e6 b5a5	f4 Kd5 f5 Ke5 Kxc4 Kxf5 Kb5 Ke6 Kxa5	0
+024CA	sacrifice	1242	r5k1/p3prb1/4BnP1/3p4/q1nP1B2/1p2PPN1/PRp4R/K3Q3 b - - 0 26	c4b2 g6f7 g8f8 a1b2 a4a2	Nxb2 gxf7+ Kf8 Kxb2 Qxa2+	0
+00NUS	mateIn2	1244	4rk2/pbp2pp1/1p1N4/3P1q2/QPBP4/1KP2P2/P5r1/R3R3 b - - 0 25	f5c2 b3a3 c2b2	Qc2+ Ka3 Qb2#	1
+00aOF	fork	1245	3r2k1/pp2R2p/5pbQ/q2p4/6PP/1Br2P2/P1P5/5RK1 b - - 1 24	a5c5 f1f2 c5e7	Qc5+ Rf2 Qxe7	0
+00ft3	fork	1247	8/p7/2R3p1/4Nn2/2P2k1p/7K/Pr6/8 w - - 4 51	e5d3 f4g5 d3b2	Nd3+ Kg5 Nxb2	0
+001wb	mateIn1	1248	r3k2r/pb1p1ppp/1b4q1/1Q2P3/8/2NP1PP1/PP4P1/R1B2R1K b kq - 0 17	g6h5	Qh5#	1
+003mh	sacrifice	1250	4rk1r/1pp2p2/p2p3p/3N4/3P2q1/8/PPP5/1K2Q1NR w - - 2 24	e1e8 f8e8 d5f6 e8e7 f6g4	Qxe8+ Kxe8 Nf6+ Ke7 Nxg4	0
+00ZSd	pin	1250	2R5/5pk1/pb4p1/1p1q4/3P1P1p/P3r2P/1PQ3P1/3R3K b - - 7 45	e3h3 h1g1 b6d4 d1d4 d5d4	Rxh3+ Kg1 Bxd4+ Rxd4 Qxd4+	0
+00dUW	fork	1250	4k2r/1pb3pp/p4p2/2PNp2b/1PBn4/P5P1/3B1P1P/5RK1 b k - 4 23	d4f3 g1g2 f3d2	Nf3+ Kg2 Nxd2	0
+01pet	defensiveMove	1250	8/8/2bk2pp/8/1N1K4/7P/6P1/8 w - - 0 43	b4c6 d6c6 d4e5	Nxc6 Kxc6 Ke5	0
+02IhF	rookEndgame	1251	4r3/1p3p2/1p6/3p1kP1/2pP3P/P1P2K2/1P2R3/8 b - - 0 34	e8e2 f3e2 f5g4 g5g6 f7g6	Rxe2 Kxe2 Kg4 g6 fxg6	0
+00MFe	mateIn2	1253	7k/p5pp/2r2q2/2p4Q/8/8/P5PP/3r1R1K w - - 0 30	h5e8 f6f8 e8f8	Qe8+ Qf8 Qxf8#	1
+00Us6	mateIn2	1253	3r1rk1/p3R2p/2p2p2/1pP5/1n1P1P2/1q4P1/1B2Q2P/2K1R3 w - - 4 33	e2g4 g8h8 g4g7	Qg4+ Kh8 Qg7#	1
+00mFI	mateIn2	1255	4r2k/2q4r/2p4Q/p5P1/1p1Pp1P1/2P1N2P/PP6/4bRK1 w - - 1 29	f1f8 e8f8 h6f8	Rf8+ Rxf8 Qxf8#	1
+04G9v	intermezzo	1255	8/p1r3pk/8/3R4/2Rp4/3r1P2/P3K1PP/8 b - - 0 36	d3e3 e2d2 c7c4	Re3+ Kd2 Rxc4	0
+00H1C	mateIn1	1258	r3r3/1kpR1qpp/p1n2p2/Qp2P2P/1N6/4Pb2/PPP3P1/2K2R2 w - - 1 23	a5c7	Qxc7#	1
+00tTz	pin	1265	8/p6p/3b2pk/5p1n/2B4q/1P3P2/P5QP/3R3K b - - 11 35	h5g3 g2g3 d6g3	Ng3+ Qxg3 Bxg3	0
+018Iz	promotion	1265	8/3P4/8/2k2pbP/8/5K2/8/8 w - - 0 52	h5h6 c5c6 h6h7 c6d7 h7h8q	h6 Kc6 h7 Kxd7 h8=Q	0
+013hi	discoveredAttack	1267	2k5/1pp2B2/p1np4/4pR2/PP2P1q1/1NPP2P1/5bK1/8 w - - 0 31	f7e6 c8d8 f5f8 d8e7 e6g4	Be6+ Kd8 Rf8+ Ke7 Bxg4	0
+01VZi	discoveredAttack	1267	2r3k1/2r2p2/p5p1/q5Pp/1p2QP1P/8/PPPR4/1K3R2 b - - 1 32	b4b3 a2b3 a5d2	b3 axb3 Qxd2	0
+00uid	mateIn1	1268	r2qkbr1/pp2pp1p/5n2/2p1Nb2/2Q5/4B3/PP1N1PPP/n2K1B1R w q - 0 13	c4f7	Qxf7#	1
+01I9O	discoveredAttack	1271	r5k1/1pp2r2/p3n2q/3pP2p/2P2R1P/8/PP1Q2P1/5RK1 w - - 1 23	f4g4 h5g4 d2h6 f7f1 g1f1	Rg4+ hxg4 Qxh6 Rxf1+ Kxf1	0
+00xDa	mateIn1	1272	R7/3kbpp1/4p3/1p1pP3/2pPb1P1/1PP1B3/1Q3P1r/6K1 b - - 0 28	h2h1	Rh1#	1
+01FB6	deflection	1273	4Qn1k/6p1/7p/8/1b1P2N1/2q1B2P/6P1/6K1 b - - 1 31	c3e1 g1h2 b4d6 g4e5 e1e3	Qe1+ Kh2 Bd6+ Ne5 Qxe3	0
+01eyQ	pin	1273	r2qk2r/3pppb1/p4npp/1p6/3p3B/3P1Q2/PPP2PPP/R3RBK1 w kq - 2 15	h4f6 g7f6 f3f6	Bxf6 Bxf6 Qxf6	0
+01osm	deflection	1275	7r/pp2Rp2/1n4pk/4Q3/3N2q1/8/PP3PPP/5K2 b - - 0 29	g4d1 e5e1 d1d4 e1e3 d4e3	Qd1+ Qe1 Qxd4 Qe3+ Qxe3	0
+00qoE	mateIn1	1277	1n1q2rk/p3b3/1pr1p1Rp/2p1P3/4N3/2PP1N1P/P3B2K/6R1 w - - 0 29	g6h6	Rxh6#	1
+00tB9	pin	1277	1k1r3r/1Bq1b1p1/p2p4/2n1p1P1/4P3/4BP2/1PPQN3/2KR3R b - - 0 24	c5b3 c1b1 b3d2	Nb3+ Kb1 Nxd2+	0
+01NYs	pin	1277	8/8/p1r5/1k2KB2/1P4P1/8/2P5/8 w - - 6 58	f5d7 b5b6 d7c6	Bd7 Kb6 Bxc6	0
+00ZeT	pin	1280	1Q6/3kr3/2q4p/2p1pp1P/2Bb4/1P6/P6K/4R3 w - - 5 44	c4b5 c6b5 b8b5	Bb5 Qxb5 Qxb5+	0
+00h41	fork	1280	4Q3/p3r3/1pp1k1pR/5p2/4p1q1/8/PP3P2/5K2 w - - 4 47	h6g6 g4g6 e8g6	Rxg6+ Qxg6 Qxg6+	0
+02LLO	pin	1280	6k1/3q1p1p/6p1/3nN3/3Q4/P7/2R2PPP/3K4 b - - 0 35	d5c3 c2c3 d7d4	Nc3+ Rxc3 Qxd4+	0
+01Dcf	deflection	1281	1k4r1/3p1p2/1Bn4p/5q2/5P2/1Q4P1/P7/1R4K1 b - - 3 29	g8g3 b3g3 f5b1	Rxg3+ Qxg3 Qxb1+	0
+02lFu	defensiveMove	1281	8/7k/p3q3/7R/P3pprP/1P4PK/3Q1P2/8 b - - 0 42	h7g6 h5g5 g4g5	Kg6 Rg5+ Rxg5+	0
+005Bm	mateIn2	1284	4rk2/p4q2/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 w - - 1 44	h4g6 f8g8 f6h8	Ng6+ Kg8 Qh8#	1
+00IF1	defensiveMove	1284	1k6/p1p5/P2p4/3P4/1PK2r1p/4P3/8/4B3 w - - 0 58	e3f4 h4h3 e1g3	exf4 h3 Bg3	0
+00AdI	discoveredAttack	1289	3r4/4kp1p/1PQ1p1p1/p3b3/1p2P2P/1P5K/6P1/8 b - - 2 36	d8d3 g2g3 d3g3 h3h2 g3c3	Rd3+ g3 Rxg3+ Kh2 Rc3+	0
+00KYU	mateIn2	1289	3r1k2/p2n3p/1p2Bpp1/2r2N2/4q3/6QP/P5P1/5R1K w - - 2 41	g3d6 f8e8 d6e7	Qd6+ Ke8 Qe7#	1
+01k7T	sacrifice	1291	6k1/pBp2ppp/7r/1P5q/2PP2b1/P5N1/3Q1PP1/R5K1 b - - 8 25	h5h2 g1f1 h2h1 g3h1 h6h1	Qh2+ Kf1 Qh1+ Nxh1 Rxh1#	1
+00Qpu	mateIn1	1292	3r1b1r/2pn4/1p1p3p/2kP2qn/Q3P3/4pp2/1P4PP/4R1K1 w - - 0 27	e1c1	Rc1#	1
+042a4	promotion	1293	8/R7/6k1/1P5p/2np4/r7/4KP2/8 w - - 0 37	a7a3 c4a3 b5b6 a3c4 b6b7 c4e5 b7b8q	Rxa3 Nxa3 b6 Nc4 b7 Ne5 b8=Q	0
+01gGh	quietMove	1296	8/7p/3p1p2/3P4/P1p1k3/1P1p4/6P1/4K3 w - - 0 38	b3c4 e4d4 a4a5 d4c4 a5a6 c4d5 a6a7	bxc4 Kd4 a5 Kxc4 a6 Kxd5 a7	0
+01e5j	intermezzo	1297	Q4rk1/5ppp/4p3/1q1p4/8/8/P5PP/1R5K w - - 0 24	a8f8 g8f8 b1b5	Qxf8+ Kxf8 Rxb5	0
+00q7m	quietMove	1300	5k2/7q/8/1p3Q2/6P1/8/6K1/8 b - - 2 62	h7f5 g4f5 b5b4 g2f1 b4b3 f1e1 b3b2	Qxf5 gxf5 b4 Kf1 b3 Ke1 b2	0
+00Gvr	defensiveMove	1301	8/1b4p1/1k3pPp/4K2P/4PP2/8/8/8 w - - 0 47	e5e6 b7e4 e6f7	Ke6 Bxe4 Kf7	0
+00Zwc	mateIn1	1302	r2k4/pp1nRr2/2pP1N1p/8/3P3p/8/PPP3P1/6K1 w - - 0 25	e7e8	Re8#	1
+00uDH	sacrifice	1302	2r5/3k1p2/5Pp1/PPBpP1P1/1K5P/5p2/8/8 b - - 2 45	c8c5 b4c5 f3f2	Rxc5 Kxc5 f2	0
+004JD	mateIn1	1306	3r4/R7/2p5/p1P2p2/1p4k1/nP2K3/P3NP2/8 b - - 4 41	a3c2	Nc2#	1
+00wn7	discoveredAttack	1306	3rqrk1/1p1bp1bp/1N1p4/pP2n1p1/Q1PBPp2/P4P2/4B1PP/2R2RK1 b - - 6 21	e5f3 e2f3 g7d4	Nxf3+ Bxf3 Bxd4+	0
+040ke	quietMove	1308	2rq2k1/5rbp/p5p1/1p2pb2/7P/P1N5/1PQ1NPP1/1K1R3R w - - 0 19	d1d8 c8d8 c3e4 f5e4 c2e4	Rxd8+ Rxd8 Ne4 Bxe4 Qxe4	0
+04tI7	intermezzo	1313	1k4r1/1pp5/p1p1Q3/8/6p1/q2P4/2Pb1PP1/3KR3 w - - 0 31	e6g8 b8a7 d1d2	Qxg8+ Ka7 Kxd2	0
+01TmZ	sacrifice	1314	r1b2rk1/1p2bppp/pqnp4/3Np3/2B1PP2/PN6/1PP2nPP/R1BQ1RK1 b - - 6 13	f2h3 g1h1 b6g1 f1g1 h3f2	Nh3+ Kh1 Qg1+ Rxg1 Nf2#	1
+003S3	pin	1319	1r3k1r/pNqnppb1/6pn/2p3Np/7P/2P2Q2/PP3PP1/R1B1K2R w KQ - 3 16	g5e6 f8g8 e6c7	Ne6+ Kg8 Nxc7	0
+00P6j	mateIn2	1325	r2n2k1/1bq2rpp/1p6/3P4/p3Q3/B3P3/PP3PPP/3R2K1 w - - 0 21	e4e8 f7f8 e8f8	Qe8+ Rf8 Qxf8#	1
+00kZF	discoveredAttack	1325	r3r3/1p1n2pk/2p1p2p/2P5/1p2R3/P2Q1N1P/5PP1/q5K1 w - - 0 25	e4e1 h7h8 e1a1	Re1+ Kh8 Rxa1	0
+019Qi	quietMove	1326	4k3/p1pp3p/1p3K2/8/5P2/8/8/8 w - - 5 45	f6g7 h7h5 f4f5 h5h4 f5f6	Kg7 h5 f5 h4 f6	0
+01Ipo	sacrifice	1326	3r2k1/pp3p2/3N1p2/1P1R4/2P5/7P/1P1K1n2/8 b - - 4 29	d8d6 d5d6 f2e4 d2d3 e4d6	Rxd6 Rxd6 Ne4+ Kd3 Nxd6	0
+00i6P	quietMove	1327	1r2Rq1k/3P2p1/p6p/8/2P5/5P2/P4P1P/6K1 w - - 2 35	e8f8 b8f8 c4c5 f8d8 c5c6	Rxf8+ Rxf8 c5 Rd8 c6	0
+00Ea3	fork	1331	3r4/p5k1/1p1qpr1p/1Q1pn1p1/3P1pP1/1PP5/P5PP/4RRK1 w - - 0 30	d4e5 d6c5 b5c5 b6c5 e5f6	dxe5 Qc5+ Qxc5 bxc5 exf6+	0
+00jCD	discoveredAttack	1331	r4r1k/ppp1b1pp/3q1n2/6B1/8/1QN5/PPP2PPP/R4RK1 b - - 4 14	f6g4 g2g3 e7g5	Ng4 g3 Bxg5	0
+01tr2	deflection	1333	8/1R3p1k/3q2pp/8/pP6/P1Q3PP/5PK1/3r4 b - - 2 37	d6d5 c3f3 d1g1 g2g1 d5f3	Qd5+ Qf3 Rg1+ Kxg1 Qxf3	0
+01KFo	discoveredAttack	1338	5rk1/ppq2ppp/3bp3/3p1nPP/3P4/2P1B3/PP2Q1P1/R4RK1 b - - 0 19	d6h2 g1h1 f5g3 h1h2 g3e2	Bh2+ Kh1 Ng3+ Kxh2 Nxe2+	0
+00X5a	mateIn1	1342	3N3k/pQ5p/4p1p1/3q4/8/2b1P1PK/P3RP1P/4n3 b - - 2 28	d5h5	Qh5#	1
+00761	sacrifice	1343	3r2k1/1b4bR/p2P2p1/3p2N1/2p5/2P2N2/PP6/2K5 w - - 0 29	h7g7 g8g7 g5e6 g7g8 e6d8	Rxg7+ Kxg7 Ne6+ Kg8 Nxd8	0
+00fXd	mateIn1	1346	8/Q5b1/p3p3/1p1kqpN1/1P6/P7/4nPP1/5K2 w - - 6 47	a7c5	Qc5#	1
+00dnp	fork	1347	8/Q7/7r/8/6K1/1r4p1/4k1P1/8 w - - 3 65	a7a2 e2e3 a2b3	Qa2+ Ke3 Qxb3+	0
+03DB8	promotion	1347	6k1/8/2r1RK1p/8/5P1N/3p4/P5P1/8 b - - 3 38	c6e6 f6e6 d3d2 h4f5 d2d1q	Rxe6+ Kxe6 d2 Nf5 d1=Q	0
+03hC9	promotion	1347	8/2R5/5p2/4n3/2pp2P1/2k3K1/P4P1P/8 b - - 2 42	d4d3 f2f4 d3d2 f4e5 d2d1q	d3 f4 d2 fxe5 d1=Q	0
+01PBg	pin	1348	5r2/2p2pbk/4p1p1/7p/1q3P1n/pP3Q2/P5P1/1BBR3K w - - 0 29	f3h5 h7g8 h5h4	Qxh5+ Kg8 Qxh4	0
+00gH0	sacrifice	1349	3r2k1/6pp/8/5Q2/2pP4/2q3P1/5RKP/8 w - - 0 36	f5f7 g8h8 f7f8 d8f8 f2f8	Qf7+ Kh8 Qf8+ Rxf8 Rxf8#	1
+02h9e	defensiveMove	1349	8/2p2p2/3p2kp/p2P4/P1P1KpP1/7P/8/8 w - - 0 38	e4f4 f7f6 h3h4	Kxf4 f6 h4	0
+000Zo	mateIn2	1350	4r3/1k6/pp3P2/1b5p/3R1p2/P1R2P2/1P4PP/6K1 b - - 0 35	e8e1 g1f2 e1f1	Re1+ Kf2 Rf1#	1
+01CKc	discoveredAttack	1351	2r2rk1/1b3ppp/p2pp3/bp1n4/3PQ1Nq/PP1B4/1BP2PPP/R4RK1 w - - 4 18	g4f6 d5f6 e4h4	Nf6+ Nxf6 Qxh4	0
+01JzG	discoveredAttack	1352	8/2k5/8/1r2p1R1/6p1/3K4/1p4PP/1N6 b - - 1 41	e5e4 d3c2 b5g5	e4+ Kc2 Rxg5	0
+00m6L	defensiveMove	1353	8/8/k6p/p4p1P/K1p1pP2/2P1P3/1P6/8 b - - 0 49	a6b6 a4a3 b6b5 a3a2 b5a4	Kb6 Ka3 Kb5 Ka2 Ka4	0
+00PHg	promotion	1354	R7/P4p2/7p/q3k1n1/5R2/7P/5PK1/8 w - - 3 47	a8e8 e5f4 a7a8q a5a8 e8a8	Re8+ Kxf4 a8=Q Qxa8+ Rxa8	0
+036KS	promotion	1356	8/8/4k1K1/7P/1pp5/8/PP6/8 b - - 2 45	c4c3 b2c3 b4c3 h5h6 c3c2 h6h7 c2c1q h7h8q c1g1	c3 bxc3 bxc3 h6 c2 h7 c1=Q h8=Q Qg1+	0
+0206q	rookEndgame	1357	4k3/5R2/p1p2K2/r4PpP/8/7P/8/8 b - - 0 51	a5f5 f6f5 e8f7	Rxf5+ Kxf5 Kxf7	0
+00aDl	mateIn2	1359	r5k1/1p3p2/2p1ppp1/3p4/2nP4/1QB4P/rPP1BPP1/qNKR3R b - - 4 22	a1b1 c1b1 a2a1	Qxb1+ Kxb1 Ra1#	1
+023sA	sacrifice	1359	5r1k/p1p2qpp/6b1/1P1QP3/8/4P1R1/PB4PP/3R2K1 b - - 0 26	f7f2 g1h1 f2f1 d1f1 f8f1	Qf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+01Me6	defensiveMove	1363	8/8/8/pK2k3/P7/8/8/8 w - - 2 60	b5a5 e5d6 a5b6 d6d7 b6b7	Kxa5 Kd6 Kb6 Kd7 Kb7	0
+00ROK	mateIn2	1364	8/p1p2k2/1r2rp2/3p1Q2/2qP2R1/2P4P/6PK/4q3 w - - 0 34	f5h7 f7f8 g4g8	Qh7+ Kf8 Rg8#	1
+01IWK	rookEndgame	1364	8/8/8/8/3KPk2/8/2p2r2/6R1 b - - 0 59	f2d2 d4c3 d2d1 c3c2 d1g1	Rd2+ Kc3 Rd1 Kxc2 Rxg1	0
+01Opl	promotion	1365	8/8/4n3/4BK2/2k5/1p6/5P2/8 b - - 1 56	e6d4 f5e4 b3b2 e5d4 b2b1q	Nd4+ Ke4 b2 Bxd4 b1=Q+	0
+011J1	discoveredAttack	1366	4R3/5ppk/7p/2p2q2/1B6/3r2P1/5P1P/1Q4K1 b - - 0 35	d3g3 f2g3 f5b1	Rxg3+ fxg3 Qxb1+	0
+01Xwq	intermezzo	1366	5rk1/1p4p1/p1pqPRQR/4p3/P7/1P2P3/6PP/6K1 b - - 0 27	d6d1 g1f2 f8f6	Qd1+ Kf2 Rxf6+	0
+01rSr	quietMove	1367	8/6k1/3p2p1/p2P3p/4P3/3B2K1/8/8 b - - 1 46	a5a4 d3c2 a4a3	a4 Bc2 a3	0
+01CxB	promotion	1370	4k3/R5R1/5K1p/1Pp3r1/8/6P1/4p2P/8 b - - 0 53	g5g7 f6g7 e2e1q	Rxg7 Kxg7 e1=Q	0
+02F5u	defensiveMove	1370	8/6k1/4p3/6Kp/3P4/5P2/8/8 w - - 1 45	g5h5 g7f6 h5g4	Kxh5 Kf6 Kg4	0
+00rx9	discoveredAttack	1371	3k2q1/pp3pN1/2b2b2/2pp2Q1/6n1/3P1N2/P1P2PPP/5K2 w - - 4 27	g7e6 d8e7 g5g8	Ne6+ Ke7 Qxg8	0
+00BCa	promotion	1372	1r6/p2kp1P1/3p4/2pP4/2P2B2/1N6/p4PK1/8 w - - 0 42	b3c5 d6c5 f4b8 a2a1q g7g8q	Nxc5+ dxc5 Bxb8 a1=Q g8=Q	0
+01X6J	intermezzo	1372	r1b1qknQ/6p1/6P1/p2p1NR1/5P2/1P2p3/P1P4P/4R2K b - - 0 32	e8e4 h1g1 c8f5	Qe4+ Kg1 Bxf5	0
+03QAF	quietMove	1372	8/p7/7k/8/7P/r5RK/8/8 b - - 10 54	a3g3 h3g3 a7a5 g3f2 a5a4 f2e1 a4a3	Rxg3+ Kxg3 a5 Kf2 a4 Ke1 a3	0
+021cc	deflection	1375	8/8/2p1k1p1/p1KpP3/P4PP1/8/8/8 b - - 1 39	g6g5 f4g5 e6e5	g5 fxg5 Kxe5	0
+03Tki	promotion	1375	7q/5P2/2p1p1k1/8/2PP4/1p1K1R2/n5P1/8 w - - 0 37	f7f8q h8f8 f3f8	f8=Q Qxf8 Rxf8	0
+0155R	intermezzo	1376	4r1k1/pp2qR2/3p2pB/2nP4/P1P5/2P5/5QPP/4rRK1 b - - 0 24	e1f1 g1f1 e7f7 f2f7 g8f7	Rxf1+ Kxf1 Qxf7 Qxf7+ Kxf7	0
+035Lb	rookEndgame	1376	8/4R3/5p2/K3k2r/P6p/1P6/5P2/8 b - - 2 40	e5d6 a5b4 d6e7	Kd6+ Kb4 Kxe7	0
+00BrZ	sacrifice	1380	r6r/pp2kb2/3p1p2/1N1Pp3/3bP3/P2B2P1/1P1Q2PP/7K b - - 7 28	h8h2 h1h2 a8h8 d2h6 h8h6	Rxh2+ Kxh2 Rh8+ Qh6 Rxh6#	1
+00YbZ	mateIn2	1380	b6k/8/1Q4p1/4q2p/5r1P/P1N3R1/1PP3PK/8 b - - 4 35	f4h4 h2g1 e5e1	Rxh4+ Kg1 Qe1#	1
+004zI	mateIn1	1384	2q3k1/4br2/6pQ/1p1n2p1/7P/1P4P1/1B2PP2/6K1 w - - 0 28	h6h8	Qh8#	1
+000hf	mateIn2	1386	r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20	e2e6 f7f8 e6f7	Qxe6+ Kf8 Qf7#	1
+03qIH	quietMove	1387	8/4Kbk1/p7/6Pp/4P2P/P1P5/8/8 w - - 7 58	e4e5 f7c4 e5e6	e5 Bc4 e6	0
+01LsE	rookEndgame	1388	8/8/5pkp/8/PP3rPp/7P/r4P2/1R1R1K2 b - - 0 37	f4f2 f1g1 f2g2 g1h1 g2h2	Rfxf2+ Kg1 Rg2+ Kh1 Rh2+	0
+02MlO	pin	1389	r1b5/1pp4p/p2p2pk/3Pr3/1PP5/4qNP1/PQ4P1/R4R1K b - - 2 23	e5h5 f3h4 e3g3	Rh5+ Nh4 Qxg3	0
+03HWw	intermezzo	1392	2k4r/2p5/2P2pp1/1p6/4P1p1/2Bp2Pr/PP3bK1/2R4R w - - 0 34	h1h3 g4h3 g2f2	Rxh3 gxh3+ Kxf2	0
+0008Q	rookEndgame	1393	8/5R2/1p2P3/p4r2/P6p/1P3Pk1/4K3/8 b - - 2 64	f5e5 e2f1 e5e6	Re5+ Kf1 Rxe6	0
+00Pr6	sacrifice	1394	r1b2rk1/p4ppp/2p5/6q1/6P1/3p1Q1P/PPP5/1K2RR2 w - - 0 18	f3f7 f8f7 e1e8 f7f8 f1f8	Qxf7+ Rxf7 Re8+ Rf8 Rfxf8#	1
+00QCe	fork	1395	1k5r/n1r3pp/5p2/ppN5/5P2/8/2R3PP/1R4K1 w - - 4 29	c5a6 b8b7 a6c7	Na6+ Kb7 Nxc7	0
+03I4O	promotion	1396	8/2QP1rk1/1p4p1/1Bp4p/2Pqp2P/6PK/5P2/8 w - - 5 53	d7d8q f7c7 d8c7	d8=Q Rxc7 Qxc7+	0
+00W5B	pin	1397	1r4k1/p5pp/5p2/2Rb4/1P4P1/P7/3r3P/3B1RK1 w - - 0 35	c5d5 d2d5 d1b3 g8f8 b3d5	Rxd5 Rxd5 Bb3 Kf8 Bxd5	0
+01Jpm	defensiveMove	1398	5R2/8/p5pp/2B5/5b1P/P3p3/8/3K1k2 b - - 3 46	e3e2 d1c2 e2e1q f8f4 f1g2	e2+ Kc2 e1=Q Rxf4+ Kg2	0
+02KwH	rookEndgame	1399	r5k1/6pR/3prPP1/8/1pp1P3/p7/2P5/1K6 w - - 0 39	f6f7 g8f8 h7h8 f8e7 h8a8	f7+ Kf8 Rh8+ Ke7 Rxa8	0
+03f9e	quietMove	1399	7R/8/8/2P1Kb2/5P2/8/6kp/8 b - - 2 60	f5h3 c5c6 h2h1q	Bh3 c6 h1=Q	0
+009BH	mateIn2	1400	3r3k/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 w - - 18 52	e6h6 h8g8 h6g7	Qh6+ Kg8 Qxg7#	1
+00DcC	deflection	1400	5k2/6p1/p1b3Pp/2N2P1r/p7/8/1KP5/5R2 w - - 0 37	c5e6 f8e7 e6g7	Ne6+ Ke7 Nxg7	0
+01tjv	intermezzo	1401	4rr1k/2p3pp/p2P4/1p3p2/1P4P1/1BP1q2R/P4QP1/R5K1 b - - 0 25	e3f2 g1f2 f5g4 f2g1 g4h3	Qxf2+ Kxf2 fxg4+ Kg1 gxh3	0
+00Erm	defensiveMove	1402	3r4/6k1/1p1pr1p1/p1p2p2/P1P1p1P1/1P1n4/3R1PBP/4R1K1 w - - 1 30	d2d3 e4d3 e1e6 d3d2 g2f3	Rxd3 exd3 Rxe6 d2 Bf3	0
+00ouE	mateIn2	1403	2r5/2r3k1/1p2Qp1p/p2p2p1/3P4/4P1P1/PPq2P1R/KR6 b - - 0 30	c2b1 a1b1 c7c1	Qxb1+ Kxb1 Rc1#	1
+00Myw	fork	1405	r1b3rk/2q2p2/1n2p2n/p2pP1NP/P1pP1QP1/1pP5/1P3PB1/R3R1K1 w - - 5 27	f4f6 g8g7 f6h6	Qf6+ Rg7 Qxh6+	0
+01aXE	pin	1405	b4rk1/p4p2/2q4p/2p5/2PbQ1p1/PR3PP1/1P4KP/2B1R3 b - - 1 31	g4f3 b3f3 c6e4 e1e4 a8e4	gxf3+ Rxf3 Qxe4 Rxe4 Bxe4	0
+02qLW	defensiveMove	1405	5rk1/3q1p2/6pK/4P1Qp/6P1/7P/8/8 w - - 1 51	g5f6 d7d2 g4g5	Qf6 Qd2+ g5	0
+02NaQ	defensiveMove	1411	rnb1kbnr/pp1pq1pp/2p2p2/4N2Q/3PP3/8/PPP2PPP/RNB1KB1R b KQkq - 2 5	g7g6 h5h4 f6e5	g6 Qh4 fxe5	0
+0048r	deflection	1413	1r3k2/5PbQ/p2p4/1q1Pp1P1/8/3R4/2P1K3/8 w - - 1 33	h7g8 f8e7 g8g7	Qg8+ Ke7 Qxg7	0
+00Rmm	fork	1415	2rr2k1/5ppp/p7/1p1nP3/1B1P1PP1/PK5P/2R5/3R4 b - - 5 30	c8c2 b3c2 d5e3 c2d3 e3d1	Rxc2 Kxc2 Ne3+ Kd3 Nxd1	0
+00xxi	promotion	1415	5r2/7P/5K2/8/2P2k2/P7/8/8 w - - 1 69	f6g7 f8d8 h7h8q d8h8 g7h8 f4e4 a3a4 e4d4 a4a5	Kg7 Rd8 h8=Q Rxh8 Kxh8 Ke4 a4 Kd4 a5	0
+00Kq4	sacrifice	1417	r2qk3/5p1r/p1p1p3/1p1pP1N1/P1nP2Pn/2P3B1/2P2P2/R1QR2K1 b q - 0 21	d8g5 c1g5 h4f3 g1g2 f3g5	Qxg5 Qxg5 Nf3+ Kg2 Nxg5	0
+017zX	discoveredAttack	1418	6qk/1p4p1/B1n2rQp/3p4/8/2P2P2/P6P/6RK w - - 1 30	g6f6 g7f6 g1g8 h8g8 a6b7	Qxf6 gxf6 Rxg8+ Kxg8 Bxb7	0
+014It	sacrifice	1419	1k1rR3/p1p3pp/Pp3r2/3p4/Q2N4/8/1PPq1PPP/4R1K1 b - - 4 25	d2f2 g1h1 f2f1 e1f1 f6f1	Qxf2+ Kh1 Qf1+ Rxf1 Rxf1#	1
+02fzY	promotion	1419	7r/6RP/2p5/7K/2k5/1p6/5P2/8 b - - 1 50	b3b2 g7b7 h8h7 b7h7 b2b1q	b2 Rb7 Rxh7+ Rxh7 b1=Q	0
+00Kbj	rookEndgame	1421	8/8/6p1/PR3p2/1P3k1P/8/r5P1/7K b - - 0 39	f4g3 b5d5 a2a1 d5d1 a1d1	Kg3 Rd5 Ra1+ Rd1 Rxd1#	1
+00O8m	fork	1423	r3r1k1/ppp2ppp/2nnq3/8/3P4/P1P1P1P1/2Q3BP/R1B1KR2 w Q - 5 17	d4d5 e6e5 d5c6	d5 Qe5 dxc6	0
+01gcG	discoveredAttack	1424	2r2rk1/pp3ppp/8/q2p4/3nn3/P1P2B2/2QB1PPP/R1R3K1 w - - 0 17	c3d4 c8c2 d2a5	cxd4 Rxc2 Bxa5	0
+01rGW	deflection	1425	6B1/p2R4/5p1p/2r3k1/4b3/6P1/P5PK/8 w - - 10 45	d7g7 g5f5 g8h7 f5e6 h7e4	Rg7+ Kf5 Bh7+ Ke6 Bxe4	0
+06Asm	intermezzo	1425	6k1/4b1pp/p1N1p3/2n5/r7/4B1PK/7P/3R1r2 w - - 0 27	c6e7 g8f7 d1f1 f7e7 e3c5	Nxe7+ Kf7 Rxf1+ Kxe7 Bxc5+	0
+00bJi	mateIn1	1427	7k/1p2R3/p3N3/3p4/2n5/2PK4/PP5r/8 b - - 4 36	h2d2	Rd2#	1
+04EqC	intermezzo	1428	r1bqkb1r/pp3p1p/2n5/2p1pP2/4n3/2P5/PP4BP/RNBQK1NR w KQkq - 0 10	d1d8 e8d8 g2e4	Qxd8+ Kxd8 Bxe4	0
+00g5H	deflection	1429	2r3k1/p4pp1/1p5p/1Q6/2q5/5P2/1P4PP/3R2K1 w - - 4 31	d1d8 c8d8 b5c4 d8d1 g1f2	Rd8+ Rxd8 Qxc4 Rd1+ Kf2	0
+0068B	deflection	1430	r1q3k1/3nbppp/pp2p3/4B3/8/2N2Q2/PPPR1PPP/6K1 w - - 1 19	d2d7 c8d7 f3a8	Rxd7 Qxd7 Qxa8+	0
+00SCA	fork	1430	8/2Q5/2p2nk1/4K3/2r5/8/8/8 b - - 5 71	c4e4 e5d6 f6e8 d6d7 e8c7	Re4+ Kd6 Ne8+ Kd7 Nxc7	0
+01MRs	sacrifice	1430	r5k1/p2qppbp/1p1p1np1/2p5/2Pn4/P1NPP1PP/1P3P2/1RBQ1RK1 b - - 0 14	d7h3 e3d4 f6g4 d1g4 h3g4	Qxh3 exd4 Ng4 Qxg4 Qxg4	0
+02HG7	defensiveMove	1432	5r2/pk2q2p/2p1p3/4Qn2/1P6/8/P4PrP/2R2RK1 w - - 0 31	g1g2 f5h4 g2h1	Kxg2 Nh4+ Kh1	0
+02xCt	rookEndgame	1434	2R5/8/p7/3R4/4p2P/1k6/r1p2P2/2K5 b - - 0 51	a2a1 c1d2 a1d1 d2e3 d1d5	Ra1+ Kd2 Rd1+ Ke3 Rxd5	0
+00u0R	deflection	1436	3r2k1/1p2R3/7p/P4rpB/8/2n3P1/1q4PP/3R2K1 w - - 2 33	d1d8 f5f8 h5f7 g8h8 d8f8	Rxd8+ Rf8 Bf7+ Kh8 Rxf8+	0
+026YW	defensiveMove	1439	8/p4pp1/7p/4k3/1p1pP1P1/1Pp2PP1/P1PK4/8 w - - 0 32	d2d3 g7g5 d3c4	Kd3 g5 Kc4	0
+01dGR	discoveredAttack	1442	6k1/1p3p2/2p1bQPq/p3Pp2/2P5/1P6/5PK1/8 w - - 1 54	g6f7 e6f7 f6h6	gxf7+ Bxf7 Qxh6	0
+00X0Q	promotion	1443	6R1/8/8/2P5/1K6/3r4/PP3kp1/8 b - - 0 52	d3g3 g8g3 f2g3 c5c6 g2g1q	Rg3 Rxg3 Kxg3 c6 g1=Q	0
+008D5	fork	1446	r1bqk2r/pp3ppp/4p3/3pPn2/1b1P1P2/2N5/PP4PP/R1BQKB1R w KQkq - 3 10	d1a4 c8d7 a4b4	Qa4+ Bd7 Qxb4	0
+00KHR	mateIn2	1447	8/6pk/1Q1p2n1/4p3/2P3P1/P2PPK1P/1B6/4q3 b - - 2 35	g6h4 f3e4 e1h1	Nh4+ Ke4 Qh1#	1
+01d2J	sacrifice	1449	r3r1k1/pp5p/2pq2p1/3nNQ1b/3P4/4pP1P/PP2P1B1/1K1R3R w - - 0 20	f5f7 g8h8 f7e8 a8e8 e5f7 h8g7 f7d6	Qf7+ Kh8 Qxe8+ Rxe8 Nf7+ Kg7 Nxd6	0
+01kWV	deflection	1450	6r1/Rb4r1/pPp1p3/2Pp1pk1/3P4/4P1p1/5K1P/6R1 w - - 0 34	g1g3 g5f6 a7b7 g7b7 g3g8	Rxg3+ Kf6 Rxb7 Rxb7 Rxg8	0
+00WzS	intermezzo	1451	r2qk2r/2pn1p1n/pp1p2Bp/3Pp1b1/PPP1P3/2N1B3/3N2PP/R2Q1RK1 b kq - 0 17	g5e3 g1h1 f7g6	Bxe3+ Kh1 fxg6	0
+018FT	quietMove	1451	8/6k1/p7/4P3/2q3Q1/6PK/8/8 b - - 1 49	c4g4 h3g4 a6a5 g4f5 a5a4	Qxg4+ Kxg4 a5 Kf5 a4	0
+01mqD	deflection	1451	4B1k1/2p2p1p/1p1p1P1K/p2P2P1/2P5/1n6/8/8 w - - 0 40	e8f7 g8f7 h6h7 b3d2 g5g6 f7f6 g6g7	Bxf7+ Kxf7 Kxh7 Nd2 g6+ Kxf6 g7	0
+01wap	quietMove	1452	8/5p2/4k3/6p1/4P1P1/3K4/8/8 b - - 6 56	e6e5 d3e3 f7f6 e3f3 e5d4	Ke5 Ke3 f6 Kf3 Kd4	0
+01yqX	pin	1452	r6r/1p2k3/p1p1bb1p/2q5/2P2p2/3R4/P3QPPP/3R2K1 w - - 0 24	d3d7 e7f8 e2e6 c5e7 d7e7	Rd7+ Kf8 Qxe6 Qe7 Rxe7	0
+01aP5	sacrifice	1453	6rk/3Q2bp/p2p4/5p2/Pq6/2p4P/2P5/K3R1R1 w - - 9 35	d7g7 g8g7 e1e8 g7g8 g1g8	Qxg7+ Rxg7 Re8+ Rg8 Rgxg8#	1
+00InW	defensiveMove	1455	8/2p5/pp1p4/3P1N2/PPP1Pp2/5n1p/5K1k/8 w - - 0 47	f2f3 h2g1 f3f4 h3h2 f5g3	Kxf3 Kg1 Kxf4 h2 Ng3	0
+00j3i	sacrifice	1456	5rk1/R5p1/5q1p/8/3p2Q1/1P6/P3rPPP/5RK1 b - - 3 38	f6f2 f1f2 e2e1 f2f1 e1f1	Qxf2+ Rxf2 Re1+ Rf1 Rexf1#	1
+009zS	discoveredAttack	1457	r3r1k1/1p3p1p/p1p3p1/8/6bP/Q3b1P1/PP2B3/R3K2R b KQ - 0 20	g4e2 e1e2 e3c5 e2f3 c5a3	Bxe2 Kxe2 Bc5+ Kf3 Bxa3	0
+01gA2	quietMove	1457	2kr1nQ1/ppp2p2/2n1pq2/3p4/2PP4/4P3/PP1N1PPP/R4RK1 b - - 0 15	f8g6 g8h7 d8h8	Ng6 Qh7 Rh8	0
+00GVf	sacrifice	1458	5k2/3b2q1/pn4p1/1rp2p2/8/8/1P2Q1P1/1K2R2R w - - 4 33	h1h8 g7h8 e2e7 f8g8 e7d8	Rh8+ Qxh8 Qe7+ Kg8 Qd8+	0
+01Btz	defensiveMove	1458	2r1k2r/1p2bppp/1q1p4/p2Pp1P1/P4n1P/1N3P2/1PPQ4/2KR1B1R b k - 0 17	b6b3 f1b5 e8f8	Qxb3 Bb5+ Kf8	0
+0232j	rookEndgame	1459	6k1/4Rp1p/3P2p1/8/4P3/6KP/8/3r4 w - - 1 42	d6d7 g8g7 e4e5 g6g5 e5e6	d7 Kg7 e5 g5 e6	0
+06CUg	intermezzo	1459	4r1k1/1p3pp1/p6p/8/Q1p1nq2/2P2N1P/PP3PP1/3rR1K1 w - - 0 30	a4e8 g8h7 e1d1	Qxe8+ Kh7 Rxd1	0
+00PUc	sacrifice	1460	3r3k/pp4bp/3Bn1p1/7n/8/8/PP3P1K/3R1RN1 b - - 2 27	d8d6 d1d6 g7e5 h2h1 e5d6	Rxd6 Rxd6 Be5+ Kh1 Bxd6	0
+00Cwz	mateIn2	1461	1r5r/5pk1/4p3/3p2PP/N1nP4/n1P5/P3B3/K1R4R b - - 0 34	b8b1 c1b1 a3c2	Rb1+ Rxb1 Nc2#	1
+00Mbv	mateIn1	1463	2k2b1r/pp3ppp/8/BN2p1P1/2n1Nn1P/8/PP3P2/2KR4 w - - 0 25	d1d8	Rd8#	1
+02MOC	pin	1463	r5k1/ppp3pp/8/1BQq1r2/8/8/PP1P1P1P/n1B3K1 w - - 0 20	b5c4 d5c4 c5c4	Bc4 Qxc4 Qxc4+	0
+02Oy0	rookEndgame	1463	8/7p/6p1/2r2kP1/1p5P/1P1KR3/P7/8 b - - 5 60	c5c3 d3d4 c3e3 d4e3 f5g4 e3d2 g4h4 a2a3 b4a3	Rc3+ Kd4 Rxe3 Kxe3 Kg4 Kd2 Kxh4 a3 bxa3	0
+0135i	promotion	1464	8/6Rr/7P/3p4/2pk1p2/3R4/6PK/8 b - - 0 57	c4d3 g7h7 d3d2 h7f7 d2d1q	cxd3 Rxh7 d2 Rf7 d1=Q	0
+00HXr	mateIn1	1465	2k4r/Q1p2pp1/5n2/3rNq2/4p3/6pb/PPP1BP1P/R3R1K1 w - - 0 23	a7a8	Qa8#	1
+00HoG	mateIn1	1465	5r1k/8/2b2rQp/1p1p2p1/1q4P1/8/8/1B3R1K w - - 0 37	g6h7	Qh7#	1
+04BBn	intermezzo	1465	r5r1/1p1k1p2/p3b3/3Bb3/8/P2Q3q/1P3PP1/R4RK1 w - - 0 25	d5e6 d7e6 d3h3	Bxe6+ Kxe6 Qxh3+	0
+00Tll	fork	1467	5r1k/1pN3p1/7p/pP6/P3P3/2PP3P/3BnbPK/R7 b - - 0 27	f2g3 h2h1 g3c7	Bg3+ Kh1 Bxc7	0
+04Iqy	intermezzo	1468	r1bqk1r1/pp3pbp/2n3p1/2pB4/8/2NP2B1/PPP2PPP/R2QK2R b KQq - 0 12	g7c3 b2c3 d8d5	Bxc3+ bxc3 Qxd5	0
+00eix	fork	1471	2r1r1k1/p3qpbp/1p1p1np1/4P3/3B1P2/1P3bP1/PQ1N3P/1R2R1K1 w - - 0 22	e5f6 e7e1 b1e1 e8e1 g1f2	exf6 Qxe1+ Rxe1 Rxe1+ Kf2	0
+00yP0	pin	1472	2r1r1k1/2q4p/4pp1Q/p2p3R/3P4/2P4P/P4PP1/6K1 w - - 1 28	h6f6 c7g7 h5g5 g7g5 f6g5	Qxf6 Qg7 Rg5 Qxg5 Qxg5+	0
+01mvn	rookEndgame	1474	8/8/5k2/3R2p1/4K3/5P2/8/r7 b - - 3 57	a1e1 e4d4 e1d1 d4c5 d1d5 c5d5 f6f5 d5d4 f5f4 d4d3 f4f3	Re1+ Kd4 Rd1+ Kc5 Rxd5+ Kxd5 Kf5 Kd4 Kf4 Kd3 Kxf3	0
+01efr	discoveredAttack	1475	r2qk2r/1p3pp1/p1np4/3NpP2/4P1Qb/1P1B4/1PP3PK/R1B2R2 b kq - 0 21	h4f2 g4h3 h8h3 g2h3 d8h4 f1f2 h4f2	Bf2+ Qh3 Rxh3+ gxh3 Qh4 Rxf2 Qxf2+	0
+00TLz	deflection	1477	8/p3Q2p/5qp1/4p1k1/8/8/Pr4PP/6K1 w - - 2 37	h2h4 g5f5 g2g4 f5g4 e7f6	h4+ Kf5 g4+ Kxg4 Qxf6	0
+00gcY	fork	1479	3r2k1/5ppp/b3p3/3q4/3r4/R2PQP1P/3R1NPK/8 b - - 0 35	d5d6 h2h1 d6a3	Qd6+ Kh1 Qxa3	0
+011o8	deflection	1479	2r5/1p5k/p2q2pb/3p1bQn/3B4/P1NP1N1P/1P6/K3R3 w - - 1 34	e1e7 h7g8 g5h6	Re7+ Kg8 Qxh6	0
+02551	quietMove	1479	3r2k1/pp3p2/6pR/6P1/8/P1r5/2P5/1KR5 w - - 0 35	c1h1 g8f8 h6h8 f8e7 h1e1 e7d7 e1d1	Rch1 Kf8 Rh8+ Ke7 Re1+ Kd7 Rd1+	0
+033TS	rookEndgame	1479	8/8/2R5/8/1pk5/7P/P2r4/6K1 b - - 1 63	c4b5 c6c8 d2a2	Kb5 Rc8 Rxa2	0
+00DkJ	deflection	1480	3r1bnr/2p2ppp/2bk4/R7/5P2/2N5/4N1PP/1R4K1 w - - 4 22	b1d1 d6e7 a5e5 e7f6 d1d8	Rd1+ Ke7 Re5+ Kf6 Rxd8	0
+00IPp	mateIn1	1480	4Q3/6pk/p3p2p/5P2/1p1P4/4q2P/2B1n2B/7K b - - 0 35	e3f3	Qf3#	1
+00pBn	rookEndgame	1481	7R/8/8/P5p1/5k2/1KP5/6rp/8 w - - 2 52	a5a6 g2e2 a6a7	a6 Re2 a7	0
+01RWL	promotion	1481	8/3K4/B4k2/8/1P4p1/5p2/P7/8 b - - 0 46	g4g3 b4b5 g3g2 b5b6 g2g1q	g3 b5 g2 b6 g1=Q	0
+06Df6	intermezzo	1483	r2qr1k1/ppp2pp1/7p/4N3/2Bn4/3P3b/PPP2P2/R2QRNK1 b - - 0 15	d8g5 f1g3 e8e5 e1e5 g5e5	Qg5+ Ng3 Rxe5 Rxe5 Qxe5	0
+00UEs	deflection	1487	8/3R3p/6p1/4k3/2Bnp3/1P5P/P6r/4K3 w - - 2 41	d7d5 e5f4 d5d4	Rd5+ Kf4 Rxd4	0
+00G81	rookEndgame	1488	3r4/5k2/p4Pp1/2K3Pp/2R5/P7/8/8 b - - 0 51	d8c8 c5d4 c8c4 d4c4 h5h4	Rc8+ Kd4 Rxc4+ Kxc4 h4	0
+00T4i	discoveredAttack	1489	2r4k/q2b1Q1p/2p2P2/1p2p3/4P3/p2P3R/4N1K1/R7 b - - 0 38	d7h3 g2h3 a7f7	Bxh3+ Kxh3 Qxf7	0
+00M1q	pin	1493	2r3k1/2r3p1/p3pqQ1/1p1p4/nP1P4/2P4R/P4PPP/2R3K1 w - - 1 31	g6h7 g8f7 h3f3 f6f3 g2f3	Qh7+ Kf7 Rf3 Qxf3 gxf3	0
+00WUu	sacrifice	1493	r3k1nr/pp3ppp/1q2b3/8/1n1B4/6P1/P2QPPBP/R3K1NR b KQkq - 0 13	b6d4 d2d4 b4c2 e1f1 c2d4	Qxd4 Qxd4 Nc2+ Kf1 Nxd4	0
+00CWE	mateIn1	1496	3r4/1p4p1/2pB1bBp/p1Pk4/3rp3/P7/1PK2P2/4R3 w - - 2 32	g6f7	Bf7#	1
+00Dke	discoveredAttack	1498	5bk1/2Q2p1p/5qp1/p7/P1Bp4/1P5P/2r2PP1/3R2K1 w - - 6 28	c4f7 g8g7 c7c2	Bxf7+ Kg7 Qxc2	0
+00pER	mateIn2	1498	r2q1r1k/4N1bp/p2p2p1/2p3N1/Pp4P1/1Q5P/1P1n1P2/5RK1 w - - 1 22	b3g8 f8g8 g5f7	Qg8+ Rxg8 Nf7#	1
+03cWT	quietMove	1498	8/8/p7/8/3K4/1P6/k7/8 b - - 1 47	a2b3 d4d3 a6a5 d3d2 b3b2	Kxb3 Kd3 a5 Kd2 Kb2	0
+01xVK	pin	1499	2b2rk1/3pbppp/3r4/q7/2p5/6P1/PPQBPPBP/R3K2R b KQ - 3 16	d6d2 c2d2 e7b4 d2b4 a5b4	Rxd2 Qxd2 Bb4 Qxb4 Qxb4+	0
+02WmY	defensiveMove	1501	r2qk2r/1p3pbp/p1npb1p1/3np3/4P3/2NB4/PPP2PPP/R1BQK2R w KQkq - 0 12	e4d5 e6d5 c3d5 d8a5 d5c3	exd5 Bxd5 Nxd5 Qa5+ Nc3	0
+06AIL	intermezzo	1502	4r1k1/1p3pp1/2p4p/1q1p4/p2Pp3/P1P5/BP2QRPP/6K1 b - - 3 25	e4e3 e2b5 e3f2 g1f2 c6b5	e3 Qxb5 exf2+ Kxf2 cxb5	0
+00Vdx	mateIn2	1503	2k3rB/ppp2p1p/2np4/8/4P3/2NB1b2/PPP2PPP/R4RK1 b - - 0 13	g8g2 g1h1 g2g4	Rxg2+ Kh1 Rg4#	1
+01i0G	deflection	1503	6k1/8/p2b1q2/1p1p4/1P1P3p/P4QP1/5PK1/4R3 b - - 1 38	h4h3 g2h3 f6f3	h3+ Kxh3 Qxf3	0
+02GU0	defensiveMove	1503	8/1p6/3k2p1/3P1p1p/1Kr1p2P/P5P1/5P2/8 w - - 0 45	b4c4 b7b6 a3a4	Kxc4 b6 a4	0
+00qIK	intermezzo	1507	B4rk1/p3b1pp/1q2bp2/1p2p3/2p2P2/3PR1P1/PPPN3P/R1BQ2K1 b - - 0 16	b6e3 g1g2 f8a8	Qxe3+ Kg2 Rxa8	0
+06tVi	intermezzo	1508	2r3k1/p4ppp/4bq2/3p4/6r1/1P1B1RQ1/P1P2PPP/3R1K2 b - - 20 29	g4g3 f3f6 g3d3 d1d3 g7f6	Rxg3 Rxf6 Rxd3 Rxd3 gxf6	0
+006E1	deflection	1509	5rk1/R4pp1/1p5p/3Q4/1PPp2q1/3P2P1/5P2/4K3 b - - 0 34	f8e8 e1f1 g4h3 d5g2 e8e1 f1e1 h3g2	Re8+ Kf1 Qh3+ Qg2 Re1+ Kxe1 Qxg2	0
+01lqX	rookEndgame	1509	8/8/1R5P/8/1p6/1k6/r1r5/1K5R w - - 5 54	h1h3 b3c4 b6c6 c4d5 c6c2	Rh3+ Kc4 Rc6+ Kd5 Rxc2	0
+003Tx	mateIn2	1510	2r5/pR5p/5p1k/4p3/4R3/B4nPP/PP3P2/1K6 b - - 0 27	f3d2 b1a1 c8c1	Nd2+ Ka1 Rc1#	1
+00IUT	fork	1510	1r2r1k1/ppp1q1pp/4b3/4P3/1Q1R1P2/8/P5PP/R1B3K1 b - - 0 19	c7c5 b4a3 c5d4 a3e7 e8e7	c5 Qa3 cxd4 Qxe7 Rxe7	0
+00wUm	sacrifice	1510	5rk1/pR1Q1ppp/4N3/3p1n2/8/7P/q4rP1/4R1K1 w - - 0 29	d7f7 f8f7 b7b8 f7f8 b8f8	Qxf7+ Rxf7 Rb8+ Rf8 Rxf8#	1
+0199s	defensiveMove	1510	r3qr1k/1p2b1p1/4p1Qp/2ppP3/p4P2/2P1P1P1/PP4P1/1K1R3R w - - 1 21	h1h6 g7h6 g6h6 h8g8 d1h1	Rxh6+ gxh6 Qxh6+ Kg8 Rh1	0
+00iWt	deflection	1511	8/pk5p/1pp1Q3/8/3R2P1/P1P1K2n/2q2r2/8 w - - 0 36	d4d7 b7a6 e6c4 b6b5 c4c6 a6a5 d7a7	Rd7+ Ka6 Qc4+ b5 Qxc6+ Ka5 Rxa7#	1
+05Loy	intermezzo	1513	r2q1rk1/1p2bppp/p1N1p3/2p5/8/2nP3P/PPP1QPP1/R1B2RK1 w - - 0 16	c6e7 d8e7 b2c3	Nxe7+ Qxe7 bxc3	0
+00X2j	rookEndgame	1514	8/5KP1/R7/2k5/2pp4/8/8/6r1 w - - 2 51	a6g6 g1g6 f7g6 d4d3 g7g8q	Rg6 Rxg6 Kxg6 d3 g8=Q	0
+02WXt	rookEndgame	1517	2k5/1pp2pp1/3r2p1/8/P3K1P1/1P1RPP2/8/8 b - - 7 34	f7f5 g4f5 g6f5 e4f5 d6d3	f5+ gxf5 gxf5+ Kxf5 Rxd3	0
+02JZv	deflection	1518	8/6kp/2Qq1pp1/p7/3r4/1P5P/P4PP1/2R3K1 b - - 0 32	d4d1 c1d1 d6c6	Rd1+ Rxd1 Qxc6	0
+01lp3	deflection	1519	r1b3Q1/5R2/p3p1p1/1p4kp/8/1KPB1n2/PP3q2/8 w - - 0 43	g8g6 g5h4 f7f4 h4h3 g6h5	Qxg6+ Kh4 Rf4+ Kh3 Qxh5+	0
+01cVL	quietMove	1521	8/8/5p2/1p1p1k1p/p1pP3P/P1P1K1P1/1P6/8 b - - 1 51	f5g4 e3f2 f6f5 f2g2 f5f4 g3f4 g4f4	Kg4 Kf2 f5 Kg2 f4 gxf4 Kxf4	0
+00STy	mateIn1	1524	8/1R5R/4kpp1/4p3/4P2K/5P1P/7r/6r1 w - - 11 41	b7b6	Rb6#	1
+011JG	pin	1524	r1r3k1/4pp1p/3p2p1/8/q2RPP2/1N6/1PP2QPP/1K3R2 b - - 0 26	a4a2 b1c1 a2b3	Qa2+ Kc1 Qxb3	0
+01dLk	discoveredAttack	1525	r2qr1k1/pbp2ppp/1p3n2/8/3nN3/5NP1/PP2QPBP/R3R1K1 w - - 0 14	e4f6 g7f6 e2e8 d8e8 e1e8 a8e8 f3d4	Nxf6+ gxf6 Qxe8+ Qxe8 Rxe8+ Rxe8 Nxd4	0
+01jhf	intermezzo	1525	2kr2nr/ppp2ppp/3pb3/q7/7Q/PBNnB2P/1PP3P1/R4K1R w - - 0 16	b3e6 f7e6 c2d3	Bxe6+ fxe6 cxd3	0
+00XQ8	discoveredAttack	1526	k4r2/pp6/2p3Q1/3p2P1/4r2P/8/PPP2q2/2KR1R2 b - - 2 30	f2e3 c1b1 f8f1 g6g8 e4e8	Qe3+ Kb1 Rxf1 Qg8+ Re8	0
+00huW	fork	1529	8/3k4/p6p/1p1PQ1pP/6b1/1PP2qP1/P3p3/1K2R3 b - - 0 44	f3d3 b1b2 d3d2 b2a3 d2e1	Qd3+ Kb2 Qd2+ Ka3 Qxe1	0
+01aAR	promotion	1534	4k3/R3P3/1p3Kpp/2p5/2P5/4r3/4p1P1/8 w - - 3 38	a7a8 e8d7 a8d8 d7c7 e7e8q e3e8 d8e8	Ra8+ Kd7 Rd8+ Kc7 e8=Q Rxe8 Rxe8	0
+03aEm	quietMove	1534	r5k1/1R1P1pp1/8/8/3p3p/3K1P2/8/8 w - - 0 34	b7c7 g8h7 c7c8	Rc7 Kh7 Rc8	0
+00QnO	intermezzo	1538	1k1r1r2/pp4p1/6q1/2Qp4/5NP1/2P4p/PPN4P/R4R1K b - - 0 30	g6e4 h1g1 f8f4	Qe4+ Kg1 Rxf4	0
+000Pw	fork	1540	6k1/5p1p/4p3/4q3/3n4/2Q3P1/PP1N1P1P/6K1 b - - 3 37	d4e2 g1f1 e2c3	Ne2+ Kf1 Nxc3	0
+00h8Z	mateIn2	1542	5k2/p1R4R/1p4p1/3r3q/3P4/2P3rp/PP5K/8 w - - 0 37	c7c8 d5d8 c8d8	Rc8+ Rd8 Rxd8#	1
+012wC	quietMove	1543	r2q1rk1/pbpn1p1n/1p1bp2Q/8/8/1B1P1NN1/PPP2PPP/R3K2R w KQ - 1 13	g3h5 d8f6 h5f6	Nh5 Qf6 Nxf6+	0
+00uJL	mateIn1	1544	7Q/5p2/6p1/R3pk1p/P2q2PK/7P/5P2/7r b - - 0 41	d4g4	Qxg4#	1
+02wY1	promotion	1544	8/8/8/2k1P2p/2Pp1pP1/3K1P2/8/8 b - - 0 51	h5h4 g4g5 h4h3 g5g6 h3h2 g6g7 h2h1q g7g8q h1f3	h4 g5 h3 g6 h2 g7 h1=Q g8=Q Qxf3+	0
+00Ngg	fork	1545	3qk2r/1p1bbppp/4pn2/1BPp1n2/3P4/4PN2/4QPPP/BN2K2R b Kk - 2 15	d8a5 a1c3 a5b5	Qa5+ Bc3 Qxb5	0
+0147O	pin	1546	2N3k1/1p5p/BP4p1/3n1p2/n3p3/6P1/5P1P/6K1 w - - 6 38	a6c4 g8g7 c4d5	Bc4 Kg7 Bxd5	0
+01VR8	defensiveMove	1548	8/5p2/1k2p3/pp1rPp1p/5P1P/1P2K1P1/P2R4/8 w - - 0 33	d2d5 e6d5 e3d4 b6c6 a2a3	Rxd5 exd5 Kd4 Kc6 a3	0
+00uKb	deflection	1550	6k1/p4rp1/8/2p1Bq1p/2P1b3/2P3QP/P5PK/4R3 b - - 1 30	h5h4 g3h4 f5e5	h4 Qxh4 Qxe5+	0
+01BUa	rookEndgame	1550	2kr4/pp4R1/2p1p1P1/4P3/4p3/2P5/PP6/1K6 b - - 0 28	e4e3 g7h7 e3e2 h7h1 d8d1	e3 Rh7 e2 Rh1 Rd1+	0
+00Vqp	fork	1551	8/2R2ppp/4p3/p6k/6R1/4P2P/3q1PP1/6K1 b - - 3 33	d2d1 g1h2 d1d6 g2g3 d6c7	Qd1+ Kh2 Qd6+ g3 Qxc7	0
+01vQy	quietMove	1551	8/8/1Pk2p2/4p2p/2K5/5PP1/8/8 b - - 0 43	f6f5 b6b7 c6b7	f5 b7 Kxb7	0
+02GAF	rookEndgame	1554	7k/R7/8/1p4KP/p4p2/1r3P2/8/8 w - - 7 44	g5g6 b3c3 a7a8 c3c8 a8c8	Kg6 Rc3 Ra8+ Rc8 Rxc8#	1
+01dsW	sacrifice	1555	2R2b2/5k1p/6p1/3p1p2/1r1Bp3/4P1P1/5PKP/8 w - - 2 37	c8f8 f7f8 d4c5 f8f7 c5b4	Rxf8+ Kxf8 Bc5+ Kf7 Bxb4	0
+01243	deflection	1556	r7/pp1Qp1B1/3b4/3k4/4q3/8/PP3PP1/5K2 w - - 5 35	d7b7 d5e6 b7e4	Qxb7+ Ke6 Qxe4+	0
+0156a	sacrifice	1556	2k4r/ppp1q1p1/3b2p1/3Q4/1P2NPn1/P1P5/6P1/R1B2RKN b - - 0 21	h8h1 g1h1 e7h4 h1g1 h4h2	Rxh1+ Kxh1 Qh4+ Kg1 Qh2#	1
+00XTV	rookEndgame	1558	8/2k4p/p2p2p1/2pP1p2/2P4P/3K4/P3RPP1/4r3 b - - 1 28	e1e2 d3e2 c7b6 e2f3 b6a5 a2a3 a5a4	Rxe2 Kxe2 Kb6 Kf3 Ka5 a3 Ka4	0
+001cr	mateIn1	1559	8/3B2pp/p5k1/6P1/1ppp1K2/8/1P6/8 w - - 0 39	d7e8	Be8#	1
+00UyQ	fork	1559	4r1k1/p1Q2pp1/1p5p/4P3/5r1q/5R2/P3B1PP/R5K1 b - - 0 22	f4f3 g2f3 h4d4 g1g2 d4a1	Rxf3 gxf3 Qd4+ Kg2 Qxa1	0
+03Mqr	intermezzo	1559	1r1q1rk1/p2bbpp1/2ppp2p/8/3Nn2B/2N3R1/PPP2PPP/R2Q2K1 w - - 0 14	h4e7 d8e7 c3e4	Bxe7 Qxe7 Nxe4	0
+00AFG	discoveredAttack	1560	r4rk1/5ppp/p3bp2/2q2N1Q/Ppp5/8/1PP2PPP/R2R2K1 w - - 0 22	f5h6 g7h6 h5c5	Nh6+ gxh6 Qxc5	0
+002Tf	fork	1561	r3kbnr/ppp1qppp/2n5/1B1pP3/5B2/4PQ2/PPP2PPP/RN2K2R b KQkq - 2 7	e7b4 b1c3 b4b2	Qb4+ Nc3 Qxb2	0
+00y2j	mateIn1	1562	3B4/1p4kp/2b1Pp2/1pN2RpK/1P6/7P/6r1/8 b - - 0 34	c6e8	Be8#	1
+00R4l	defensiveMove	1563	r1b5/R4pkp/3p2p1/2pPr3/2P5/1P1B4/5PPP/R5K1 b - - 0 24	a8a7 a1a7 e5e1 d3f1 c8f5	Rxa7 Rxa7 Re1+ Bf1 Bf5	0
+01MiZ	defensiveMove	1564	r1b2rk1/p1p1q3/5n1p/2pp2p1/2Q1p3/2N2P2/PPP2KPP/4RB1R w - - 0 16	c3d5 f6g4 f2g1	Nxd5 Ng4+ Kg1	0
+01IjU	rookEndgame	1568	3R4/8/2k1p3/p2pP3/2rP2Pp/2pK3P/8/8 w - - 0 54	d8c8 c6d7 c8c4 d5c4 d3c3	Rc8+ Kd7 Rxc4 dxc4+ Kxc3	0
+01VXI	pin	1569	r3rk2/ppp1n1pQ/6P1/4p1P1/4Ppq1/1PP5/P4P2/RNB1K3 w Q - 1 21	h7h8 e7g8 c1a3 e8e7 a3e7 f8e7 h8g7	Qh8+ Ng8 Ba3+ Re7 Bxe7+ Kxe7 Qxg7+	0
+01u1v	pin	1569	1qr3k1/1r3ppp/p2p4/b2P4/4PNPP/2P5/PP1Q4/K2R3R b - - 0 23	b7b2 d2b2 a5c3 b2c3 c8c3	Rxb2 Qxb2 Bxc3 Qxc3 Rxc3	0
+026rg	promotion	1570	6K1/4B1P1/4p1k1/3pP3/2b5/7r/8/8 w - - 3 57	g8f8 h3f3 e7f6 g6f5 g7g8q	Kf8 Rf3+ Bf6 Kf5 g8=Q	0
+05gDD	intermezzo	1571	8/8/q3k1pp/1p1p1p2/1b1P1P2/2Q1P2P/rB4P1/R5K1 w - - 0 35	a1a2 a6a2 c3b4	Rxa2 Qxa2 Qxb4	0
+00csH	mateIn2	1574	2bqkb1r/4p1p1/p6p/1pNPpp2/2r5/P1N1n3/1P2QPPP/R4RK1 w k - 0 19	e2h5 g7g6 h5g6	Qh5+ g6 Qxg6#	1
+02HYo	intermezzo	1574	2rr2k1/pp3ppp/2n5/3p4/QP1N4/P3P3/1q3PPP/2R2RK1 b - - 2 20	c6d4 c1c8 d4e2 g1h1 d8c8	Nxd4 Rxc8 Ne2+ Kh1 Rxc8	0
+002KJ	discoveredAttack	1575	r3k2r/ppq1bppp/4pn2/2Ppn3/1P4bP/2P2N2/P3BPP1/RNBQ1RK1 w kq - 3 11	f3e5 c7e5 e2g4	Nxe5 Qxe5 Bxg4	0
+02DqO	promotion	1575	8/4k3/8/7R/6K1/5p2/P3n1P1/8 b - - 0 51	f3g2 g4f3 g2g1q	fxg2 Kf3 g1=Q	0
+00lvP	deflection	1576	6k1/p4pp1/Qp3q1p/2p1R3/8/2P2N1P/P1P2PPK/2r5 b - - 5 24	f6f4 g2g3 f4f3 e5e8 g8h7 a6d3 f3d3	Qf4+ g3 Qxf3 Re8+ Kh7 Qd3+ Qxd3	0
+00gyK	quietMove	1578	5rk1/5pp1/3p3p/4p3/4N3/PR6/1p3PPP/6K1 b - - 1 33	f8c8 g2g3 c8c1	Rc8 g3 Rc1+	0
+00l7Y	pin	1578	r1bq4/p3p1bk/2p3p1/3pn2p/8/2NB3P/PPPBQ1P1/5RK1 w - - 2 18	e2h5 h7g8 d3g6 e5g6 h5g6	Qxh5+ Kg8 Bxg6 Nxg6 Qxg6	0
+02U6o	rookEndgame	1580	8/6R1/3rk1p1/8/2K5/6P1/8/8 w - - 0 55	g7g6 e6e5 g6d6 e5d6 c4d4 d6e6 d4e4 e6f6 e4f4 f6g6 f4g4	Rxg6+ Ke5 Rxd6 Kxd6 Kd4 Ke6 Ke4 Kf6 Kf4 Kg6 Kg4	0
+00Nf5	fork	1581	r1bq1rk1/pp2bppp/2pp1n2/8/5P2/2N2N2/PBPPB1PP/R2Q1RK1 b - - 6 11	d8b6 g1h1 b6b2 a1b1 b2a3	Qb6+ Kh1 Qxb2 Rb1 Qa3	0
+00O9Z	pin	1581	5Q1R/5p1p/1b3qp1/p6k/P2P4/8/1P2rPPP/5RK1 b - - 8 32	f6f2 f1f2 e2e1 f2f1 b6d4 g1h1 e1f1	Qxf2+ Rxf2 Re1+ Rf1 Bxd4+ Kh1 Rxf1#	1
+02Fwp	promotion	1581	1Rb5/p4p1k/3q1Pp1/2p5/3p1p1P/5P2/PQ4P1/6K1 b - - 1 48	d4d3 b8c8 d3d2 b2b3 d2d1q	d3 Rxc8 d2 Qb3 d1=Q+	0
+00SU7	fork	1584	2rqr1k1/B2b1ppp/5n2/8/7Q/3B4/P1P2PPP/R3R1K1 b - - 4 22	e8e1 a1e1 d8a5 e1a1 a5a7	Rxe1+ Rxe1 Qa5 Ra1 Qxa7	0
+01Epj	quietMove	1585	5r2/1p2Q3/6K1/pk3r2/5P2/3P3P/8/8 b - - 3 46	f8f6 e7f6 f5f6 g6f6 a5a4 f4f5 a4a3 f6g6 a3a2 f5f6 a2a1q	R8f6+ Qxf6 Rxf6+ Kxf6 a4 f5 a3 Kg6 a2 f6 a1=Q	0
+03nUA	quietMove	1588	8/8/p6p/4k1p1/P1p1P1P1/4K3/1P6/8 w - - 0 40	a4a5 e5e6 e3d4 h6h5 g4h5	a5 Ke6 Kd4 h5 gxh5	0
+03dz8	promotion	1589	8/2P1n3/6PK/3p1k2/8/1p6/8/8 w - - 0 45	g6g7 f5e5 c7c8q e7c8 g7g8q	g7 Ke5 c8=Q Nxc8 g8=Q	0
+03NZY	intermezzo	1591	2kr3r/1pp1B1pn/p2q4/4pp1p/3n4/3P1B1P/PPP1NPP1/R2QR1K1 b - - 0 20	d4f3 g2f3 d6e7	Nxf3+ gxf3 Qxe7	0
+02cha	quietMove	1593	1B4k1/1p4p1/2r1p2p/1p2P3/4QPPn/4P3/3q4/R4RK1 b - - 0 31	c6c2 e4c2 d2c2	Rc2 Qxc2 Qxc2	0
+00ieR	quietMove	1595	6k1/1p3p1p/4p1p1/1P1pr3/P7/8/7P/1R4K1 w - - 0 34	a4a5 d5d4 a5a6 e5b5 b1b5	a5 d4 a6 Rxb5 Rxb5	0
+02qob	quietMove	1595	3Q4/3bBp1k/2p3p1/1p3q2/p2P4/7P/2P3P1/6K1 w - - 5 40	e7f6 f5f6 d8f6	Bf6 Qxf6 Qxf6	0
+00oXF	pin	1597	3r1rk1/1p3p1p/p1q3p1/4Pb1P/2p2P2/P5R1/2Q1B1P1/3R2K1 w - - 2 26	c2f5 d8d1 e2d1	Qxf5 Rxd1+ Bxd1	0
+00Gc5	deflection	1600	8/p1r2p2/4r3/2P1PK2/1P4R1/3R2pk/8/8 b - - 3 46	e6e5 f5e5 h3g4	Rxe5+ Kxe5 Kxg4	0
+03zSt	mateIn1	1600	r4r1k/1pq1p2n/2p3Q1/p2pNb2/P2P3R/1PP1P2P/6P1/R5K1 w - - 5 25	h4h7	Rxh7#	1
+021U1	mateIn1	1601	r7/bp6/4kNQ1/1b2Pp1p/p2R1P1N/P1q5/5KPP/7R b - - 6 31	a7d4	Bxd4#	1
+03S7l	mateIn1	1601	1R5R/3kp1rp/3p4/3P1P2/2n1P3/2r5/5N2/1K6 w - - 6 45	b8b7	Rb7#	1
+00qk4	mateIn2	1602	3r4/ppN1kppp/5n2/8/1n3Nb1/4P3/1B3PPP/2R1KB1R b K - 1 18	b4c2 c1c2 d8d1	Nc2+ Rxc2 Rd1#	1
+02WQg	deflection	1602	6k1/1PQ2p2/6pp/8/5K2/3q2P1/6P1/8 b - - 8 50	g6g5 f4e5 d3g3	g5+ Ke5 Qxg3+	0
+013bF	rookEndgame	1604	8/6pk/8/R7/5Pp1/p5P1/3K3P/r7 b - - 3 46	a3a2 d2c3 a1c1	a2 Kc3 Rc1+	0
+019Oa	discoveredAttack	1604	3q4/5kpQ/p1p5/1p1n4/2p3P1/P6P/1PPB4/1K6 b - - 0 33	d5f6 h7f5 d8d2	Nf6 Qf5 Qxd2	0
+02ZSx	deflection	1606	r4b1r/p1k1p1p1/2p5/2p1P2p/1q2QB2/3P4/P1n3PP/R4RK1 w - - 2 22	e5e6 c7d8 e4c6 b4d4 g1h1	e6+ Kd8 Qxc6 Qd4+ Kh1	0
+04972	intermezzo	1606	rn1qk2r/p1p2ppp/1p1ppn2/3b4/5P2/2B2N2/PPP1Q1PP/2KR1B1R w kq - 0 11	c3f6 d8f6 d1d5	Bxf6 Qxf6 Rxd5	0
+00Bg0	quietMove	1607	8/3k4/3P1K2/p4R2/5r2/5P2/8/8 b - - 2 57	f4f5 f6f5 a5a4 f5e4 a4a3 e4d3 a3a2	Rxf5+ Kxf5 a4 Ke4 a3 Kd3 a2	0
+00HzX	fork	1607	4r1k1/5pp1/7R/1p6/8/1PP3QP/2q2PP1/6K1 b - - 0 29	c2c1 g1h2 c1h6	Qc1+ Kh2 Qxh6	0
+004d8	rookEndgame	1608	8/4kr2/R2p4/1p1Pp3/5pp1/3K1P2/PPP5/8 w - - 0 40	a6a7 e7f6 a7f7 f6f7 f3g4	Ra7+ Kf6 Rxf7+ Kxf7 fxg4	0
+00n76	rookEndgame	1610	8/8/1P5p/3R3P/8/2k5/3p3r/3K4 b - - 0 49	h2h1 d1e2 h1e1	Rh1+ Ke2 Re1+	0
+006pe	mateIn2	1612	r4r2/2q1Nb2/5Qpk/2n4p/pp5P/8/1PP2PP1/2KR3R w - - 0 29	e7f5 h6h7 f6g7	Nf5+ Kh7 Qg7#	1
+00eWz	pin	1613	4r1k1/p5bp/1q2N1p1/2pPrp2/1pP5/6PP/P4QB1/1R3RK1 b - - 3 25	e5e6 d5e6 g7d4	R5xe6 dxe6 Bd4	0
+01OSA	deflection	1613	r3r3/R3nkb1/5p2/3p4/3P2N1/2P1R1PP/5P2/5K2 w - - 11 35	e3e7 e8e7 a7a8	Rexe7+ Rxe7 Rxa8	0
+04vB5	mateIn1	1613	7k/ppp3p1/1bn3Qp/8/1q2B3/2NP2PP/PPP4K/5r2 w - - 0 21	g6h7	Qh7#	1
+01UyQ	pin	1614	4rR2/3NP1kp/2p3p1/5p2/8/2rp3P/5PP1/4R1K1 b - - 3 34	d3d2 e1d1 c3c1 g1h2 c1d1	d2 Rd1 Rc1 Kh2 Rxd1	0
+01IdQ	defensiveMove	1615	Q2qr3/1P6/KP6/5k2/8/8/8/8 w - - 1 73	a8d8 e8d8 a6a7	Qxd8 Rxd8 Ka7	0
+00k2Z	mateIn2	1618	5rk1/8/8/p1pR4/P1Pb4/1P1p2P1/6P1/1R2K3 b - - 4 38	d4c3 e1d1 f8f1	Bc3+ Kd1 Rf1#	1
+01UBF	defensiveMove	1618	1R6/p1p5/3b2kp/3K2r1/r3ppPR/2B5/1P3P2/8 w - - 0 38	d5e6 g5e5 c3e5	Ke6 Re5+ Bxe5	0
+0421L	mateIn1	1619	r7/p7/bp2NQpk/2p5/3p4/3P4/PPP1K2P/2q5 w - - 1 40	f6h4	Qh4#	1
+009zR	mateIn2	1620	3Q4/p1p2ppp/4k3/8/5P2/4P3/Prqn2PP/3R1RK1 b - - 0 22	d2f3 g1h1 c2g2	Nf3+ Kh1 Qxg2#	1
+010MJ	sacrifice	1622	3r2k1/pR3pp1/8/5p1p/5q2/5n2/PP4R1/6QK w - - 0 30	g2g7 g8h8 g7h7 h8h7 b7f7 h7h8 g1g7	Rxg7+ Kh8 Rh7+ Kxh7 Rxf7+ Kh8 Qg7#	1
+00e6J	promotion	1623	r5k1/pb2r1p1/1p2pQ2/2b1N3/5P2/PP5P/4p2K/4R1R1 b - - 1 33	c5g1 e1g1 e2e1q f6e6 e7e6	Bxg1+ Rxg1 e1=Q Qxe6+ Rxe6	0
+01x76	discoveredAttack	1624	5rk1/6pp/2pQ4/3pN3/5q2/2P2P1P/8/4R1K1 b - - 0 29	f4g3 g1f1 f8f3 e5f3 g3d6 e1e8 g8f7	Qg3+ Kf1 Rxf3+ Nxf3 Qxd6 Re8+ Kf7	0
+00j1r	mateIn1	1627	8/2r1b3/1pk5/6P1/5q2/3R4/Q1P1K3/8 w - - 5 38	a2d5	Qd5#	1
+00sKo	pin	1627	5rk1/R5bp/q2p4/3Ppn1p/4Q3/4B2P/5PP1/5RK1 b - - 0 24	a6f1 g1f1 f5g3 f1e1 g3e4	Qxf1+ Kxf1 Ng3+ Ke1 Nxe4	0
+015Di	mateIn2	1629	r2k1bnr/p1pp1Bpp/1p6/4N1q1/3p4/2P5/PP2QPbP/RN2K2R w KQ - 0 11	e5c6 g2c6 e2e8	Nc6+ Bxc6 Qe8#	1
+017Vq	pin	1629	5q1k/pr4pp/2p4B/4Q3/7P/2P5/P1PK4/4R3 b - - 6 30	b7d7 d2e2 d7e7 e5e7 f8e7	Rd7+ Ke2 Re7 Qxe7 Qxe7+	0
+01YqT	promotion	1630	3b4/3P4/8/1P3p2/2K4k/8/8/8 w - - 0 51	c4c5 f5f4 b5b6 f4f3 b6b7 f3f2 b7b8q	Kc5 f4 b6 f3 b7 f2 b8=Q	0
+05kaR	mateIn1	1632	r4r1k/1pp1q1p1/p1np2PB/4p1bQ/1P2P3/1BPP3P/P4P1K/R7 w - - 1 24	h6g5	Bxg5#	1
+00Cqg	defensiveMove	1633	3r2k1/pp4bp/4qpp1/3Pp3/8/4Q2P/4B1P1/2rR3K w - - 0 27	d5e6 d8d1 e2d1 c1d1 h1h2	dxe6 Rdxd1+ Bxd1 Rxd1+ Kh2	0
+01zuf	discoveredAttack	1633	3r1rk1/pb3p1p/1pn2Ppb/3pP1n1/5R1q/1P4N1/PB2N1PP/RB1Q2K1 b - - 2 20	g5h3 g2h3 h6f4 e2f4 h4f4	Nh3+ gxh3 Bxf4 Nxf4 Qxf4	0
+015pp	rookEndgame	1634	8/8/8/3p4/5p1R/r3k3/6K1/8 w - - 0 52	h4h3 e3e2 h3a3 d5d4 a3a2	Rh3+ Ke2 Rxa3 d4 Ra2+	0
+01UPC	quietMove	1634	3r1k2/1b3ppQ/p2q3p/1p2b3/8/P2p2P1/1P3P1P/1B1RR1K1 b - - 1 31	d6d5 h7h8 f8e7 e1e5 d5e5 h8d8 e7d8	Qd5 Qh8+ Ke7 Rxe5+ Qxe5 Qxd8+ Kxd8	0
+052IQ	mateIn1	1635	5k2/4pp2/8/1P1P4/4P2n/6p1/4Nr2/3RK3 b - - 3 47	h4f3	Nf3#	1
+00axT	rookEndgame	1636	3R4/8/8/5p2/8/3p3P/1k3rP1/3K4 w - - 0 49	d8d3 f2g2 d3d2 g2d2 d1d2	Rxd3 Rxg2 Rd2+ Rxd2+ Kxd2	0
+00bnu	intermezzo	1636	2Q2rk1/3R1p1p/p3p1p1/1p4q1/5P2/P1N5/BPP3bP/2K4R b - - 0 20	g5f4 c1b1 f8c8	Qxf4+ Kb1 Rxc8	0
+05Ajc	mateIn1	1636	r3k3/ppp2p1p/3p4/3N3Q/4P2b/3PB3/PPP2qrP/R2K3R b q - 6 16	f2c2	Qxc2#	1
+00DII	intermezzo	1637	2rr2k1/p5p1/1p5p/2pq1p1P/8/P4QR1/5PP1/4R1K1 w - - 0 32	e1e8 g8f7 f3d5 d8d5 e8c8	Re8+ Kf7 Qxd5+ Rxd5 Rxc8	0
+00Ivf	rookEndgame	1637	8/2p4r/1p3k2/p2PR1p1/P1P2pP1/1P3P1r/4R1K1/8 b - - 0 46	h3h2 g2f1 h2h1 f1f2 h7h2	Rh2+ Kf1 Rh1+ Kf2 R7h2#	1
+00aG8	quietMove	1637	1r3k2/p4ppp/2r5/5N2/P2P4/8/2P2PPP/3Q2K1 b - - 4 23	c6b6 g1f1 b6b1 d1b1 b8b1	Rcb6 Kf1 Rb1 Qxb1 Rxb1+	0
+01iLZ	discoveredAttack	1637	2r3k1/6pp/2b5/3R4/3P4/2R1P1BP/5P1K/1r6 b - - 4 34	b1h1 h2h1 c6d5 h1h2 c8c3	Rh1+ Kxh1 Bxd5+ Kh2 Rxc3	0
+022Uz	discoveredAttack	1637	8/p7/5kpp/b1R2p2/8/1B4P1/P2r1P1P/4K3 b - - 7 36	d2d5 c5a5 d5a5	Rd5+ Rxa5 Rxa5	0
+03SLJ	mateIn1	1637	8/4RNkP/1r6/6K1/8/8/8/1q6 w - - 2 57	h7h8q	h8=Q#	1
+00yfJ	sacrifice	1648	r1b1k2r/p4p1p/2p1p3/1pRnPp2/q2P4/2Q2N1P/5PP1/1B3RK1 w kq - 1 20	c5d5 c6d5 c3c6	Rxd5 cxd5 Qc6+	0
+00Qlc	rookEndgame	1649	8/5R2/P7/2p2r2/2Pp2k1/3K4/5p2/8 w - - 2 55	f7f5 g4f5 d3e2 f2f1q e2f1	Rxf5 Kxf5 Ke2 f1=Q+ Kxf1	0
+03Cz5	intermezzo	1651	3r1r1k/pp4pp/2qbP1p1/8/3p1B2/1P3QP1/P6P/R4R1K w - - 0 27	f3c6 b7c6 f4d6	Qxc6 bxc6 Bxd6	0
+0017R	fork	1652	r2qk2r/pp2ppbp/1n1p2p1/3P4/2n5/2NBBP1P/PP3P2/R2QK2R w KQkq - 0 13	d3c4 b6c4 d1a4 d8d7 a4c4	Bxc4 Nxc4 Qa4+ Qd7 Qxc4	0
+052rZ	intermezzo	1653	1k6/pp1r4/6pp/3PN3/2P3PP/5r2/P2n4/5RK1 w - - 0 34	e5d7 b8c7 f1f3 d2f3 g1f2	Nxd7+ Kc7 Rxf3 Nxf3+ Kf2	0
+00YhY	rookEndgame	1654	8/8/5kp1/R7/4p1PP/5p2/2r2P2/6K1 b - - 0 52	c2c1 g1h2 e4e3	Rc1+ Kh2 e3	0
+00Uwn	fork	1655	3r1rk1/p1p2pbp/1p4p1/7n/4P2q/1P2BP2/P1B3QP/3R1R1K w - - 7 24	e3g5 h5g3 g2g3	Bg5 Ng3+ Qxg3	0
+00WqT	mateIn2	1655	r4r2/1ppb1p2/p2p2p1/5P1k/4P3/2PBB1R1/PKP2P1q/8 w - - 5 27	d3e2 h5h4 e3g5	Be2+ Kh4 Bg5#	1
+00gS7	defensiveMove	1656	8/1r3pkp/1b4p1/2RpQ3/7P/1qP3P1/1P3P2/2B3K1 b - - 6 33	f7f6 c1h6 g7h6 e5f4 h6g7	f6 Bh6+ Kxh6 Qf4+ Kg7	0
+01GcH	promotion	1661	1Q6/K4k2/8/5p2/8/8/1R2p3/2r5 b - - 0 56	c1a1 a7b6 e2e1q b8c7 e1e7 c7e7 f7e7	Ra1+ Kb6 e1=Q Qc7+ Qe7 Qxe7+ Kxe7	0
+00LNH	pin	1663	1k2r3/pp2r2p/2pqbpp1/3n4/3P1p2/1B3N1P/PPQB1PP1/1K1RR3 b - - 3 22	e6f5 c2f5 g6f5	Bf5 Qxf5 gxf5	0
+00XZR	pin	1663	8/2p5/p1n5/1pP1p2k/1P1p4/P2P3q/5P2/R4KR1 w - - 0 35	f1e2 e5e4 g1h1 e4d3 e2d2	Ke2 e4 Rh1 exd3+ Kd2	0
+0158C	fork	1663	3r3k/1Qp3p1/p4q1p/8/3N4/8/PPP2PPP/2K1R3 b - - 0 23	f6d4 a2a3 d4d2 c1b1 d2e1	Qxd4 a3 Qd2+ Kb1 Qxe1+	0
+00EEp	mateIn2	1665	3k2q1/p2p3p/1p1P4/2p5/2P2Q1K/8/P5b1/5R2 w - - 3 37	f4f8 g8f8 f1f8	Qf8+ Qxf8 Rxf8#	1
+002Uy	defensiveMove	1666	8/8/1p6/k7/P7/1KR4r/8/8 b - - 27 64	h3c3 b3c3 a5a4 c3b2 a4b4	Rxc3+ Kxc3 Kxa4 Kb2 Kb4	0
+00IHi	promotion	1666	8/8/1k6/8/p7/1p1N2P1/5KP1/r3R3 b - - 1 55	a1e1 f2e1 a4a3 e1d2 a3a2 d2c3 a2a1q	Rxe1 Kxe1 a3 Kd2 a2 Kc3 a1=Q+	0
+02H8O	quietMove	1666	8/p7/3Pk3/1p2P2q/2p5/7Q/PP4PK/8 b - - 6 56	h5h3 h2h3 b5b4 h3g4 c4c3	Qxh3+ Kxh3 b4 Kg4 c3	0
+00ueI	promotion	1667	8/5p1k/pp3B2/3bPq2/6R1/6RP/1P1p2PK/8 b - - 1 47	f5g4 g3g4 d2d1q g4g7 h7h6	Qxg4 Rxg4 d1=Q Rg7+ Kh6	0
+00eXL	sacrifice	1669	8/8/3RP3/2Pn4/ppN1k2p/8/rP1K4/8 w - - 0 41	d6d5 e4d5 e6e7	Rxd5 Kxd5 e7	0
+021Un	intermezzo	1669	rn2r1k1/pp1q1p2/2pQ2bp/4P3/5R2/2PB4/PP4PP/R5K1 w - - 9 24	d3g6 d7d6 g6f7 g8h8 e5d6	Bxg6 Qxd6 Bxf7+ Kh8 exd6	0
+015PN	sacrifice	1670	r1b2rk1/ppp2p2/4p1pQ/3pP2P/3Pn3/2P1P3/PPKNq3/R7 w - - 0 19	h5g6 e2d2 c2b3 d2h2 h6h2	hxg6 Qxd2+ Kb3 Qh2 Qxh2	0
+01BWS	quietMove	1670	5k2/p7/6RN/6K1/1p6/8/P7/5q2 w - - 13 55	g6f6 f1f6 g5f6 a7a5 h6f5 b4b3 a2b3	Rf6+ Qxf6+ Kxf6 a5 Nf5 b3 axb3	0
+04CN2	intermezzo	1671	1k1rr3/pp3p1p/2p5/3B4/3Q4/2NK2b1/PPP3P1/R1B1q3 w - - 0 27	c1f4 g3f4 a1e1 e8e1 d4f4	Bf4+ Bxf4 Rxe1 Rxe1 Qxf4+	0
+00Qqp	mateIn1	1673	6k1/4P3/p5p1/8/8/2P3PP/1r5r/R3RK2 b - - 0 46	h2h1	Rh1#	1
+00veX	defensiveMove	1674	1r3rk1/p4p2/2p4p/2q1p1p1/4Pnb1/2PB1PB1/P1Q3PP/3R1RK1 w - - 1 19	g3f2 c5a3 f3g4 b8b2 c2c1	Bf2 Qa3 fxg4 Rb2 Qc1	0
+00NHK	fork	1675	r1b2rk1/1p2b1p1/pq2p1P1/3pn3/1P1P4/P1N1P3/6P1/R2QK2R w KQ - 0 18	h1h8 g8h8 d1h5 h8g8 h5h7	Rh8+ Kxh8 Qh5+ Kg8 Qh7#	1
+01yYo	rookEndgame	1675	8/2p1kp2/3p4/3Pp3/p3P2P/Pr3R2/6P1/4K3 w - - 3 43	f3b3 a4b3 e1d2 b3b2 d2c2 b2b1r c2b1	Rxb3 axb3 Kd2 b2 Kc2 b1=R Kxb1	0
+0346V	promotion	1675	8/4k2p/4p2P/2Pb1pP1/3K4/8/8/8 w - f6 0 39	g5g6 h7g6 h6h7 e7f6 h7h8q	g6 hxg6 h7 Kf6 h8=Q+	0
+04kh5	intermezzo	1677	r2qkb1r/pp3ppp/2p2n2/4n3/2B3b1/4PN2/PP3PPP/RNBQ1RK1 w kq - 0 9	d1d8 a8d8 f3e5	Qxd8+ Rxd8 Nxe5	0
+00PvX	mateIn2	1679	8/n7/P7/K2k4/P7/7P/5PP1/8 b - - 1 53	d5c5 f2f3 a7c6	Kc5 f3 Nc6#	1
+00m5H	quietMove	1679	8/1p5p/6p1/2P5/1P2k3/P3qp1Q/8/5K2 w - - 6 44	h3e6 e4d4 e6e3 d4e3 b4b5 g6g5 c5c6	Qe6+ Kd4 Qxe3+ Kxe3 b5 g5 c6	0
+01BeL	sacrifice	1680	8/6QR/pr5p/6p1/5p1k/q6P/2P2PPK/8 b - - 7 39	a3g3 f2g3 f4g3 h2g1 b6b1	Qg3+ fxg3+ fxg3+ Kg1 Rb1#	1
+007ku	mateIn2	1681	r1bq3Q/1np3p1/p5k1/1p1Pp3/1Pn2BP1/2b2P2/P3K3/R4N2 w - - 0 36	h8h5 g6f6 f4g5	Qh5+ Kf6 Bg5#	1
+00HGG	defensiveMove	1682	8/pp6/2p1kpp1/3p2P1/3P1P1p/1P3K2/P1P4P/8 b - - 0 31	f6g5 f3g4 g5f4 g4f4 e6f6	fxg5 Kg4 gxf4 Kxf4 Kf6	0
+01SN2	rookEndgame	1682	8/r7/P1p5/3p4/3K4/1P4kp/2P5/R7 w - - 2 45	d4c5 h3h2 c5b6	Kc5 h2 Kb6	0
+001h8	deflection	1683	2r3k1/2r4p/4p1p1/1p1q1pP1/p2P1P1Q/P6R/4bB2/2R3K1 w - - 6 35	h4h7 c7h7 c1c8 g8g7 c8c7	Qxh7+ Rxh7 Rxc8+ Kg7 Rc7+	0
+00TV2	fork	1683	6k1/p1Q2p1p/4p1p1/3p4/1r6/7P/q4PP1/5RK1 w - - 0 27	c7c8 g8g7 c8c3 d5d4 c3b4	Qc8+ Kg7 Qc3+ d4 Qxb4	0
+011RD	fork	1684	7r/2p2k2/1p6/p3R2r/P2Q1pb1/2P5/q1PK1PP1/6R1 w - - 1 39	d4f4 g4f5 e5f5 h5f5 f4f5	Qxf4+ Bf5 Rxf5+ Rxf5 Qxf5+	0
+01M7o	deflection	1684	3r2r1/p3kp1p/2q1p3/2p2p2/5Q2/6N1/PPP3PP/3R2K1 w - - 2 22	f4h4 f7f6 h4h7 e7f8 d1d8	Qh4+ f6 Qxh7+ Kf8 Rxd8+	0
+01RXs	rookEndgame	1684	8/8/3r3p/p1P1k3/4pp2/PPK5/3p2PR/8 w - - 0 41	h2h5 e5e6 h5h6	Rh5+ Ke6 Rxh6+	0
+04H3Z	intermezzo	1684	1k4r1/p1pp3p/Bpn1p3/4Qp2/5B2/7P/PPP2PPq/R3RK2 b - - 0 21	h2g2 f1e2 c6e5	Qxg2+ Ke2 Nxe5	0
+00eV8	rookEndgame	1685	5k2/6p1/5pP1/3R1P1p/p2P3K/3r3P/8/8 w - - 3 39	d5d8 f8e7 d8g8 a4a3 g8g7	Rd8+ Ke7 Rg8 a3 Rxg7+	0
+00mRr	mateIn2	1686	8/2Q3pp/1p1pk1r1/1PnN4/2P1n3/6P1/1r3PK1/8 w - - 7 42	c7e7 e6f5 d5e3	Qe7+ Kf5 Ne3#	1
+00Lt1	discoveredAttack	1688	r4k2/pp3p2/2pNR2p/5Qp1/1P3n2/2KP4/P1P2qPP/8 b - - 7 31	f4d5 c3b3 f2f5 d6f5 f7e6	Nd5+ Kb3 Qxf5 Nxf5 fxe6	0
+016fz	mateIn1	1688	8/8/3R4/1P3k2/2Bb2p1/6K1/7r/8 b - - 2 63	d4e5	Be5#	1
+02AoV	deflection	1688	8/pp6/2p5/PP3pp1/3k3p/4p2P/7P/4K3 w - - 0 43	a5a6 b7a6 b5c6 d4c5 c6c7	a6 bxa6 bxc6 Kc5 c7	0
+047Qs	mateIn1	1688	3r3r/3kq1pp/1Q3p2/3pp3/P7/2R1PP2/3P1P1P/6K1 w - - 1 24	b6c6	Qc6#	1
+00ZEc	mateIn2	1691	1r3b2/5p1k/3P1qRP/r1n1p3/ppB5/P2Q1P2/1PP5/1K6 w - - 1 36	g6g7 h7h6 d3h7	Rg7+ Kxh6 Qh7#	1
+00iQD	promotion	1691	8/8/8/3K2kp/2P5/4P3/8/8 b - - 0 50	h5h4 d5e4 g5g4 c4c5 h4h3 e4e5 h3h2 c5c6 h2h1q	h4 Ke4 Kg4 c5 h3 Ke5 h2 c6 h1=Q	0
+01r7u	deflection	1691	8/1p3pp1/p1k3p1/3nR3/3P4/Q5P1/P3KP1r/7q w - - 10 33	a3c5 c6d7 e5d5 h1d5 c5d5	Qc5+ Kd7 Rxd5+ Qxd5 Qxd5+	0
+00734	pin	1692	r4bk1/2rqp2p/n1p3p1/3p1p2/3P1P1B/pP1BP3/P1Q2PRP/1KR5 w - - 1 27	d3f5 e7e6 f5g6	Bxf5 e6 Bxg6	0
+02Am1	mateIn1	1692	2Q5/4R3/5k2/1B1p4/N2Ppn2/4K3/2r5/8 b - - 0 54	f4g2	Ng2#	1
+03Sxg	promotion	1697	8/8/4p2p/2R1P2P/3K2P1/2pP4/1b1k4/8 b - - 0 58	c3c2 d4e4 b2c3 c5c6 c2c1q	c2+ Ke4 Bc3 Rc6 c1=Q	0
+00ZDZ	fork	1702	8/pp4k1/2p3p1/3nRr2/3P1PK1/2P5/PP6/5R2 b - - 0 36	f5e5 d4e5 d5e3 g4f3 e3f1	Rxe5 dxe5 Ne3+ Kf3 Nxf1	0
+00ueM	promotion	1704	2kr4/2pR4/2P1K1P1/8/8/4n3/p7/8 w - - 0 50	d7d8 c8d8 g6g7 a2a1q g7g8q	Rxd8+ Kxd8 g7 a1=Q g8=Q#	1
+003IX	mateIn1	1706	8/3pk3/R7/1R2PK1p/2PPn1r1/8/8/8 b - - 0 43	e4g3	Ng3#	1
+01Sr1	discoveredAttack	1707	1r4k1/Q5pp/4p3/1BR2p2/3q4/B3nP1P/P5P1/6K1 b - - 1 35	e3g4 g1h1 d4d1 b5f1 d1f1	Ng4+ Kh1 Qd1+ Bf1 Qxf1#	1
+00IUW	mateIn2	1708	8/2p1r1kp/5pp1/3P3r/4P3/2N1QbPq/PPP2R1P/5RK1 b - - 4 23	h3g3 h2g3 h5h1	Qxg3+ hxg3 Rh1#	1
+00xMv	sacrifice	1708	r3brk1/1pqnb2p/p3ppp1/2ppN2Q/5P2/1P1PP1R1/PBPN2PP/R5K1 w - - 0 16	e5g6 e8g6 g3g6 h7g6 h5g6	Nxg6 Bxg6 Rxg6+ hxg6 Qxg6+	0
+02Q8P	deflection	1708	r2q1r2/5p1k/ppb1p1p1/n7/P2P1B2/2PB4/5PPP/1R1Q2K1 w - - 0 20	d1h5 h7g8 d3g6 f7g6 h5g6	Qh5+ Kg8 Bxg6 fxg6 Qxg6+	0
+01NZA	rookEndgame	1711	8/p7/6p1/P1KRrk1p/1P6/8/8/8 w - - 3 53	d5e5 f5e5 b4b5	Rxe5+ Kxe5 b5	0
+00fJC	sacrifice	1712	3r4/6p1/5p1p/r1kp4/Pp3q2/2pR3P/2Q2PP1/3R2K1 w - - 5 40	d3c3 b4c3 c2c3 c5d6 c3a5	Rxc3+ bxc3 Qxc3+ Kd6 Qxa5	0
+00lIV	discoveredAttack	1712	r2qr1k1/pb2bppp/2p2n2/3pN1B1/2P5/4P3/PPQ1BPPP/3RK2R b K - 4 13	e7b4 e1f1 e8e5	Bb4+ Kf1 Rxe5	0
+00Wyh	mateIn2	1713	2r5/8/8/pNp1r2p/4NppP/1P1k4/2R2K2/8 w - - 0 43	c2d2 d3e4 b5d6	Rd2+ Kxe4 Nd6#	1
+00XXM	pin	1713	3r2r1/Qpqkbp2/p1p1p2p/3nP3/8/2P1NP1N/PP6/1K1R3R w - - 4 26	c3c4 b7b6 a7c7 d7c7 c4d5	c4 b6 Qxc7+ Kxc7 cxd5	0
+01vf9	pin	1714	8/1pp2Rpk/3p1b1p/1q1P4/4P3/3P4/5Q1P/1r3B1K w - - 2 33	f2f6 b1f1 f6f1	Qxf6 Rxf1+ Qxf1	0
+00Kia	discoveredAttack	1717	5r1k/4n2p/1p4p1/pP5Q/P2pB2K/6P1/2P4P/4q3 w - - 0 38	h5e5 h8g8 e4d5 e7d5 e5e1	Qe5+ Kg8 Bd5+ Nxd5 Qxe1	0
+01FmQ	pin	1718	3r2k1/2B1P1pp/1Q3p2/2b5/P3n3/5N2/2q2PPP/5RK1 b - - 0 32	c2f2 f1f2 d8d1 f3e1 d1e1	Qxf2+ Rxf2 Rd1+ Ne1 Rxe1#	1
+01bxA	sacrifice	1718	5r1k/p5pp/8/6N1/2Q5/8/Pq3P1P/1b3RK1 w - - 4 31	g5f7 h8g8 f7h6 g8h8 c4g8 f8g8 h6f7	Nf7+ Kg8 Nh6+ Kh8 Qg8+ Rxg8 Nf7#	1
+00VIe	mateIn1	1722	8/8/8/P6p/8/2Rnk3/r7/3KN3 b - - 2 60	a2d2	Rd2#	1
+00oGl	fork	1723	4rbk1/Bpq2rpp/2p2n2/8/8/1Q4N1/PPP2PPP/R3R1K1 b - - 0 18	e8e1 a1e1 c7a5 e1e2 a5a7	Rxe1+ Rxe1 Qa5 Re2 Qxa7	0
+00TRo	mateIn2	1724	7k/2r3p1/1p2p2b/3p2NQ/1q1P4/1p6/5R2/6K1 w - - 2 39	h5e8 b4f8 f2f8	Qe8+ Qf8 Rxf8#	1
+035Fa	promotion	1724	8/2P5/5k2/p7/P3K3/8/2r2Rp1/8 b - - 0 38	c2f2 c7c8q g2g1q c8f8 f6e6	Rxf2 c8=Q g1=Q Qf8+ Ke6	0
+00rFc	quietMove	1726	8/1p6/6K1/2k4p/7P/5P2/8/8 w - - 1 51	f3f4 c5d6 f4f5	f4 Kd6 f5	0
+01XIa	sacrifice	1727	2r3k1/p4ppp/qp3b2/3Q4/5PN1/P5P1/1Pr4P/3RR1K1 w - - 3 28	d5d8 c8d8 d1d8 f6d8 e1e8	Qd8+ Rxd8 Rxd8+ Bxd8 Re8#	1
+03rxc	intermezzo	1728	2r2rk1/1p1B2bp/pB1ppnp1/P7/4P1P1/2Nq1P2/1PP5/R3K2R w KQ - 0 21	d7e6 g8h8 c2d3	Bxe6+ Kh8 cxd3	0
+00zeF	mateIn2	1730	1k3b1r/1p4pp/pN2p3/8/4n1Pq/3r3P/PQ3P2/2R1K2R w K - 2 21	c1c8 b8a7 c8a8	Rc8+ Ka7 Ra8#	1
+00xHQ	defensiveMove	1731	1r4k1/5p1p/3R2p1/1qN5/1r1Qp3/7P/5PPK/8 w - - 1 36	d6d8 b8d8 d4d8 g8g7 c5d7	Rd8+ Rxd8 Qxd8+ Kg7 Nd7	0
+01X5n	deflection	1733	8/8/7p/p3r1p1/2PKpkP1/7P/4R3/8 w - - 3 41	e2f2 f4g3 d4e5 g3f2 e5e4	Rf2+ Kg3 Kxe5 Kxf2 Kxe4	0
+00he6	mateIn2	1740	2k5/pp3p2/5q2/2bNp1p1/4P1Pr/1n3BK1/PPP3P1/R2Q4 b - - 4 23	f6f4 d5f4 e5f4	Qf4+ Nxf4 exf4#	1
+04tM3	intermezzo	1740	r1r3k1/3n1ppp/N7/2R1q3/3P4/P7/1P3PPP/4R1K1 w - - 0 28	c5c8 a8c8 d4e5	Rxc8+ Rxc8 dxe5	0
+00rAM	deflection	1741	3rr1k1/1p3pq1/p1n1b2p/2b3p1/QP6/P2BPNB1/5PPP/R2R2K1 b - - 0 20	d8d3 d1d3 g7a1	Rxd3 Rxd3 Qxa1+	0
+017Bw	fork	1743	r3k2r/1p3ppp/p7/3npbB1/1n6/2N5/PP2PPPP/R2K1B1R w kq - 0 13	e2e4 d5c3 b2c3	e4 Nxc3+ bxc3	0
+01H66	promotion	1743	4r3/6K1/8/4R1P1/1PpP4/P1P3k1/8/4b3 b - - 6 52	e8e5 d4e5 e1c3 g7g6 c3e5 g6f5 c4c3 f5e5 c3c2 g5g6 c2c1q	Rxe5 dxe5 Bxc3 Kg6 Bxe5 Kf5 c3 Kxe5 c2 g6 c1=Q	0
+02SQO	quietMove	1743	k1r5/1p3p1Q/4p2p/p1q4P/5P2/6P1/PP6/1K1R4 b - - 2 33	f7f5 a2a3 c5c2 b1a2 c2d1	f5 a3 Qc2+ Ka2 Qxd1	0
+013zx	pin	1753	1r1q1rk1/1b2bppp/p7/1p2pP2/3pp1Q1/P2P2P1/BPP4P/R1B2RK1 w - - 0 17	c1h6 e7f6 h6g7 f6g7 f5f6 d8f6 f1f6	Bh6 Bf6 Bxg7 Bxg7 f6 Qxf6 Rxf6	0
+00Nqd	sacrifice	1755	8/p7/5P2/PP1bp3/4N3/K7/2kp4/8 w - - 0 49	e4d2 c2d2 b5b6 a7b6 a5b6	Nxd2 Kxd2 b6 axb6 axb6	0
+01RxX	quietMove	1755	7r/2k2ppp/p1n1p3/8/PpR5/3r4/1P2NPPP/4R1K1 w - - 0 22	e1c1 d3d6 e2d4 d6d4 c4d4	Rec1 Rd6 Nd4 Rxd4 Rxd4	0
+02Q9P	quietMove	1755	2k4r/pp2Rpp1/2p5/3p3q/1P1NbP2/2P3Q1/P6P/6K1 w - - 8 35	f4f5 h5h2 g3h2	f5 Qxh2+ Qxh2	0
+00lA1	fork	1756	r2k3r/ppp3Np/3p2pB/2b1p3/2B1P3/2NP3q/PPP2P2/R2R2K1 w - - 4 18	h6g5 d8d7 c4e6 h3e6 g7e6	Bg5+ Kd7 Be6+ Qxe6 Nxe6	0
+01AcF	rookEndgame	1757	8/6k1/4pRP1/3pPp2/2r5/2P3K1/8/8 b - - 2 43	c4g4 g3f3 g4g6	Rg4+ Kf3 Rxg6	0
+00MwU	sacrifice	1758	3r1b1R/1pq3p1/p1k3P1/3p4/1P1Q4/4PP2/P1P5/2K5 w - - 0 27	h8f8 d8f8 d4c5 c6d7 c5f8	Rxf8 Rxf8 Qc5+ Kd7 Qxf8	0
+00gym	fork	1761	r2qkb1r/pp2pppp/3p1n2/4n3/4b1PN/2PB3P/PP3P2/RNBQK2R w KQkq - 0 12	d3e4 f6e4 d1a4 e5c6 a4e4	Bxe4 Nxe4 Qa4+ Nc6 Qxe4	0
+0047P	fork	1766	8/1N3k2/6p1/8/2P3P1/pr6/R7/5K2 b - - 2 56	b3b1 f1e2 b1b2 e2d1 b2a2	Rb1+ Ke2 Rb2+ Kd1 Rxa2	0
+00FPo	rookEndgame	1766	7R/1K3p2/6k1/PP6/6p1/6rp/8/8 w - - 0 48	a5a6 h3h2 h8h2	a6 h2 Rxh2	0
+0128O	sacrifice	1766	r4rk1/1q1p2pp/p3p3/2p1Q3/8/1B6/PPP2PbP/3RR1K1 w - - 0 22	d1d7 b7d7 b3e6 g8h8 e6d7	Rxd7 Qxd7 Bxe6+ Kh8 Bxd7	0
+023zD	discoveredAttack	1766	1r3rk1/p1p1bppp/3q1n2/2n5/2Q5/2N2NP1/PP1PPP1P/R1B1K2R b KQ - 6 13	b8b4 c4b4 c5d3 e2d3 d6b4	Rb4 Qxb4 Nd3+ exd3 Qxb4	0
+00rw0	sacrifice	1767	r2q3k/5P2/2n3Bp/3p2pP/pp1b2Q1/6B1/1PP5/6K1 w - - 0 40	g4d4 c6d4 g3e5 d8f6 e5f6	Qxd4+ Nxd4 Be5+ Qf6 Bxf6#	1
+00Hpe	fork	1768	1rr3k1/4Qppp/q3p3/p2pn3/3N4/4P2P/5PP1/RR4K1 w - - 0 30	b1b8 c8b8 e7c7 b8c8 c7e5	Rxb8 Rxb8 Qc7 Rc8 Qxe5	0
+0165r	rookEndgame	1768	8/8/2R4r/6k1/4p3/8/4KP2/8 w - - 0 52	c6h6 g5h6 e2e3 h6g5 e3e4 g5f6 e4f4	Rxh6 Kxh6 Ke3 Kg5 Kxe4 Kf6 Kf4	0
+05i3I	mateIn1	1768	6rk/2R4p/8/2Q2q2/7K/6P1/7P/8 b - - 0 46	f5g4	Qg4#	1
+00CMj	defensiveMove	1771	7R/8/8/6p1/2p1p1k1/2Pb3p/P4K2/8 b - - 5 71	e4e3 f2e3 g4g3	e3+ Kxe3 Kg3	0
+001XA	discoveredAttack	1774	2r2rk1/pbq1bppp/8/8/2p1N3/P1Bn2P1/2Q2PBP/1R3RK1 w - - 4 24	b1b7 c7b7 e4f6 e7f6 g2b7	Rxb7 Qxb7 Nf6+ Bxf6 Bxb7	0
+02ICM	promotion	1776	4k3/8/8/4N3/1pPP4/p6P/2Kn2P1/8 b - - 3 51	b4b3 c2d2 a3a2 d2c3 a2a1q	b3+ Kxd2 a2 Kc3 a1=Q+	0
+005HG	fork	1778	r2q1rk1/p1p2pp1/3bbn1p/4N3/8/1P4P1/PBQPPP1P/RN2K2R b KQ - 2 12	d6e5 b2e5 d8d5 f2f3 d5e5	Bxe5 Bxe5 Qd5 f3 Qxe5	0
+00Ueq	mateIn2	1778	r1b3k1/pp4b1/n1pqprQ1/4p3/2P2PP1/P2B4/1P6/R1B1K2R w KQ - 2 20	h1h8 g8h8 g6h7	Rh8+ Kxh8 Qh7#	1
+01HoZ	mateIn1	1779	r5rk/1p3p1p/1b1p1p2/pP1P3q/P1P1PK2/3B1N2/5P2/R2Q3R b - - 0 28	h5g4	Qg4#	1
+00hSW	promotion	1781	2R5/3Nb1pk/1r5p/2pP4/1p2P3/3P4/4K1PP/8 b - - 2 39	b4b3 d5d6 e7d6 d7b6 b3b2 b6c4 b2b1q	b3 d6 Bxd6 Nxb6 b2 Nc4 b1=Q	0
+04XmB	intermezzo	1782	7R/p5kp/1p6/3pqp2/3Pp3/PK2P3/1P3P2/8 w - - 0 28	h8h7 g7h7 d4e5 d5d4 e3d4	Rxh7+ Kxh7 dxe5 d4 exd4	0
+006om	fork	1783	1r3k2/5p1p/2p1pp2/P2n4/r3N3/P4PK1/2R2P1P/2R5 w - - 10 30	e4c5 a4a5 c5d7 f8g7 d7b8	Nc5 Rxa5 Nd7+ Kg7 Nxb8	0
+00gPT	mateIn2	1784	2r1r3/5R2/p5P1/8/5P2/PB3bR1/1PP2k1P/2K5 b - - 0 35	e8e1 c1d2 e1d1	Re1+ Kd2 Rd1#	1
+0191t	discoveredAttack	1792	6k1/1p3r2/p1p1p3/4Pqpp/3P4/1P2R1QP/P4PP1/6K1 b - - 1 33	h5h4 g3f3 f5b1 g1h2 f7f3	h4 Qf3 Qb1+ Kh2 Rxf3	0
+01Ni2	discoveredAttack	1792	2k2r2/1bNp4/pB1P4/8/P7/5n2/1P2KR1p/5R2 b - - 1 43	f3g1 e2d2 f8f2 b6f2 h2h1q	Ng1+ Kd2 Rxf2+ Bxf2 h1=Q	0
+00jgd	fork	1794	8/8/3Q4/8/pn6/k6r/8/2K5 b - - 3 83	h3c3 c1d2 c3d3 d6d3 b4d3	Rc3+ Kd2 Rd3+ Qxd3+ Nxd3	0
+01273	pin	1796	8/p1B4p/1p3pk1/6p1/3PQ1P1/2P1nP1K/P3q2P/8 b - - 10 36	g6h6 e4e3 e2e3	Kh6 Qxe3 Qxe3	0
+01kNt	promotion	1796	1rr3k1/5p2/3p2p1/3PP3/1p5R/2p2P2/2Q3PP/6K1 b - - 1 32	b4b3 c2c1 b3b2 c1h6 b2b1q g1f2 b8b2 f2g3 b1e1 g3h3 e1h4	b3 Qc1 b2 Qh6 b1=Q+ Kf2 Rb2+ Kg3 Qe1+ Kh3 Qxh4+	0
+013Mb	sacrifice	1797	r5k1/1q3pbp/3p2p1/3P4/n1p1QP2/2B3PP/4N1K1/R7 w - - 1 27	a1a4 a8a4 e4e8 g7f8 e8a4	Rxa4 Rxa4 Qe8+ Bf8 Qxa4	0
+00Zks	promotion	1800	8/P1q4p/5pk1/6p1/5P2/6KP/5QP1/7r w - - 0 52	a7a8q c7c3 a8f3	a8=Q Qc3+ Qaf3	0
+00umX	pin	1800	2k3rr/ppp2p2/3B1p2/2pP1q1p/2P5/2N2B1b/PP1Q1PP1/R3R1K1 b - - 0 19	f5f3 e1e8 c8d7	Qxf3 Re8+ Kd7	0
+00lHu	rookEndgame	1801	8/p7/6P1/4p3/R5K1/1r2kp1P/8/8 w - - 0 48	g6g7 b3b8 a4a3	g7 Rb8 Ra3+	0
+04X8V	intermezzo	1804	r4rk1/p3bppp/2B5/n2npb2/4N3/q1NP1P2/P1PB2PP/R2Q1R1K b - - 0 16	d5c3 e4c3 a5c6	Nxc3 Nxc3 Nxc6	0
+00e7H	deflection	1805	8/7p/p1p4k/1p1p4/3Qpq2/2P3pP/PP1N2K1/8 b - - 1 44	c6c5 d4c5 f4d2	c5 Qxc5 Qxd2+	0
+00eae	intermezzo	1805	2r3kr/1pq3p1/p1n1p1P1/3p1pb1/3P3p/P3Q3/1PP1N3/1K4RR w - - 0 27	e3e6 g8f8 g1g5	Qxe6+ Kf8 Rxg5	0
+001xO	sacrifice	1806	k1r1b3/p1r1nppp/Bp1qpn2/2Np4/1P1P4/PQR1PN2/5PPP/2R3K1 b - - 1 19	b6c5 a6c8 c5c4	bxc5 Bxc8 c4	0
+01hf5	mateIn1	1809	8/1p5p/5Qpk/3pP2r/4qP2/8/P1rB1R2/6K1 w - - 3 35	f6f8	Qf8#	1
+00Nay	deflection	1810	r2q1r2/ppp2p2/3p1nk1/4p1p1/2B1P3/2NP2Q1/PPP5/2K4R w - - 1 20	g3h3 f8h8 h3f5 g6g7 f5g5	Qh3 Rh8 Qf5+ Kg7 Qxg5+	0
+01MNV	defensiveMove	1813	8/1p6/1p1p1k2/2p1p2K/P1P1P3/1P1P4/8/8 w - - 1 39	h5h6 f6e6 h6g6 e6e7 g6g7	Kh6 Ke6 Kg6 Ke7 Kg7	0
+02lL0	promotion	1814	8/8/2k3K1/8/ppP5/5P2/8/B7 b - - 3 46	a4a3 a1g7 b4b3 g7f8 b3b2 f8a3 b2b1q	a3 Bg7 b3 Bf8 b2 Bxa3 b1=Q+	0
+00GiQ	pin	1818	5r2/5p1k/6pp/ppqp1P2/7Q/5N2/6PP/5N1K w - - 0 32	f3g5 h7g7 f5f6 g7f6 g5e4	Ng5+ Kg7 f6+ Kxf6 Ne4+	0
+01mGb	deflection	1818	8/8/8/2k1p2p/2PpB3/3K2p1/8/8 b - - 1 43	h5h4 e4g2 e5e4 d3e2 c5c4	h4 Bg2 e4+ Ke2 Kxc4	0
+027TT	promotion	1818	4r1k1/bb2rpp1/p2P3p/1p6/3P4/1P4P1/P1NQqP1P/4R1K1 w - - 0 25	e1e2 e7e2 d6d7 e2d2 d7e8q	Rxe2 Rxe2 d7 Rxd2 dxe8=Q+	0
+006fF	discoveredAttack	1819	r1b4r/pp1k2p1/2nb2qp/1B1p2B1/3p3Q/8/PPP2PPP/3RR1K1 w - - 0 18	h4g4 d7c7 g5d8 h8d8 g4g6	Qg4+ Kc7 Bd8+ Rxd8 Qxg6	0
+00hA5	defensiveMove	1819	8/2p3k1/1p1p2Pn/p2P1K1P/P1P5/1P6/8/8 w - - 3 54	f5e6 h6g8 e6d7	Ke6 Ng8 Kd7	0
+00XGg	pin	1820	2k4r/ppp2ppr/2n5/3b1N2/3p1bP1/5NP1/PPP1QPK1/R3R3 b - - 2 20	h7h2 g2f1 h2h1 f3g1 h1g1 f1g1 h8h1	Rh2+ Kf1 Rh1+ Ng1 Rxg1+ Kxg1 Rh1#	1
+00ldC	deflection	1821	5r2/pp3pk1/2p1pRp1/6Qp/2P5/P7/1q1r2PP/5R1K w - - 2 32	f6g6 f7g6 g5e7 g7h6 e7f8 b2g7 f8f4 h6h7 f4d2	Rxg6+ fxg6 Qe7+ Kh6 Qxf8+ Qg7 Qf4+ Kh7 Qxd2	0
+02Bzk	promotion	1821	8/8/8/7P/2n5/2K3P1/p1N5/1k6 b - - 0 63	c4e3 c2e3 a2a1q	Ne3 Nxe3 a1=Q+	0
+00dwJ	defensiveMove	1822	2r5/2r3k1/p3b1pp/3pn3/3R4/4P1N1/PQ4PP/R1q3K1 w - - 8 33	a1c1 c7c1 g3f1	Rxc1 Rxc1+ Nf1	0
+00ON5	promotion	1825	8/k1p5/P7/3N4/3P2pp/4K1n1/6P1/8 b - - 2 47	h4h3 e3f2 h3h2 f2g3 h2h1q	h3 Kf2 h2 Kxg3 h1=Q	0
+00Rue	fork	1828	r2qkb1r/pp1nppp1/2p2n1p/3p1b2/2PP4/BP2PN2/P4PPP/RN1QKB1R b KQkq - 0 7	f5b1 a1b1 d8a5 b3b4 a5a3	Bxb1 Rxb1 Qa5+ b4 Qxa3	0
+021Au	discoveredAttack	1828	3rr3/5bbk/2q3pp/2p1pp2/7P/1PnP1NP1/R1Q2PB1/4R1K1 w - - 0 30	f3g5 h6g5 g2c6	Ng5+ hxg5 Bxc6	0
+00sBK	defensiveMove	1829	3r2k1/p4B1p/1p3qp1/5b2/8/1Qr1PP1P/P2R1KP1/7R b - - 0 23	g8g7 b3c3 f6c3	Kg7 Qxc3 Qxc3	0
+01Tr9	intermezzo	1829	6k1/1p3pp1/2q4p/p3PQb1/2p1N3/2P1r2P/PP2R1PK/8 w - - 0 37	e4g5 h6g5 e2e3	Nxg5 hxg5 Rxe3	0
+00yzf	mateIn2	1832	3rk3/3N2R1/4P1pr/3pP3/2p5/8/PP4p1/2K5 w - - 0 30	d7f6 e8f8 g7f7	Nf6+ Kf8 Rf7#	1
+00NKk	quietMove	1835	2r2r1k/pp4q1/4Q3/3p4/3P4/P1P5/1P3PPP/4R1K1 w - - 1 26	e1e3 c8c7 e3h3	Re3 Rc7 Rh3+	0
+00kDo	pin	1835	8/5ppk/P5qp/2p1p3/2B4Q/1P2PbP1/5P1P/6K1 b - - 0 37	g6b1 c4f1 f3e2 h4h3 e2a6	Qb1+ Bf1 Be2 Qh3 Bxa6	0
+017qg	promotion	1835	7Q/5R2/3k2p1/4p3/4P1P1/8/p4p1K/r7 b - - 0 46	a1h1 h2h1 a2a1q h1g2 a1g1	Rh1+ Kxh1 a1=Q+ Kg2 Qg1+	0
+01Qia	pin	1836	1k4rr/pp3p2/b3p3/3p4/6R1/Q6P/PPq2PP1/4R1K1 w - - 0 28	a3g3 e6e5 g4g8 h8g8 g3g8	Qg3+ e5 Rxg8+ Rxg8 Qxg8+	0
+00Se9	mateIn2	1838	5rk1/pp1n1r2/3p2N1/2pQ4/2P5/4P1P1/qP2KPP1/7R w - - 2 25	g6e7 g8g7 d5g5	Ne7+ Kg7 Qg5#	1
+01G4i	mateIn2	1838	6r1/1pp2rpk/p5R1/3qpP1n/8/2P3Q1/PP3P1K/6R1 w - - 0 36	g6h6 g7h6 g3g8	Rh6+ gxh6 Qxg8#	1
+00dqP	discoveredAttack	1839	r1b2rk1/5p1p/p3pq2/1p1p4/7n/1P5P/P1P1QPB1/1K1R2R1 w - - 0 22	g2d5 h4g6 d5a8	Bxd5+ Ng6 Bxa8	0
+013Kj	pin	1839	2r2rk1/pp3p2/4p3/3p2q1/3P4/P1N4Q/1PP5/1R4K1 w - - 0 31	g1h1 g5g6 b1g1 g8g7 g1g6	Kh1 Qg6 Rg1 Kg7 Rxg6+	0
+00G1l	defensiveMove	1842	5k2/1R6/3pp1P1/2p5/1p2PK2/5P2/8/2r5 w - - 1 61	f4g5 c1g1 g5f6	Kg5 Rg1+ Kf6	0
+00MQl	sacrifice	1843	r1b2k1r/pp3ppp/2p5/2bp4/5Pnq/1B2BN2/PPP3PP/RN1QR2K b - - 5 15	c5e3 f3h4 g4f2 h1g1 f2d1	Bxe3 Nxh4 Nf2+ Kg1 Nxd1+	0
+02fKi	deflection	1847	r2q2r1/pp2pk1n/2p1pb2/3p1nB1/3P1NQ1/2N5/PPP2P2/2KR4 w - - 0 19	g4h5 f7g7 f4e6	Qh5+ Kg7 Nxe6+	0
+00TJN	mateIn2	1850	r3r1k1/pp3pB1/2q3pp/3R4/8/P4Q2/BP3PPP/1b4K1 w - - 0 24	f3f7 g8f7 d5d7	Qxf7+ Kxf7 Rd7#	1
+00rqm	mateIn2	1850	2r2r1k/7n/p6q/1p1nNb2/7P/3P2Q1/PPP2P2/1K4RR w - - 1 31	g3g8 f8g8 e5f7	Qg8+ Rxg8 Nf7#	1
+01Mee	defensiveMove	1856	8/8/4R3/3p1n1k/3P1P2/5K2/8/8 b - - 0 53	f5d4 f3e3 d4e6 f4f5 e6c7	Nxd4+ Ke3 Nxe6 f5 Nc7	0
+00Ksa	rookEndgame	1857	8/5p2/5pk1/8/4PPr1/8/5K2/7R w - - 3 47	f2f3 g4g5 f4g5	Kf3 Rg5 fxg5	0
+02oHj	promotion	1857	1N4R1/pk6/8/8/P5P1/2pr4/4K3/8 b - - 1 44	c3c2 b8c6 c2c1q	c2 Nc6 c1=Q	0
+01kUF	quietMove	1858	6k1/R2RBp1p/2p1p1p1/p7/5b1P/8/P4PK1/1rr5 w - - 0 34	e7f6 b1b8 d7f7	Bf6 Rb8 Rxf7	0
+007en	sacrifice	1862	rn3rk1/4pp1p/3p2pB/2q4P/3QP1b1/Pp6/1P2B3/1K1R2NR b - - 0 20	c5c2 b1a1 a8a3 b2a3 c2a2	Qc2+ Ka1 Rxa3+ bxa3 Qa2#	1
+00IDw	quietMove	1862	4r3/pN3kpp/2N1b3/2R5/5b2/P5P1/1P3P1P/7K b - - 0 30	e6h3 c5c1 f4c1	Bh3 Rc1 Bxc1	0
+01G5k	quietMove	1862	8/b6p/P1K5/2p1k1p1/6P1/8/1P3P2/8 w - - 2 50	c6b7 e5d6 b7a7 d6c7 b2b3 h7h6 f2f3	Kb7 Kd6 Kxa7 Kc7 b3 h6 f3	0
+00zdb	discoveredAttack	1864	3qr1k1/pb3p2/1p4pp/n1rp4/P1pRnN2/2P2N1P/BPQ2PP1/3R2K1 w - - 3 21	d4e4 d5e4 d1d8	Rxe4 dxe4 Rxd8	0
+005f3	sacrifice	1873	r5k1/2p1pp2/pp4p1/1q5r/5P2/2QP2R1/PP6/1K4R1 w - - 1 33	g3g6 f7g6 g1g6 g8f7 c3g7 f7e8 g7g8 e8d7 g8e6 d7d8 g6g8	Rxg6+ fxg6 Rxg6+ Kf7 Qg7+ Ke8 Qg8+ Kd7 Qe6+ Kd8 Rg8+	0
+02vVL	intermezzo	1876	r1bq1rk1/p3bpp1/2p1p3/3p2pQ/2B4P/4B3/PPP2PP1/R4RK1 w - - 0 14	c4d3 f7f5 h4g5	Bd3 f5 hxg5	0
+00IYg	discoveredAttack	1880	r1b2r2/pp2n1p1/1qn1ppk1/3pP1N1/3P3P/P7/1P1Q1PP1/RN2K2R w KQ - 0 14	h4h5 g6h6 g5e6 h6h7 e6f8	h5+ Kh6 Nxe6+ Kh7 Nxf8+	0
+02EhX	quietMove	1884	r1b1r3/pp1n3p/1k3n2/1B6/4p3/2R2N2/2PP1PPP/5RK1 w - - 2 20	f1b1 a7a6 b5d7 b6a7 d7e8	Rb1 a6 Bxd7+ Ka7 Bxe8	0
+00MZC	discoveredAttack	1885	5r1k/p5p1/1pb4p/3pR3/1Q6/P1P4P/1P3qP1/R6K b - - 1 24	d5d4 e5e2 c6g2	d4 Re2 Bxg2+	0
+019uR	promotion	1885	8/4r2k/6p1/8/4qPPp/1P2pR1P/P3Q2K/8 b - g3 0 49	e4f3 e2f3 e3e2 f3c3 e2e1q c3e1 e7e1	Qxf3 Qxf3 e2 Qc3 e1=Q Qxe1 Rxe1	0
+00JqT	deflection	1887	2r2rk1/pp2R3/5p2/3p1q2/3P2P1/4QP1p/PP3R1P/6K1 b - - 0 30	f5b1 f2f1 b1b2 e3e6 g8h8	Qb1+ Rf1 Qxb2 Qe6+ Kh8	0
+01uzu	quietMove	1889	1r6/3k4/3p1p2/4p1p1/2PpP1Pp/Pp1P1P1P/1K6/1R6 w - - 0 43	a3a4 b8b7 b2a3	a4 Rb7 Ka3	0
+0018P	rookEndgame	1890	5R2/1p6/p1p1k3/2P1r3/2K3p1/2P1p1P1/1P5P/8 w - - 2 45	f8e8 e6f5 e8e5 f5e5 c4d3 e5d5 d3e3 a6a5 e3f4 d5c4 f4g4	Re8+ Kf5 Rxe5+ Kxe5 Kd3 Kd5 Kxe3 a5 Kf4 Kc4 Kxg4	0
+00OLF	sacrifice	1890	k1r5/n1N3p1/Q2p4/P2Pp2p/q3Pp1P/2RK4/5PP1/8 b - - 0 36	c8c7 c3c7 a4d1 d3c3 d1c1 c3b3 c1c7	Rxc7 Rxc7 Qd1+ Kc3 Qc1+ Kb3 Qxc7	0
+00plb	rookEndgame	1890	8/1p6/p1p3r1/1kP5/6R1/5P1P/5K2/8 b - - 1 54	g6g4 f3g4 b5c5	Rxg4 fxg4 Kxc5	0
+011N0	quietMove	1890	r5k1/p1pN1p2/1p1b2p1/3p1n2/3P4/2P3Pq/P2QRP1P/1R4K1 b - - 4 23	f5h4 d7f6 g8g7	Nh4 Nf6+ Kg7	0
+00zqB	mateIn1	1891	3r1rk1/pp6/5pb1/5q2/2p5/P2P4/1PP4Q/2K3RR w - - 0 28	h2h7	Qh7#	1
+01M1X	defensiveMove	1891	4r3/4bpkp/3P2pN/6P1/1p2qn1P/5N2/1P1Q1P2/3R2K1 b - - 0 30	e4f3 d2d4 f7f6	Qxf3 Qd4+ f6	0
+01Amj	defensiveMove	1892	8/8/8/2p1K3/p7/1k6/8/2B5 b - - 2 54	a4a3 c1a3 b3a3 e5d5 a3b4	a3 Bxa3 Kxa3 Kd5 Kb4	0
+01RZq	discoveredAttack	1894	6k1/5p1q/8/4rRB1/6Q1/8/6PK/r7 w - - 10 39	g5h4 h7g7 g4g7	Bh4+ Qg7 Qxg7+	0
+02Jyd	quietMove	1894	4rk2/5p2/2R5/3P2R1/2p1r2p/2P4P/5KP1/8 b - - 1 34	e4f4 f2g1 e8e1 g1h2 f4f1 c6c8 f8e7 g5e5 e1e5	Rf4+ Kg1 Re1+ Kh2 Rff1 Rc8+ Ke7 Re5+ Rxe5	0
+003wQ	pin	1895	2r2rk1/6pp/3Q1q2/8/3N1B2/6P1/PP1K3P/5R2 b - - 0 24	f6d6 f4d6 f8f1	Qxd6 Bxd6 Rxf1	0
+009XT	intermezzo	1896	rn1qk2r/pp3ppp/3bp1N1/3p4/3Pn3/3BB3/PPP2PPP/RN1Q1RK1 b kq - 0 10	d6h2 g1h1 h7g6	Bxh2+ Kh1 hxg6	0
+014K4	defensiveMove	1896	8/7p/3R1kpP/p4p2/8/2b5/P2p1PP1/6K1 b - - 5 44	f6e5 d6d3 e5e4	Ke5 Rd3 Ke4	0
+01Qs6	promotion	1897	6k1/1N3ppp/p1PK4/8/8/4p2P/8/1r6 w - - 0 44	c6c7 b1d1 d6c6 h7h6 c7c8q	c7 Rd1+ Kc6 h6 c8=Q+	0
+00QN3	fork	1898	r1b1B2k/pp4pp/2pb4/4q3/8/6P1/PPP4P/R2Q1R1K b - - 0 17	e5e4 d1f3 e4e8	Qe4+ Qf3 Qxe8	0
+00bPT	deflection	1898	5Q2/pp1kpp2/3p1n2/2pP4/2P1P3/2q2PK1/8/5B2 w - - 2 34	f1h3 d7c7 f8e7	Bh3+ Kc7 Qxe7+	0
+00f2T	fork	1898	4r2k/p7/3p4/2pPbR1p/2P1R3/2B3qP/P3Q3/7K b - - 0 33	g3h3 h1g1 e8g8	Qxh3+ Kg1 Rg8+	0
+01Z4Y	sacrifice	1900	2r2rk1/5p1p/3p3P/p2Npbq1/1p2Q3/8/PPP5/1K1R3R w - - 2 24	e4f5 g5f5 d5e7 g8h8 e7f5	Qxf5 Qxf5 Ne7+ Kh8 Nxf5	0
+00798	discoveredAttack	1902	8/4k1K1/4P3/6pp/6rP/4R1P1/8/8 b - - 1 60	g5h4 g7h6 h4g3	gxh4+ Kh6 hxg3	0
+00H87	deflection	1902	6k1/4pp2/p5pB/2p4n/3pP1Q1/P2P2qP/1r4P1/5RK1 w - - 2 31	g4c8 g8h7 f1f7 h5g7 f7g7 h7h6 c8h8 h6g5 g7g6 g5g6 h8g8 g6f6 g8g3	Qc8+ Kh7 Rxf7+ Ng7 Rxg7+ Kxh6 Qh8+ Kg5 Rxg6+ Kxg6 Qg8+ Kf6 Qxg3	0
+00afi	deflection	1905	3r2k1/1p5p/pbbqp3/3PR3/P5p1/2B2r1P/1PQ2P1P/3R3K w - - 0 27	e5g5 g8f8 c2h7 d6h2 h1h2 f3h3 h7h3	Rg5+ Kf8 Qxh7 Qxh2+ Kxh2 Rxh3+ Qxh3	0
+00nAo	defensiveMove	1909	8/p2k4/2p5/8/Q7/2BK1p2/PP3q2/8 b - - 1 40	f2e2 d3d4 f3f2 a4a7 d7e6	Qe2+ Kd4 f2 Qxa7+ Ke6	0
+008lc	fork	1912	7k/pb1qn1rn/1p2R2Q/2p2p2/2Pp4/3B4/PP3P1P/4RK2 w - - 2 28	h6g7 h8g7 e6e7 d7e7 e1e7	Qxg7+ Kxg7 Rxe7+ Qxe7 Rxe7+	0
+04W52	intermezzo	1914	5r2/4q2k/3p1RbP/3Qp1p1/1p2P1P1/rB6/P1P5/1K3R2 b - - 0 34	a3b3 a2b3 f8f6 f1f6 e7f6	Rxb3+ axb3 Rxf6 Rxf6 Qxf6	0
+05V7Z	mateIn1	1914	Bn2r1k1/p4ppp/3p4/2p3bP/3p2P1/1P1Q4/1PP1NN1q/R3K3 b Q - 1 21	h2g1	Qg1#	1
+00FND	mateIn2	1915	8/1P6/8/7p/3P4/3k1p1P/4p3/4K3 b - - 1 49	d3e3 h3h4 f3f2	Ke3 h4 f2#	1
+01WwV	promotion	1916	8/8/3K4/4Pk2/p7/1pP5/1P6/8 b - - 1 45	a4a3 e5e6 a3b2 e6e7 b2b1q	a3 e6 axb2 e7 b1=Q	0
+00rhJ	defensiveMove	1918	2r2rk1/pb3ppp/1p2P1q1/8/3P4/P7/BP2Q1PP/4RR1K b - - 0 21	c8c2 e6f7 g8h8	Rc2 exf7+ Kh8	0
+04cDV	mateIn1	1929	r6r/pp2kppp/4nq2/1B6/8/2b3QP/P4PP1/3R1RK1 w - - 0 19	g3d6	Qd6#	1
+00CXr	sacrifice	1931	r2k2nr/p3qBb1/1p1p3p/Q5p1/3n1B2/2N2R2/PPP3P1/R5K1 w - - 0 19	a5d5 d4f3 g2f3 a8c8 f4d6	Qd5 Nxf3+ gxf3 Rc8 Bxd6	0
+01a5v	mateIn1	1933	4r2k/R7/1p6/5pPp/3P3K/4P3/PP2QPq1/2R5 b - - 0 32	g2h2	Qh2#	1
+00WVK	rookEndgame	1934	k7/7R/p1P5/4K3/1P6/1r5p/8/8 w - - 3 52	h7h8 a8a7 c6c7	Rh8+ Ka7 c7	0
+01h1x	deflection	1934	7r/p5pp/4b3/N1pk4/3p4/8/Pr3PPP/2R1R1K1 w - - 0 27	a5c4 b2a2 e1e5 d5c6 e5e6	Nc4 Rxa2 Re5+ Kc6 Rxe6+	0
+00eak	pin	1935	4r1k1/5pp1/5n1p/P5r1/7q/1QP1p1PP/1P3P1K/R3RB2 b - - 1 27	f6g4 h2g2 g4f2	Ng4+ Kg2 Nxf2	0
+00zOQ	quietMove	1935	2r3k1/p7/7p/1p4p1/6R1/3B1q1P/2P3RP/2B4K b - - 7 35	c8e8 c1d2 f3d1 g2g1 d1d2	Re8 Bd2 Qd1+ Rg1 Qxd2	0
+038If	intermezzo	1938	6k1/pp4p1/6pq/2p1n3/3pP3/3P4/PPP2R1Q/7K b - - 2 28	e5g4 h2h6 g4f2 h1g1 g7h6	Ng4 Qxh6 Nxf2+ Kg1 gxh6	0
+01TDT	intermezzo	1939	r3r1k1/ppqN2p1/2pb1p1p/8/3PbP1B/2P4P/PPQN2P1/R5K1 w - - 0 19	d7f6 g7f6 d2e4 e8e4 c2e4	Nxf6+ gxf6 Nxe4 Rxe4 Qxe4	0
+00v6q	sacrifice	1940	2Qqk3/5pp1/2pr4/2Np4/3P4/7P/P1P3P1/6K1 w - - 5 35	c5b7 d8c8 b7d6 e8d7 d6c8	Nb7 Qxc8 Nxd6+ Kd7 Nxc8	0
+02YjH	deflection	1940	r2qkb1r/pQ2pppp/3p4/8/8/6PP/PPn2P2/RN2R1K1 w kq - 1 15	b7c6 d8d7 c6a8 d7d8 a8c6	Qc6+ Qd7 Qxa8+ Qd8 Qc6+	0
+022x4	intermezzo	1941	r7/p1ppq1kN/b1p3pp/4P3/Q5P1/8/PPP2PK1/4R3 b - - 0 25	a6b5 a4e4 g7h7	Bb5 Qe4 Kxh7	0
+00OYl	fork	1944	3r4/5p2/k3p1p1/2B1Pr2/2P3nN/1p4Pp/4QP1P/6K1 b - - 1 34	f5e5 e2f1 e5c5	Rxe5 Qf1 Rxc5	0
+00A5m	quietMove	1947	8/1p6/p1p2p2/P3b3/1PK3P1/2PB4/3k4/8 w - - 4 61	d3f5 e5c7 f5c8 b7b6 a5b6 c7b6 c8a6	Bf5 Bc7 Bc8 b6 axb6 Bxb6 Bxa6	0
+01iTa	quietMove	1947	8/8/3p4/5k2/2r4B/3pR3/6PK/8 b - - 1 48	c4h4 h2g3 h4d4 e3e1 d3d2 e1d1 f5e4 g3f2 e4d3	Rxh4+ Kg3 Rd4 Re1 d2 Rd1 Ke4 Kf2 Kd3	0
+00UI2	sacrifice	1948	2r3nr/p5pp/b3k3/3p1p2/4p3/BP3P2/P1PN2PP/2KR3R w - - 0 19	f3e4 f5e4 d2e4 d5e4 d1d6 e6f7 d6a6	fxe4 fxe4 Nxe4 dxe4 Rd6+ Kf7 Rxa6	0
+00cxg	fork	1948	r2qk2r/1p2bp2/p2pp1p1/8/4b2P/4B3/PPPQB3/2K3RR w kq - 0 18	d2d4 e4h1 d4h8 e8d7 h8d8	Qd4 Bxh1 Qxh8+ Kd7 Qxd8+	0
+02Mow	quietMove	1950	r4rk1/p1p2ppp/2pp4/2b3B1/3Nq3/2P4b/PP3PP1/R2Q1RK1 w - - 0 13	g2h3 e4g6 d1g4 c5d4 c3d4	gxh3 Qg6 Qg4 Bxd4 cxd4	0
+001kG	pin	1952	rnbq3r/1p3kpp/p4n2/2b5/2pNP3/2N5/PPP3PP/R1BQ1RK1 w - - 2 12	d1h5 f7g8 h5c5	Qh5+ Kg8 Qxc5	0
+01H6V	rookEndgame	1952	8/RR4pk/6r1/7p/P4P1P/4PKP1/1pr5/8 b - - 1 50	c2c7 b7b2 c7a7	Rc7 Rxb2 Rxa7	0
+020Gj	mateIn1	1952	r4r1k/ppp1N1pp/1b1p1p2/8/4B3/2P2q1b/P1QB1P1P/R3R1K1 b - - 1 21	b6f2	Bxf2#	1
+01qRs	rookEndgame	1953	8/8/1P6/1KR5/4kp2/8/8/r7 w - - 2 64	c5c4 e4f5 b6b7 a1b1 c4b4 b1b4 b5b4	Rc4+ Kf5 b7 Rb1+ Rb4 Rxb4+ Kxb4	0
+00VNr	defensiveMove	1954	5rk1/npp3p1/p3Rr1p/2b5/3N4/4B2P/PPP2PP1/R5K1 b - - 0 22	c5d4 e6f6 d4f6 e3a7 b7b6	Bxd4 Rxf6 Bxf6 Bxa7 b6	0
+02Chz	deflection	1954	r3k2r/1p3pb1/p2p2p1/2pBpP2/4PB1q/P1PP1Rp1/1P4P1/RN2QK2 b kq - 0 23	h4h1 f1e2 h1g2 f3f2 g3f2	Qh1+ Ke2 Qxg2+ Rf2 gxf2	0
+02gpk	intermezzo	1955	r3kb1r/pp1qnppp/4p3/4P3/3B4/8/PP3PPP/RN1Q1RK1 b kq - 0 12	a8d8 b1c3 d7d4 d1d4 d8d4	Rd8 Nc3 Qxd4 Qxd4 Rxd4	0
+00xDW	defensiveMove	1956	7k/5Bp1/3p3p/8/4P1n1/r2r4/6PP/1R1R2K1 w - - 0 37	d1d3 a3d3 f7g6	Rxd3 Rxd3 Bg6	0
+043gg	intermezzo	1960	2r1r1k1/pp3ppp/2n5/1B1p4/3q4/2Q5/PP3PPP/R3R1K1 w - - 0 19	e1e8 c8e8 c3d4 c6d4 b5e8	Rxe8+ Rxe8 Qxd4 Nxd4 Bxe8	0
+00YjD	quietMove	1963	8/8/2p5/5k2/2R3p1/1P1P2K1/2r5/8 b - - 1 38	c2c4 d3c4 c6c5 b3b4 c5b4	Rxc4 dxc4 c5 b4 cxb4	0
+01Vce	pin	1963	2r4r/6b1/8/1b1pPQ2/2p2P1k/4P3/PP1B3q/2K5 w - - 8 34	d2e1 h2g3 f5g5 h4h3 g5g3	Be1+ Qg3 Qg5+ Kh3 Qxg3#	1
+04hNd	mateIn1	1965	8/7p/2p5/5pQ1/4p3/3q1kPP/3P1P2/6K1 w - - 3 36	g5h5	Qh5#	1
+025Rn	discoveredAttack	1967	2rr1bk1/R4pp1/4p1bp/1q1n4/1p2N3/5QBP/1P3PP1/1B2R1K1 w - - 4 30	e4d6 f8d6 b1g6	Nd6 Bxd6 Bxg6	0
+04KkX	intermezzo	1967	4rbk1/p4ppp/1p6/2p5/4P1N1/1q3PPQ/2r4P/B3R1K1 w - - 0 31	g4f6 g7f6 h3g4 f8g7 a1f6	Nf6+ gxf6 Qg4+ Bg7 Bxf6	0
+016vg	fork	1968	4r1k1/2R3p1/p3r2p/1p2P3/1q6/1P4P1/P3Q2P/4R1K1 b - - 0 31	e6e5 e2e5 e8e5 e1e5 b4d4 g1f1 d4e5	Rxe5 Qxe5 Rxe5 Rxe5 Qd4+ Kf1 Qxe5	0
+01Nky	pin	1968	r2r2k1/p3ppbp/b1p1n1p1/q6P/8/PBN1B1Q1/1PPR1PP1/4K2R b K - 0 18	g7c3 b2c3 a5c3 e3d4 c3g3	Bxc3 bxc3 Qxc3 Bd4 Qxg3	0
+01UsT	sacrifice	1969	r3r1k1/pp2qp1p/3b2p1/3p4/3P2n1/1PN4P/PBP1BPP1/R2QK2R b KQ - 0 15	g4f2 e1f2 e7e3 f2f1 d6g3	Nxf2 Kxf2 Qe3+ Kf1 Bg3	0
+00yyG	intermezzo	1970	8/4p1k1/p2p1R2/3P1p2/6r1/1P4Q1/4PP2/6K1 b - - 0 39	g4g3 g1h2 g7f6 h2g3 f6e5	Rxg3+ Kh2 Kxf6 Kxg3 Ke5	0
+003aS	defensiveMove	1971	8/8/5k1p/6pP/1R4P1/1p2KP2/8/1r6 b - - 0 43	b3b2 b4b6 f6e5 f3f4 g5f4	b2 Rb6+ Ke5 f4+ gxf4+	0
+001aK	quietMove	1974	6k1/5p2/4p3/P1B5/2P4P/4Pnp1/Rb2r3/5K2 w - - 0 34	f1e2 g3g2 e3e4 f3d4 e2f2	Kxe2 g2 e4 Nd4+ Kf2	0
+004Ax	rookEndgame	1976	8/5k2/4R2p/p7/5rPK/8/7P/8 w - - 3 43	e6h6 f4f6 h6h7 f7g6 h7a7	Rxh6 Rf6 Rh7+ Kg6 Ra7	0
+00eTD	defensiveMove	1977	r1bq1r2/2p2B1k/pb1p1pnp/1p2p2Q/1P2P2N/P1PP1N2/5PPP/R4RK1 b - - 0 17	g6f4 f7g6 h7g7 h4f5 c8f5	Nf4 Bg6+ Kg7 Nf5+ Bxf5	0
+02Rzn	quietMove	1977	8/7p/7p/4p2k/4P2P/6P1/6K1/8 b - - 2 48	h5g4 g2f2 g4h3 f2f3 h6h5 f3f2 h3h2	Kg4 Kf2 Kh3 Kf3 h5 Kf2 Kh2	0
+00p93	pin	1980	1k1r1b1r/n1p3p1/p3n1p1/1p2P3/P2B2Pq/2P2Q1P/1PB1K3/R6R w - - 1 25	d4a7 b8a7 a4b5 d8d2 e2d2	Bxa7+ Kxa7 axb5 Rd2+ Kxd2	0
+005wy	sacrifice	1983	1r6/pp2kppQ/2n1p1n1/3p2P1/5P2/2PqP3/PP1N4/2KR3R b - - 4 27	c6b4 c3b4 b8c8 d2c4 c8c4	Nb4 cxb4 Rc8+ Nc4 Rxc4#	1
+01iF8	discoveredAttack	1984	5r1k/1p4pp/p5r1/3P4/3Bb2b/2Q5/PP4PP/4RB1K b - - 12 27	f8f1 e1f1 e4g2 h1g1 g2f3	Rxf1+ Rxf1 Bxg2+ Kg1 Bf3#	1
+00JsQ	mateIn2	1987	r1b1k1nr/pp2p2p/2q1Npp1/2n1p3/2B5/2N3B1/PPPR1PPP/2K4R w kq - 0 15	d2d8 e8f7 d8f8	Rd8+ Kf7 Rf8#	1
+02YSF	promotion	1987	8/p5k1/2p1R1P1/3p4/3P4/r7/2r5/5RK1 w - - 6 33	f1f7 g7h6 g6g7 h6h7 e6h6 h7h6 g7g8q	Rf7+ Kh6 g7+ Kh7 Rh6+ Kxh6 g8=Q	0
+01sBy	rookEndgame	1990	8/2p2k2/1r2R2p/3P2p1/2K3P1/8/7P/8 w - - 3 36	e6b6 c7b6 c4b5 f7e7 b5c6	Rxb6 cxb6 Kb5 Ke7 Kc6	0
+02Fby	deflection	1992	4r1k1/5ppp/8/p7/3Bb3/2P5/P3rPPP/R3RK2 b - - 4 26	e4g2 f1g2 e2e1 a1e1 e8e1	Bxg2+ Kxg2 Rxe1 Rxe1 Rxe1	0
+01AxK	fork	1994	3r4/2k1r1qp/pp1pRNp1/n1pP1n2/P1P5/7Q/2P2PPP/4R1K1 w - - 11 27	h3f5 g6f5 e6e7 g7e7 e1e7	Qxf5 gxf5 Rxe7+ Qxe7 Rxe7+	0
+00p5I	pin	1995	2r5/1b4k1/2q1p1pr/2p5/1p1pR1QP/pP1P1PP1/P1P5/4R1K1 w - - 1 31	e4e6 c6f3 e6e7 g7f8 e1f1 f3f1 g1f1 f8e7 g4g5 e7d7 g5h6	Rxe6 Qxf3 Re7+ Kf8 Rf1 Qxf1+ Kxf1 Kxe7 Qg5+ Kd7 Qxh6	0
+01w6U	discoveredAttack	1995	5rk1/1p5p/p2Ppq2/4n1p1/1P1QP1N1/P6P/5Pp1/3R2K1 b - - 1 33	e5f3 g1g2 f6d4 d1d4 f3d4	Nf3+ Kxg2 Qxd4 Rxd4 Nxd4	0
+00eSU	deflection	1996	5r2/p2R4/1P3pk1/1Q4p1/4p1q1/4P1P1/6PK/8 b - - 0 34	f8h8 h2g1 g4g3	Rh8+ Kg1 Qxg3	0
+01312	defensiveMove	1996	8/pp6/8/2p2k1P/3p4/2P3K1/PP6/8 w - - 0 40	c3d4 c5d4 g3f3	cxd4 cxd4 Kf3	0
+023LV	discoveredAttack	1997	1r3rk1/3b1pnp/3p2p1/4b3/2qBP3/6PP/3QN1BK/1R3R2 w - - 0 23	b1b8 f8b8 d4e5 d6e5 d2d7	Rxb8 Rxb8 Bxe5 dxe5 Qxd7	0
+05FsC	intermezzo	2000	2r1q1k1/p7/4p1p1/4Pp2/3p1P2/1Pr1P2Q/P7/4R1RK w - - 0 29	h3h6 c8c7 g1g6 e8g6 h6g6	Qh6 R8c7 Rxg6+ Qxg6 Qxg6+	0
+1Rmb2	mateIn1	2000	8/7p/R7/2pNp2k/2P1b2P/7K/p1r3P1/8 w - - 0 44	g2g4	g4#	1
+00ziz	deflection	2001	8/p1p2k1p/Pp5b/1PPP1K2/3P4/8/8/8 w - - 0 46	d5d6 c7d6 c5b6	d6 cxd6 cxb6	0
+27N1U	mateIn1	2002	6k1/7p/3p2bB/1p1Pp2p/4q3/PKR2rP1/1P1Q3P/2N5 b - - 0 36	e4c4	Qc4#	1
+2b8LL	mateIn1	2005	1R6/p3rkp1/3r1bNp/5p2/8/2n2N2/5PPP/4R1K1 w - - 5 37	g6h8	Nh8#	1
+0177Y	quietMove	2007	7k/pr2p1rp/4R1p1/4Qp2/3P4/1q2P2P/6P1/5RK1 w - - 2 29	f1c1 b3e6 e5e6	Rc1 Qxe6 Qxe6	0
+02smc	intermezzo	2007	2N1k2r/1p1n1p2/1q4p1/1Bb1p2p/4n2P/4BN2/2P2PP1/r2Q1K1R w k - 0 17	b5d7 e8d8 d1a1	Bxd7+ Kd8 Qxa1	0
+01s7u	fork	2008	4r1k1/Q4pbp/p5p1/1p2q3/5p2/1B2p2P/P4PP1/3R3K w - - 0 36	b3f7 g8h8 f7e8	Bxf7+ Kh8 Bxe8	0
+02c1a	mateIn2	2008	4r1k1/Q4ppp/8/5q2/1P1bR3/P2p2P1/3P1P1P/2R2BK1 b - - 0 31	f5f2 g1h1 f2g1	Qxf2+ Kh1 Qg1#	1
+03SUf	deflection	2010	r2q3r/pp2kpp1/2n1p3/3pb3/3n2Q1/2NB4/PPPB1PPP/3RR1K1 w - - 7 20	e1e5 c6e5 g4d4	Rxe5 Nxe5 Qxd4	0
+00Feu	fork	2011	4Rrk1/p6p/1pp2rp1/8/5B1q/4QP1P/P1P2PK1/8 w - - 3 29	f4g5 h4g5 e3g5	Bg5 Qxg5+ Qxg5	0
+01pSj	fork	2012	8/5k2/8/2N1p1p1/1P2Pn1p/2P2P1P/5RPK/1r6 b - - 5 37	f4h5 g2g3 h4g3 h2g2 g3f2	Nh5 g3 hxg3+ Kg2 gxf2	0
+00OPc	fork	2013	1k1rr3/ppp1q3/8/4nQ1p/8/2P2N1P/PP4P1/2K1R2R b - - 1 25	e5d3 f5d3 d8d3 e1e7 e8e7	Nd3+ Qxd3 Rxd3 Rxe7 Rxe7	0
+03JVD	promotion	2013	r7/6P1/8/8/5p2/5P1p/3R4/2k1K3 b - - 2 51	a8e8 d2e2 h3h2 e2e8 h2h1q	Re8+ Re2 h2 Rxe8 h1=Q+	0
+01gpx	rookEndgame	2015	4k3/7r/p1PPK3/4P2p/8/1p6/7P/8 w - - 0 52	d6d7 e8d8 e6d6 h7h6 e5e6 h6e6 d6e6 d8c7 e6e7	d7+ Kd8 Kd6 Rh6+ e6 Rxe6+ Kxe6 Kc7 Ke7	0
+04Mua	promotion	2018	6k1/R4p2/P3p2p/3p1rp1/8/8/1r6/R5K1 w - - 6 43	a7b7 b2e2 a6a7 f5f2 a7a8q	Rb7 Re2 a7 Rff2 a8=Q+	0
+02jzk	promotion	2020	8/2R5/PB3p2/3Kp3/r1n5/2k3p1/8/8 w - - 0 51	a6a7 c3b3 c7c4 a4c4 a7a8q	a7 Kb3 Rxc4 Rxc4 a8=Q	0
+07uFw	mateIn2	2021	r1bqr1k1/ppp3b1/2n3p1/3Np1p1/2B1P3/P7/1PPP1PP1/R1B1K2R w KQ - 0 13	d5e7 g8f8 e7g6	Ne7+ Kf8 Nxg6#	1
+01t67	rookEndgame	2024	2r5/8/p3P3/5P2/7K/2p4P/P2k1P2/6R1 b - - 5 53	c8h8 h4g4 h8g8	Rh8+ Kg4 Rg8+	0
+29vDg	mateIn1	2024	8/4r3/8/4r2p/3Rpk1K/4R3/5PP1/8 w - - 1 47	e3f3	Rf3#	1
+04OIv	promotion	2027	6k1/pb1p2p1/1p1PpqB1/2b2P2/2P4p/6PK/7P/4RR2 w - - 1 38	f5e6 f6g6 e6d7 g6d6 e1e8 g8h7 d7d8q d6d8 e8d8	fxe6 Qxg6 exd7 Qxd6 Re8+ Kh7 d8=Q Qxd8 Rxd8	0
+00NEO	mateIn2	2029	4qr2/pR4pk/2b2p1p/4pPP1/3bB3/3P3Q/P1r4P/4BR1K w - - 1 25	h3h6 h7g8 h6g7	Qxh6+ Kg8 Qxg7#	1
+25jPj	mateIn1	2029	r3k2r/pp3pp1/2bqp3/7p/P2P2nP/2P2N1P/1P2BPK1/R1BQ1R2 b kq - 0 16	d6h2	Qh2#	1
+01X47	defensiveMove	2031	1r2kr2/4b2p/2p3p1/Q3P3/8/6P1/PPq2BKP/R4R2 b - - 0 34	b8b2 a5a8 e7d8	Rxb2 Qa8+ Bd8	0
+06h3O	mateIn2	2031	rn1qbk1r/ppB2ppp/5N2/8/8/P7/2P3PP/R3R2K w - - 0 20	c7d6 d8d6 e1e8	Bd6+ Qxd6 Rxe8#	1
+01aM3	deflection	2036	2k4r/B1p2p2/1P1b1pb1/7p/1PB1P1P1/2P2Q1P/1q1r1PK1/R6R b - - 0 23	d2f2 f3f2 g6e4 g2g1 b2a1	Rxf2+ Qxf2 Bxe4+ Kg1 Qxa1+	0
+05WyJ	intermezzo	2037	3q1rk1/5ppp/p1nN1b2/1r6/4PQ2/1P3N2/P4PPP/R4RK1 b - - 0 21	f6e5 f3e5 d8d6 f1d1 d6e5	Be5 Nxe5 Qxd6 Rfd1 Qxe5	0
+00gzu	quietMove	2038	8/p1p3p1/1p5p/1P2P2P/6K1/P2B4/1kP2r2/8 w - - 1 37	e5e6 f2f6 d3f5 g7g6 h5g6	e6 Rf6 Bf5 g6 hxg6	0
+010WS	pin	2038	6k1/p2Q4/3p2p1/8/3qPn2/5P2/PP3RPP/6K1 b - - 3 37	f4e2 g1h1 d4d1 f2f1 d1f1	Ne2+ Kh1 Qd1+ Rf1 Qxf1#	1
+046AR	mateIn2	2038	3r1b1r/pp4pk/2p1p2p/5b2/3Pq3/2P2BP1/PP1K3P/R1BQ3R b - - 4 20	d8d4 c3d4 f8b4	Rxd4+ cxd4 Bb4#	1
+07CXf	mateIn2	2039	1k2r2r/8/QPp2p2/6p1/1R2B1np/3P2P1/PR4KP/2B1q3 b - - 0 33	h4h3 g2f3 g4e5	h3+ Kf3 Ne5#	1
+016Ju	defensiveMove	2040	4Rbk1/p4p1p/6p1/8/1PQ1N3/2P4P/2rq1PP1/6K1 b - - 2 31	c2c1 g1h2 d2f4 g2g3 f4f3 e8f8 g8f8 c4c5 f8g8	Rc1+ Kh2 Qf4+ g3 Qf3 Rxf8+ Kxf8 Qc5+ Kg8	0
+00D12	rookEndgame	2044	8/6pp/8/3kP3/1p1P2P1/1rpK3P/4R3/8 w - - 0 40	e5e6 c3c2 d3c2 b3c3 c2d2	e6 c2+ Kxc2 Rc3+ Kd2	0
+1PTyF	mateIn1	2044	8/2Q5/8/3kP3/6p1/3K4/1p4q1/8 w - - 0 56	c7d6	Qd6#	1
+01hsz	mateIn2	2045	r4rk1/pp3ppp/8/2P1q3/1QNn4/1P2p3/b1P2PPP/2KR1B1R b - - 1 17	d4e2 f1e2 e5a1	Ne2+ Bxe2 Qa1#	1
+07iSx	intermezzo	2045	1n2k3/1bpp2rB/1p1bp2p/2N5/p4P2/8/PPP3PP/R2Q1R1K b - - 0 18	b7g2 h1g1 d6c5 f1f2 g2f3 g1f1 f3d1	Bxg2+ Kg1 Bxc5+ Rf2 Bf3+ Kf1 Bxd1	0
+06mzi	mateIn2	2046	r4rk1/3R2p1/4p2p/q5p1/1pP1p1P1/1P2B2P/4QP2/2KR4 b - - 0 32	a5a1 c1d2 a1c3	Qa1+ Kd2 Qc3#	1
+00KNK	fork	2052	r3r1k1/p1p4p/3b4/6qN/4p3/1P1b1Q2/P2P1PP1/B5KR w - - 0 23	h5f6 g8f8 f6h7 f8e7 a1f6 g5f6 f3f6	Nf6+ Kf8 Nxh7+ Ke7 Bf6+ Qxf6 Qxf6+	0
+02JC9	discoveredAttack	2057	4rr2/pp3pkp/6pq/8/2PpN3/1B1Q4/P4RKP/8 w - - 8 35	d3d4 f7f6 e4f6 h6g5 f6g4	Qxd4+ f6 Nxf6 Qg5+ Ng4+	0
+02LVy	promotion	2057	8/8/8/1k6/1p2K3/2pN4/8/8 b - - 1 69	b4b3 e4d4 b3b2 d4c3 b2b1q	b3 Kd4 b2 Kxc3 b1=Q	0
+00vuv	sacrifice	2058	r3r3/2q1b1pk/p3P1Np/5Qp1/8/8/PPpp1P2/2R1R1K1 w - - 0 31	g6f8 h7g8 f5h7 g8f8 h7h8	Nf8+ Kg8 Qh7+ Kxf8 Qh8#	1
+011GG	discoveredAttack	2059	1R1Q4/5ppk/7p/4Pb2/1P6/2b5/3r3P/2KR4 b - - 4 36	d2c2 c1b1 c2b2 b1a1 b2h2	Rc2+ Kb1 Rb2+ Ka1 Rxh2#	1
+018eM	fork	2059	r3k2r/1p1bbpp1/pq3p1p/3p4/3P4/2N2N2/PPP1QPPP/R3K2R w KQkq - 2 12	e2e7 e8e7 c3d5 e7d6 d5b6	Qxe7+ Kxe7 Nxd5+ Kd6 Nxb6	0
+00dWq	pin	2061	2r1kb2/5p1p/p3p3/1p2P3/1Pq2Q2/P1p3P1/2P4P/2KR1R2 b - - 1 28	f8h6 c1b1 h6f4	Bh6 Kb1 Bxf4	0
+03jS0	intermezzo	2061	r3r1k1/2p2ppp/p1pb4/3p2n1/3P1BN1/2P3qP/PP3PP1/RN2R1K1 w - - 0 20	e1e8 a8e8 f2g3 d6f4 g3f4	Rxe8+ Rxe8 fxg3 Bxf4 gxf4	0
+1yIqt	mateIn1	2061	6k1/1p4p1/5n1p/p4QP1/3p1K1P/1P1N1P2/P7/6q1 b - - 2 43	g1h2	Qh2#	1
+2a6VI	mateIn1	2062	r4r1k/pbp1N1p1/3p3p/1pb5/4nP1R/1B6/PPP1N2P/R1BQ3K b - - 0 22	e4g3	Ng3#	1
+011LP	deflection	2063	8/2k4p/p3P3/1p3p2/1P1Kp3/P7/6PP/8 w - - 0 37	g2g4 f5g4 d4e4	g4 fxg4 Kxe4	0
+1q716	mateIn1	2064	r3r3/ppq4Q/2pbbk2/6Np/3P4/2P4p/PP3PP1/4R1K1 w - - 0 23	g5e4	Ne4#	1
+02Plz	discoveredAttack	2065	7k/q3r1N1/6pp/5p2/7P/1Q2P1P1/8/3R2K1 b - - 0 36	e7e3 d1d8 e3e8 g1g2 e8d8	Rxe3 Rd8+ Re8+ Kg2 Rxd8	0
+07iBG	mateIn2	2068	8/ppq1pQ2/3p2pk/2pBb3/2P5/6P1/PP4K1/8 w - - 1 30	d5e4 d6d5 f7g6	Be4 d5 Qxg6#	1
+07kFt	intermezzo	2070	r2qkb1r/p1pb1Npp/8/1B1npn2/Q7/2P5/PP1P1PPP/RNB1K2R b KQkq - 0 10	d7b5 a4b5 e8f7	Bxb5 Qxb5+ Kxf7	0
+00zrq	promotion	2071	7R/6P1/p3p2P/1p2k3/8/2Ppp3/r5r1/3R3K w - - 0 41	g7g8q g2g8 h8g8 e3e2 d1e1	g8=Q Rxg8 Rxg8 e2 Re1	0
+01RDK	promotion	2071	8/p4p2/8/PP2B3/5P2/3ppk2/8/4K3 b - - 2 49	d3d2 e1d1 e3e2 d1d2 f3f2 e5d4 f2f1 d2d3 e2e1q	d2+ Kd1 e2+ Kxd2 Kf2 Bd4+ Kf1 Kd3 e1=Q	0
+01epa	discoveredAttack	2072	r2qrk2/pb2b3/1p2Q1p1/6Bn/2Pp4/8/PP3PPP/3RR1K1 w - - 1 21	g5h6 h5g7 e6g6 e7f6 e1e8 d8e8 g6f6	Bh6+ Ng7 Qxg6 Bf6 Rxe8+ Qxe8 Qxf6+	0
+01MhR	pin	2073	4r2k/8/p1p3Qp/6p1/1q4b1/2N3N1/1P4PP/R3rB1K b - - 3 31	e8e6 a1e1 e6g6	R8e6 Rxe1 Rxg6	0
+00YYk	fork	2074	2k2rr1/1p1q3p/p1nb4/2p1p3/2N1R3/3P1QP1/PPP5/R1B3K1 w - - 5 23	f3f8 g8f8 c4b6 c8c7 b6d7	Qxf8+ Rxf8 Nb6+ Kc7 Nxd7	0
+00aZ3	quietMove	2079	8/6k1/8/1K1np1p1/P5P1/1B3r2/1PP5/8 w - - 2 37	b3d5 f3f4 a4a5 e5e4 a5a6 e4e3 a6a7	Bxd5 Rf4 a5 e4 a6 e3 a7	0
+00qJM	deflection	2083	2R5/p4ppk/1p2q3/6Q1/8/7P/5PPK/4r3 w - - 1 36	g5h5 e6h6 h5f7	Qh5+ Qh6 Qxf7	0
+01Xw1	intermezzo	2083	r2q3r/3b1pk1/p2p1n2/npp1pPN1/4P1PQ/PBPP3P/2P5/R4RK1 w - - 3 20	g5e6 d7e6 h4g5 g7f8 f5e6	Ne6+ Bxe6 Qg5+ Kf8 fxe6	0
+02Rt2	discoveredAttack	2085	r1b2r2/ppk1p1qp/4p3/2n5/1P1N4/5B2/P1P3P1/1K1R2Q1 w - - 1 29	d4b5 c7b8 g1c5	Nb5+ Kb8 Qxc5	0
+0H8LG	mateIn1	2089	2k1r3/ppp2ppp/b7/3N4/P2P1b2/1B2rP2/1PPK2PP/R2R4 b - - 0 21	e3d3	Rd3#	1
+3aU79	mateIn1	2089	r4r1k/1pp1p1b1/p6p/2PPp1p1/PP2N3/1Q2pB2/1B2P2q/R2R1K2 b - - 1 22	h2h1	Qh1#	1
+00y3g	fork	2090	8/4Qpk1/p3p2p/1p1b3r/7P/3B4/2P3PK/3r4 w - - 5 45	d3e2 h5h4 e7h4	Be2 Rxh4+ Qxh4	0
+03Bol	mateIn2	2092	3q1rk1/p3ppbp/6p1/8/P4n2/Q3PN2/RPrB1PPP/4KB1R b K - 5 20	d8d2 f3d2 c2c1	Qxd2+ Nxd2 Rc1#	1
+02F70	deflection	2094	8/1pp1b3/1n2k3/5pp1/p1PPN1P1/1P3K2/P2B4/8 w - - 0 31	d4d5 e6f7 g4f5 a4b3 a2b3	d5+ Kf7 gxf5 axb3 axb3	0
+046Sy	intermezzo	2094	4r1k1/2pQ1ppq/1p2r2p/2p1N3/2P1b3/P2P4/1P3PPP/4R1K1 w - - 0 26	d7f7 g8h8 e1e4 h7e4 d3e4	Qxf7+ Kh8 Rxe4 Qxe4 dxe4	0
+03wlC	promotion	2095	7r/1k2P3/3p4/P7/1P5B/4Rp1K/3n4/8 b - - 0 44	f3f2 e7e8q f2f1q	f2 e8=Q f1=Q+	0
+00QjF	sacrifice	2097	8/8/1pr3kp/pbPpp1pN/3Pp1P1/1P2K3/P6P/2R5 w - - 0 30	c5b6 c6c1 b6b7 c1e1 e3d2	cxb6 Rxc1 b7 Re1+ Kd2	0
+00iQC	discoveredAttack	2097	1k3b1r/3rq3/QBpp4/4p3/4P2p/5p2/P5PP/4R1K1 w - - 1 29	e1b1 d7b7 b6a7 b8c8 a6c6 e7c7 c6e8	Rb1 Rb7 Ba7+ Kc8 Qxc6+ Qc7 Qe8+	0
+00lRC	quietMove	2098	8/5p1p/3k4/3Pp3/4K3/3P2P1/1pB4P/b7 w - - 2 37	c2b1 f7f5 e4f5	Bb1 f5+ Kxf5	0
+01g9c	mateIn2	2098	r4rk1/ppR3pp/8/3pn1B1/8/3B1N1b/PP2NKPb/3QR3 b - - 0 19	e5g4 f2f1 f8f3	Ng4+ Kf1 Rxf3#	1
+00x5X	pin	2099	7r/Bp1k1ppp/b7/4P3/1b6/8/PPN2rPP/R2K3R b - - 1 19	f2d2 d1c1 h8c8 h1d1 c8c2	Rd2+ Kc1 Rc8 Rd1 Rxc2+	0
+00MBF	quietMove	2104	7k/np1bb1pp/p4p2/2P1pq2/PPQ4P/5PP1/1B5K/3BN3 w - - 1 30	d1b3 f5h3 h2g1 d7e6 c4e6 h3e6 b3e6	Bb3 Qh3+ Kg1 Be6 Qxe6 Qxe6 Bxe6	0
+00xOm	pin	2105	5rk1/7p/p2R2p1/1p2n1P1/2q1Q1P1/PBP5/Kr6/8 w - - 0 41	a2b2 f8f2 e4c2 f2c2 b2c2	Kxb2 Rf2+ Qc2 Rxc2+ Kxc2	0
+03gHj	mateIn2	2107	3nr1k1/R5p1/2b1q2p/3p4/3N4/1Q1P2PP/1P3P2/1N2RK2 b - - 0 34	e6h3 f1g1 e8e1	Qxh3+ Kg1 Rxe1#	1
+01Jnn	quietMove	2108	8/1k6/5p1p/1P4p1/4p3/7P/5PP1/5K2 w - - 0 41	g2g4 f6f5 g4f5	g4 f5 gxf5	0
+01HQ8	pin	2109	r4rk1/pp3ppp/2pp1q2/4p1B1/2BnP3/P2P1b2/1PP2P2/R1Q2RK1 w - - 2 16	g5f6 d4e2 g1h2 e2c1 f1g1	Bxf6 Ne2+ Kh2 Nxc1 Rg1	0
+06l4B	mateIn2	2109	1k6/1p6/1Qn5/PN1p4/5b2/3K3P/1Pr2P2/8 b - - 1 34	c6b4 d3d4 c2c4	Nb4+ Kd4 Rc4#	1
+02tYt	mateIn2	2110	3k4/1RR3pp/2p5/p1N1p2n/P7/1P5P/2nr4/3r1NK1 w - - 7 29	c5e6 d8e8 c7e7	Ne6+ Ke8 Re7#	1
+00J5r	defensiveMove	2112	r4rk1/1p4p1/p1p1n1PR/q3p3/4P3/2N1QP2/PPP5/2KR4 b - - 0 21	g7h6 e3h6 a5c7	gxh6 Qxh6 Qc7	0
+019gx	rookEndgame	2115	1r6/6R1/3p4/KP1Rp3/2r1P3/2k2P2/8/8 b - - 2 45	c4a4 a5a4 b8a8 g7a7 a8a7	Ra4+ Kxa4 Ra8+ Ra7 Rxa7#	1
+02f60	deflection	2115	5r2/3b2k1/3bpr1p/3p2pP/2pP1qP1/2P2B2/2Q1RRP1/5NK1 w - - 18 40	g2g3 f4f3 f2f3 f6f3 c2g6 g7h8 g6h6	g3 Qxf3 Rxf3 Rxf3 Qg6+ Kh8 Qxh6+	0
+00WoW	sacrifice	2118	8/4kppR/r1p1p2p/p3P2P/4P1P1/1pP2P2/3K2B1/8 b - - 1 29	a5a4 g2f1 a4a3 f1a6 a3a2	a4 Bf1 a3 Bxa6 a2	0
+1eCxe	mateIn1	2119	r6r/5p2/p2N1Rp1/4k1B1/1q2n1p1/1Pp4P/P1P3P1/1K1R4 w - - 0 30	d6f7	Nxf7#	1
+00DKr	defensiveMove	2120	3r1k2/2p1R3/p2p2n1/1p6/1P1P2Q1/7P/5qPK/4R3 b - - 3 42	g6e7 e1e4 f8e8	Nxe7 Re4 Ke8	0
+10zNv	mateIn1	2120	r7/5pp1/pN1k1n2/3B3P/2K5/3nP3/Pq5P/2RQ3R b - - 0 27	d3e5	Ne5#	1
+00Ty2	fork	2121	r5k1/ppp4p/2P3r1/8/4P3/B1P5/P1Q1K3/6N1 b - - 0 31	g6g2 e2d3 a8d8 d3c4 g2c2	Rg2+ Kd3 Rd8+ Kc4 Rxc2	0
+03IMR	mateIn2	2121	r2qkb1r/pp3ppp/1n2pn2/1N3b2/Q2P4/5N2/PP3PPP/R1B1R1K1 w kq - 2 12	b5d6 e8e7 d6f5	Nd6+ Ke7 Nxf5#	1
+01K6c	fork	2123	1r2r1k1/Q1p3pp/6q1/2nb4/8/5P2/PPP3PP/RNB2RK1 b - - 0 19	d5f3 f1f3 e8e1 f3f1 e1f1	Bxf3 Rxf3 Re1+ Rf1 Rxf1+	0
+01tei	defensiveMove	2126	8/8/5P2/1kr4R/8/6K1/8/8 b - - 0 52	c5h5 g3g4 h5h8 g4f5 b5c6	Rxh5 Kg4 Rh8 Kf5 Kc6	0
+00mF3	fork	2128	1r6/6k1/b2p1p2/2qP1Pp1/1pP1P1P1/7Q/3BK3/7R b - - 5 38	c5c4 e2f2 c4e2 f2g1 e2d1	Qxc4+ Kf2 Qe2+ Kg1 Qd1+	0
+0E0A7	mateIn1	2128	6k1/P6p/Q2pr1pb/5p2/7P/R1BK4/2P2P2/7q b - - 5 28	h1e4	Qe4#	1
+03IoD	deflection	2129	6k1/p4rp1/1p1pBnRp/2pPp3/8/2b2P2/PP5r/1K4R1 w - - 0 32	g6g7 g8h8 g7f7	Rxg7+ Kh8 Rxf7	0
+04rhy	intermezzo	2129	6k1/1b3p1p/1q2p1p1/4b3/1p1Pp3/4B3/PPQN2PP/7K w - - 0 27	d2c4 b6b5 d4e5 b7d5 b2b3	Nc4 Qb5 dxe5 Bd5 b3	0
+04GTt	mateIn2	2131	4b2R/pp2kq2/4pr2/3p4/3P4/2P3QP/PP4P1/6K1 w - - 28 39	g3c7 e8d7 c7c5	Qc7+ Bd7 Qc5#	1
+16meG	mateIn1	2132	5rk1/p3pp2/6B1/7R/2p2P2/4b1Q1/Pr2K1PP/q7 w - - 2 25	g6c2	Bc2#	1
+3Itj7	mateIn1	2133	r5k1/1p4b1/2p3rp/4p3/1PPpPp2/3B1K2/5R1q/1RN1Q3 b - - 7 30	h2h5	Qh5#	1
+01To6	pin	2134	1b6/kr2Rp2/p5pp/3p4/3P1p2/5P1q/PPQ2P2/6K1 w - - 2 30	c2c5 a7a8 c5c6 h3c8 c6c8	Qc5+ Ka8 Qc6 Qc8 Qxc8	0
+2hDX8	mateIn1	2135	r3r3/ppp2ppp/2n5/1B1k4/4N1b1/3P1N2/PPP3PP/4RK2 w - - 5 17	b5c4	Bc4#	1
+02waj	promotion	2136	8/6R1/4P3/5K2/8/r7/5kp1/8 b - - 0 51	a3f3 f5e5 f3g3 g7g3 f2g3 e6e7 g2g1q	Rf3+ Ke5 Rg3 Rxg3 Kxg3 e7 g1=Q	0
+04hRG	intermezzo	2137	2r3k1/2r2p2/p3pp1p/1p1p4/8/P1R4P/1n3KP1/1B1NR3 w - - 0 29	c3g3 g8f8 d1b2	Rg3+ Kf8 Nxb2	0
+01CDd	rookEndgame	2139	8/p4k2/R6K/3r2P1/7p/8/8/8 w - - 0 49	a6a7 f7e6 g5g6	Rxa7+ Ke6 g6	0
+00QyM	quietMove	2140	8/8/1pp1k1p1/4Pp1p/2PK1P1P/pP6/P7/8 w - - 2 36	b3b4 e6e7 b4b5 c6b5 c4b5	b4 Ke7 b5 cxb5 cxb5	0
+01n09	discoveredAttack	2140	r3k2r/pB2qppp/2pQ4/4n3/1B6/4P1Pb/PPP2P1P/R3K2R b KQkq - 0 15	e5f3 e1e2 e7b7 e2f3 c6c5	Nf3+ Ke2 Qxb7 Kxf3 c5+	0
+01jVT	fork	2142	r2Q1b1N/6pp/p1kn2q1/2pp4/5B2/2P2NP1/PP5P/R2K4 b - - 0 23	g6d3 d1e1 d3e4	Qd3+ Ke1 Qe4+	0
+04rB1	promotion	2142	8/1r6/N7/1BP1k2p/1K3pp1/8/6PP/8 b - - 0 44	f4f3 c5c6 b7b5 b4b5 f3f2 b5b6 f2f1q	f3 c6 Rxb5+ Kxb5 f2 Kb6 f1=Q	0
+00dt1	fork	2143	Q7/8/3B4/2p5/1rkn4/K7/8/8 b - - 2 54	d4b5 a3a2 b5c3 a2a1 b4b1	Nb5+ Ka2 Nc3+ Ka1 Rb1#	1
+00Ac7	rookEndgame	2144	8/2p1pk1p/Pp4p1/8/2P2P2/p2r2P1/3PR2P/3K4 w - - 0 34	a6a7 d3d8 e2e3 a3a2 e3a3	a7 Rd8 Re3 a2 Ra3	0
+2hzNO	mateIn1	2144	8/7R/1k4p1/3pP3/pp1n1KP1/2r5/P1B5/2R5 b - - 2 49	d4e6	Ne6#	1
+00vf5	sacrifice	2146	r1b1kb1r/1pqpnppp/p1n1p3/8/2BNP3/P1N5/1PP2PPP/R1BQK2R w KQkq - 1 8	d4b5 a6b5 c3b5 c7b8 b5d6	Ndb5 axb5 Nxb5 Qb8 Nd6+	0
+00gpa	sacrifice	2147	r1br2k1/qp3pp1/p3p2p/8/8/P5P1/1PBB2P1/2RQ3K w - - 1 22	d2e3 d8d1 c1d1 g8f8 e3a7 a8a7 d1d8 f8e7 d8c8	Be3 Rxd1+ Rxd1 Kf8 Bxa7 Rxa7 Rd8+ Ke7 Rxc8	0
+00slx	rookEndgame	2148	8/4k1r1/4pRp1/6Pp/3K1P1P/8/8/8 w - - 1 62	d4e5 g7g8 f6e6 e7f7 f4f5	Ke5 Rg8 Rxe6+ Kf7 f5	0
+00ZSu	rookEndgame	2149	8/2R5/1r2k1pp/1P6/K4p2/4p2P/5PP1/8 w - - 0 44	f2e3 f4e3 c7c3	fxe3 fxe3 Rc3	0
+02ZzV	mateIn2	2150	8/7b/8/p7/2BNp3/k1Knp3/P7/8 w - - 10 59	c4b3 e3e2 d4c2	Bb3 e2 Nc2#	1
+0125B	rookEndgame	2157	8/1p6/1P3r2/1Rp3K1/3p4/4k3/8/8 w - - 0 45	g5f6 c5c4 b5e5	Kxf6 c4 Re5+	0
+015zy	sacrifice	2157	4k3/5P1r/4P1N1/p5KP/8/p1P5/2P4P/8 b - - 0 48	h7f7 e6f7 e8f7 h5h6 f7g8 g6e5 g8h7	Rxf7 exf7+ Kxf7 h6 Kg8 Ne5 Kh7	0
+03ine	promotion	2157	6k1/8/5PPR/5K2/r4P2/8/4p2P/8 b - - 0 41	a4a5 f5g4 e2e1q f6f7 g8g7 h6h7 g7g6	Ra5+ Kg4 e1=Q f7+ Kg7 Rh7+ Kxg6	0
+01Pn6	quietMove	2158	3r3k/p5qp/Qp1bP3/3P1pp1/1P4N1/P6P/6P1/2B3K1 w - - 0 36	a6e2 g7a1 e2b2 a1b2 c1b2	Qe2 Qa1 Qb2+ Qxb2 Bxb2+	0
+01gep	fork	2161	1r2qrk1/7p/3pp2P/1np2pPN/1pN2P2/pP1P1Q2/n1P2B1K/5R2 w - - 0 30	h5f6 f8f6 g5f6 a2c3 f1g1 g8h8 g1g7	Nf6+ Rxf6 gxf6 Nac3 Rg1+ Kh8 Rg7	0
+16Phu	mateIn1	2162	8/3R2p1/p3Npkp/5n2/2p2KP1/8/r7/3q4 w - - 0 58	e6f8	Nf8#	1
+01v4V	sacrifice	2163	6k1/1p2rpp1/p2q1n1p/3P4/1P6/P1NQ3P/5PP1/R4K2 b - - 1 24	d6h2 c3e2 e7e2 f1e2 h2e5	Qh2 Ne2 Rxe2 Kxe2 Qe5+	0
+00ZvN	defensiveMove	2166	8/8/8/4k1pp/5p2/4KPPP/8/8 w - - 0 36	g3f4 g5f4 e3d3 e5f6 h3h4	gxf4+ gxf4+ Kd3 Kf6 h4	0
+02OW7	promotion	2168	4R3/2k5/p4P2/8/8/8/rp4PK/8 w - - 0 39	f6f7 b2b1q e8e7 c7b6 f7f8q	f7 b1=Q Re7+ Kb6 f8=Q	0
+00lsn	defensiveMove	2169	rnb1r2k/ppp2Qb1/3pN3/8/3Pq2P/2P5/PP3P2/RN2K1R1 w Q - 1 19	e1d1 e8e7 f7e7	Kd1 Re7 Qxe7	0
+00pWF	quietMove	2169	8/8/p3k3/1p1pP3/5P2/1P3K2/8/8 b - - 1 53	a6a5 f3e3 a5a4 b3a4 b5a4 e3d4 a4a3 d4c3 d5d4 c3d4 a3a2	a5 Ke3 a4 bxa4 bxa4 Kd4 a3 Kc3 d4+ Kxd4 a2	0
+00sJb	fork	2170	Q1b2r1k/p2Rp2p/5bp1/q7/5P2/4B3/PPP3PP/2K2B1R b - - 0 17	a5e1 d7d1 e1e3 c1b1 e3b6	Qe1+ Rd1 Qxe3+ Kb1 Qb6	0
+02Y2h	mateIn2	2170	7k/8/5p2/1b2pP2/1P2K3/P2N1B1r/6r1/R3R3 b - - 1 41	b5c6 e4e3 h3f3	Bc6+ Ke3 Rxf3#	1
+003md	defensiveMove	2171	r1b1k2N/ppp3pp/2n5/2bp4/7q/1B4n1/PPPP1P1P/RNBQR1K1 b q - 1 10	g3e4 e1e4 d5e4 d1h5 h4h5 b3f7 h5f7	Ne4 Rxe4+ dxe4 Qh5+ Qxh5 Bf7+ Qxf7	0
+01B5q	sacrifice	2171	r4rk1/1pp2p1p/p4Qp1/3n3P/P2Nq3/8/1B4R1/5B1K w - - 0 37	f6g7 g8g7 d4f5 g7g8 f5h6	Qg7+ Kxg7 Nf5+ Kg8 Nh6#	1
+02Fag	promotion	2171	2N5/P1p4p/1p3k2/1P1p1p1p/3Pr3/8/5K2/7n w - - 5 55	f2f3 h1g3 a7a8q	Kf3 Ng3 a8=Q	0
+02YZG	mateIn2	2171	4q2k/pp2B1pp/4K3/2Q1P3/2P5/3r2PP/P7/R6R b - - 8 32	e8d7 e6f7 d3f3	Qd7+ Kf7 Rf3#	1
+01kad	fork	2172	1r5k/p4q1p/2Q2p2/4pN2/Pr2P3/1P1n3P/K1P2P2/1R5R b - - 6 27	b4b3 b1b3 d3b4 a2b1 b4c6 b3b8 c6b8	Rxb3 Rxb3 Nb4+ Kb1 Nxc6 Rxb8+ Nxb8	0
+02yab	mateIn2	2172	8/8/8/8/8/4bk1p/2R2Np1/6K1 b - - 7 62	f3g3 c2c8 h3h2	Kg3 Rc8 h2#	1
+00TuA	defensiveMove	2173	8/6p1/8/pp2k1p1/2p2p2/2P2PPP/PP3K2/8 b - - 1 37	f4g3 f2g3 e5f5	fxg3+ Kxg3 Kf5	0
+00luO	pin	2173	2r2rk1/p4pp1/1p2p2p/4N1P1/q2P3P/P7/1PnQ1P2/1K1R2R1 b - - 0 26	a4b3 g1g3 c2a3 b1a1 a3c2	Qb3 Rg3 Nxa3+ Ka1 Nc2+	0
+01l8G	defensiveMove	2173	3q2k1/1N3pp1/4p2p/2b1P3/p1p1P3/2B4P/1Q3PP1/6K1 b - - 1 38	d8d1 g1h2 a4a3 b2a1 d1a1 c3a1 c5b4	Qd1+ Kh2 a3 Qa1 Qxa1 Bxa1 Bb4	0
+01DwE	fork	2174	6k1/5pb1/p1p1p1pp/P1B2q2/2bP1Q2/1rP1RN1P/5PP1/6K1 w - - 1 24	f4f5 g6f5 f3d2 f5f4 e3f3	Qxf5 gxf5 Nd2 f4 Rf3	0
+00kZO	pin	2175	3Q4/3qrRbk/p2p2p1/1p2r2p/2p1P1bP/6N1/PP4P1/1B3R1K w - - 12 38	d8f8 e7f7 f1f7 d7f7 f8f7	Qf8 Rxf7 Rxf7 Qxf7 Qxf7	0
+019PB	sacrifice	2177	5rk1/5p1p/1qp2p2/p2pb2Q/P7/1r5P/4R1P1/4RN1K w - - 0 33	e2e5 f6e5 h5g5 g8h8 g5f6	Rxe5 fxe5 Qg5+ Kh8 Qf6+	0
+00bvs	pin	2179	8/6p1/4pk2/P2n1p1Q/2pP1Pr1/2P5/2qB2RP/R5K1 b - - 0 33	g4g2 g1g2 d5f4 g2g1 f4h5	Rxg2+ Kxg2 Nxf4+ Kg1 Nxh5	0
+00vUf	discoveredAttack	2182	3R4/p4p1p/2p3k1/6p1/1P1B4/r3PP2/2r3PP/5K2 w - - 7 32	d8d6 f7f6 d6f6 g6g7 f6c6	Rd6+ f6 Rxf6+ Kg7 Rxc6+	0
+011u9	discoveredAttack	2183	8/pp5p/8/3N4/2P5/1P1bR2P/P2r1k1K/8 b - - 2 43	d3e4 e3e4 f2f3	Be4 Rxe4 Kf3+	0
+00LZl	fork	2185	r2qk2r/ppp2ppp/2n5/3pPb2/1b1n1B2/2NB1N2/PP3PPP/R2QK2R w KQkq - 4 10	f3d4 c6d4 d1a4 d4c6 d3f5	Nxd4 Nxd4 Qa4+ Nc6 Bxf5	0
+01WWp	sacrifice	2187	r4r2/4bpkp/p4npN/3bB3/7Q/Pq1B1P1P/6P1/R6K w - - 3 27	h6f5 g6f5 h4g5	Nf5+ gxf5 Qg5+	0
+017Ou	sacrifice	2189	r3k1r1/pp3pP1/2p1p3/6Bb/4P2P/3Q4/PpP2qB1/1K2R3 w q - 0 24	d3d6 f2e1 b1b2	Qd6 Qxe1+ Kxb2	0
+01BG7	pin	2189	r4nk1/2q2p1p/6p1/1p4Q1/2pPp1N1/p1P3R1/6PP/6K1 w - - 0 26	g4h6 g8g7 h6f5	Nh6+ Kg7 Nf5+	0
+01Brx	sacrifice	2189	5rk1/p1r3b1/1p1pRN2/3b1n1q/3P1p2/2P2N2/PP2BPQP/R6K b - - 6 23	f8f6 e6f6 f5h4 f3h4 d5g2 h4g2 h5e2	Rxf6 Rxf6 Nh4 Nxh4 Bxg2+ Nxg2 Qxe2	0
+01e8p	rookEndgame	2197	8/8/8/1P6/1rP3kp/p7/P1R5/7K b - - 4 52	b4b1 h1h2 b1b2 c2g2 g4f3	Rb1+ Kh2 Rb2 Rg2+ Kf3	0
+01hYA	quietMove	2197	r7/2P4p/3K2p1/3p1p2/pP5P/Rbk1P1P1/8/8 w - - 1 52	b4b5 c3b4 b5b6	b5 Kb4 b6	0
+01tgp	discoveredAttack	2197	6r1/4pk2/p1rp1n2/4pQ2/Np2P3/1P3Rp1/P1P1q3/1K3R2 w - - 2 34	f5h5 g8g6 f3f6 e7f6 h5e2	Qh5+ Rg6 Rxf6+ exf6 Qxe2	0
+04TnF	intermezzo	2198	3R1r2/pb2Npkp/2p3p1/q3b3/2B2B2/5Q2/PPP2PPP/6K1 b - - 0 17	a5e1 c4f1 f8d8 f4h6 g7h6	Qe1+ Bf1 Rxd8 Bh6+ Kxh6	0
+013U2	sacrifice	2199	r1bn1k2/p2pbP2/1p4pr/1P5p/2B5/P1B3N1/2P3PP/1K2R3 w - - 1 24	e1e7 f8e7 c3b4 d7d6 b4d6	Rxe7 Kxe7 Bb4+ d6 Bxd6+	0
+01RKd	rookEndgame	2199	8/8/1r2p1R1/4K2p/5P2/5kP1/8/8 w - - 7 41	f4f5 b6b5 e5e6	f5 Rb5+ Kxe6	0
+021Bk	discoveredAttack	2199	r2q1rk1/1p2bpp1/4p2p/p1pnNb2/P2P4/1BP4P/1P2QPP1/R1B1R1K1 w - - 0 16	g2g4 f5h7 e5f7 f8f7 e2e6	g4 Bh7 Nxf7 Rxf7 Qxe6	0
+00JtR	defensiveMove	2201	1rbk3r/3qp1b1/p3P1Bp/1N4p1/8/P5P1/1P2Q1P1/R3K2R b KQ - 0 23	d7b5 e2d2 d8c7 a1c1 c7b7 g6e4 b7a7	Qxb5 Qd2+ Kc7 Rc1+ Kb7 Be4+ Ka7	0
+03DEb	promotion	2204	5r2/8/kpBp2R1/3P4/P6K/8/5p2/8 b - - 1 46	f2f1q c6b5 f1b5 a4b5 a6b5	f1=Q Bb5+ Qxb5 axb5+ Kxb5	0
+03N7A	deflection	2204	r6r/1Q4p1/p1qkPp1p/3pb3/6P1/N1p5/PP6/3R1RK1 w - - 2 25	d1d5 d6d5 f1d1 e5d4 d1d4 d5d4 b7c6	Rxd5+ Kxd5 Rd1+ Bd4+ Rxd4+ Kxd4 Qxc6	0
+00x47	deflection	2206	3r1k2/p6p/1p1q4/4p3/P1P1p1Qb/1PB1P3/5rPP/R5K1 w - - 2 26	g4h4 f2f5 c3b4 d6b4 h4d8	Qxh4 Rf5 Bb4 Qxb4 Qxd8+	0
+2Q0iF	mateIn1	2207	8/3p4/2p1kP2/2P1P2b/4K2p/4P2N/6p1/8 w - - 0 54	h3g5	Ng5#	1
+00PgQ	promotion	2208	3r4/P1R5/7P/4p3/8/4K3/2p5/1k6 b - - 0 55	c2c1q c7c1 b1c1 e3e4 d8e8	c1=Q+ Rxc1+ Kxc1 Ke4 Re8	0
+04lOJ	intermezzo	2208	rn1qk2r/pbp4p/1p1ppbN1/7Q/3P4/3B4/PPP3PP/RN3RK1 b kq - 0 13	f6d4 g1h1 h7g6 h5g6 e8d7 f1f7 d7c8 g6e6 b8d7	Bxd4+ Kh1 hxg6 Qxg6+ Kd7 Rf7+ Kc8 Qxe6+ Nd7	0
+03wQ4	mateIn2	2217	2k1r3/7p/1p6/6Q1/4q2P/3pB3/PPrR1P2/4KR2 b - - 4 31	c2c1 d2d1 e4b4	Rc1+ Rd1 Qb4#	1
+063qZ	mateIn2	2219	r3kr2/pp1n3p/2p1B1p1/4q1B1/3bN3/7P/P1P3P1/4RR1K w q - 1 24	e4d6 e5d6 e6f7	Nd6+ Qxd6 Bf7#	1
+00ZEW	discoveredAttack	2220	r1b5/pppqNkp1/3p3p/4r2n/1PP2p1N/P5P1/4Q2P/4RRK1 w - - 4 23	e2h5 e5h5 f1f4 f7e8 e7g6	Qxh5+ Rxh5 Rxf4+ Ke8 Neg6+	0
+087yJ	intermezzo	2222	qr1r2k1/p1p2pp1/4p2p/2Pn4/3b4/4B1N1/P1Q2PPP/RR4K1 w - - 0 26	b1b8 d8b8 e3d4	Rxb8 Rxb8 Bxd4	0
+0402R	promotion	2223	7k/p6p/1p1rrp2/3P4/2P5/1P2R1P1/P4pbP/K4R2 w - - 2 38	d5e6 g2f1 e6e7 f1c4 e7e8q	dxe6 Bxf1 e7 Bxc4 e8=Q+	0
+00fxc	fork	2225	4r2k/1p3Q2/p4N1p/5P2/1P6/P1Pn1K2/4r3/6R1 b - - 0 36	e8e3 f3g4 d3e5 g4h5 e2h2	R8e3+ Kg4 Ne5+ Kh5 Rh2#	1
+00uL7	sacrifice	2226	4r1k1/p3qpp1/1bQ5/5p1p/1P5P/8/PBP2PP1/3R2K1 b - - 0 24	b6f2 g1f2 e7e3 f2f1 e3e2 f1g1 e2d1	Bxf2+ Kxf2 Qe3+ Kf1 Qe2+ Kg1 Qxd1+	0
+00U2C	defensiveMove	2229	8/8/1R5P/2p5/p1k1pP2/4P3/np1K4/8 b - - 1 48	a2b4 b6b4 c4b4 d2c2 b4a3 h6h7 a3a2	Nb4 Rxb4+ Kxb4 Kc2 Ka3 h7 Ka2	0
+00UJP	sacrifice	2230	1r2q1k1/2R4p/3pNp2/3P4/1p3pbb/1BP5/1P3PPK/Q4R2 b - - 0 28	h4g3 h2g1 e8h5 c7g7 g8h8 f2g3 f4g3 f1f3 h5h2	Bg3+ Kg1 Qh5 Rg7+ Kh8 fxg3 fxg3 Rf3 Qh2+	0
+00bQA	pin	2230	r7/4n1k1/2b1R1n1/1p4R1/1P1p3p/3P1PpP/2N3P1/6K1 w - - 1 41	e6e7 g7f6 g5g6 f6e7 g6c6 e7d7 c6c5	Rxe7+ Kf6 Rxg6+ Kxe7 Rxc6 Kd7 Rc5	0
+07O5I	intermezzo	2230	2r4k/6p1/p4b1p/2P1B3/4Q3/Pq3P2/6PP/2R4K b - - 0 37	c8c5 c1b1 f6e5	Rxc5 Rb1 Bxe5	0
+01i0h	deflection	2231	r4rk1/1ppb1pNp/7P/3P4/2PBq1p1/6b1/3Q2P1/2R2K1R w - - 0 29	g7h5 g3e5 d2g5 e4g6 g5e5	Nh5 Be5 Qg5+ Qg6 Qxe5	0
+00vZ1	rookEndgame	2232	2r3k1/6p1/R3p1r1/8/P2PPp2/2P2P1p/2R3P1/6K1 b - - 0 36	c8b8 g1h2 h3g2	Rb8 Kh2 hxg2	0
+012LI	mateIn2	2232	6k1/p4p1p/4bp2/1p2p3/3r4/KP1nQPN1/P7/5B2 b - - 1 33	d4a4 b3a4 b5b4	Ra4+ bxa4 b4#	1
+01UYy	defensiveMove	2236	3k4/1K1B4/4p2p/2P1Pp2/5n2/8/7P/8 b - - 0 51	f4d3 d7b5 d3c5 b7c6 c5e4	Nd3 Bb5 Nxc5+ Kc6 Ne4	0
+01zRs	discoveredAttack	2236	r4rk1/ppp3p1/7p/n2p1p2/3q2P1/P5P1/1PQN2P1/1B2RK1R b - - 0 19	f5g4 d2f3 d4c4 f1f2 c4c2	fxg4+ Nf3 Qc4+ Kf2 Qxc2+	0
+003Ec	pin	2241	3r4/p4R2/1pb2Pp1/n1p1Qqkp/8/P7/1P4PP/6RK w - - 3 33	e5e3 f5f4 h2h4 g5f5 e3h3	Qe3+ Qf4 h4+ Kf5 Qh3+	0
+008LT	sacrifice	2241	r4r1k/6p1/b3p1nN/p1pp4/1p3P1q/3P1Q1B/PPP2PK1/R6R w - - 1 27	h6f7 f8f7 h3e6	Nf7+ Rxf7 Bxe6	0
+01M2U	sacrifice	2242	1k5r/pp4p1/7r/3p2p1/3P2R1/2P1pP1P/PP3b2/K4B1R b - - 1 38	h6h3 f1h3 e3e2 h1b1 h8h3	Rxh3 Bxh3 e2 Rb1 Rxh3	0
+01JlU	deflection	2245	4r2r/p1Q2pk1/1pp3p1/6q1/2BP2P1/8/PP2N1R1/6K1 b - - 9 35	g5e3 g2f2 h8h1 g1h1 e3f2 c7f7 f2f7	Qe3+ Rf2 Rh1+ Kxh1 Qxf2 Qxf7+ Qxf7	0
+04wYC	intermezzo	2245	6k1/5pp1/R3r1qp/1p6/1B1Pr3/2P2Q1P/1n3PP1/R5K1 b - - 0 31	e6a6 a1a6 e4e1 g1h2 g6a6	Rxa6 Rxa6 Re1+ Kh2 Qxa6	0
+00nsa	deflection	2249	6k1/1p1R3p/p5p1/P1B1bpK1/4r2P/6P1/2P2P2/8 b - - 4 34	e4g4 g5h6 g4h4 g3h4 e5f4	Rg4+ Kh6 Rxh4+ gxh4 Bf4#	1
+004Op	deflection	2251	2kr2r1/1bp4n/1pq1p2p/p1P5/1P3B2/P6P/5RP1/RB3QK1 b - - 4 26	d8d1 f1d1 g8g2 g1f1 g2g1 f1e2 g1d1	Rd1 Qxd1 Rxg2+ Kf1 Rg1+ Ke2 Rxd1	0
+02wEV	discoveredAttack	2251	2kB2r1/ppp2p1p/2n5/8/1P1p2b1/2PB1P1q/P4R1b/RN3Q1K b - - 1 20	g4f3 f2f3 g8g1 f1g1 h2g3 g1h2 h3h2	Bxf3+ Rxf3 Rg1+ Qxg1 Bg3+ Qh2 Qxh2#	1
+00oOp	discoveredAttack	2252	5rk1/p3ppbp/bq3np1/3N4/3P4/1B3Q2/PrPB1PPP/R3K2R b KQ - 0 15	f6d5 f3d5 g7d4	Nxd5 Qxd5 Bxd4	0
+2c4bk	mateIn1	2252	rn2k2r/pQp1nppp/2q5/8/2Bb4/8/PP1N2PP/R1BKR3 w kq - 6 15	b7c8	Qc8#	1
+00mca	pin	2254	7Q/p3nkpp/3p2q1/3P4/4P3/B1r2B1b/P4PPP/R4RK1 b - - 0 20	c3f3 g2g3 f3a3	Rxf3 g3 Rxa3	0
+00i8I	rookEndgame	2258	8/6kp/p4r2/1p6/4P3/P3KR2/6P1/8 b - - 2 48	f6f3 e3f3 g7f6	Rxf3+ Kxf3 Kf6	0
+00LRq	promotion	2259	1k6/1p1q2r1/P2p3p/1NpPpn1Q/5b2/2P5/1P2B1P1/R6K w - - 4 29	a6a7 b8a8 b5c7 d7c7 h5e8 c7b8 a7b8q	a7+ Ka8 Nc7+ Qxc7 Qe8+ Qb8 axb8=Q#	1
+01jRL	discoveredAttack	2260	r5k1/4p3/p2qN1p1/1p1Pb2p/1Pp3b1/Q1N3P1/P4rBP/4R2K w - - 4 31	c3e4 d6b6 e4f2 b6f2 e1e5 f2d2 a3e3	Ne4 Qb6 Nxf2 Qxf2 Rxe5 Qd2 Qe3	0
+03owL	promotion	2260	5kr1/2q2pp1/5b2/3RnP2/4PB2/1r5P/1p2B2Q/1K4R1 b - - 1 32	c7a7 f4e5 a7a1 b1c2 b2b1q	Qa7 Bxe5 Qa1+ Kc2 b1=Q+	0
+02ouU	intermezzo	2263	2kr2nr/1pp1q2p/3b2p1/1p1P1b2/2BPp3/Q7/PB3PPP/4R1K1 w - - 0 18	a3a8 c8d7 c4b5 c7c6 b5c6 b7c6 a8c6	Qa8+ Kd7 Bxb5+ c6 Bxc6+ bxc6 Qxc6#	1
+00347	quietMove	2264	8/2p5/8/2pPk2p/8/3K3P/6P1/8 b - - 2 42	h5h4 d3c4 e5d6	h4 Kc4 Kd6	0
+02vxV	discoveredAttack	2267	r2qr3/pb3kp1/np2p2p/2p1P3/2P5/P2Bn3/1PQ2PPP/3R1RK1 w - - 0 17	f2e3 f7g8 d3h7 g8h8 d1d8	fxe3+ Kg8 Bh7+ Kh8 Rxd8	0
+1FiHK	mateIn1	2270	r4rk1/ppq2pBp/2pbp3/8/2B5/2nP3P/PPPnRP2/6RK w - - 0 19	g7e5	Be5#	1
+00VlM	deflection	2274	1k6/1p2rp1p/1p4b1/1N1B4/2P2R2/3p3P/P2Rr3/2K5 b - - 0 34	e2e1 c1b2 e7e2 b2c3 e1c1 c3d4 e2d2	Re1+ Kb2 R7e2 Kc3 Rc1+ Kd4 Rxd2	0
+01P1X	fork	2275	r1b2rk1/pp2ppbp/5np1/2qP4/1n2P3/P1N2N2/1P1B1PPP/R2QKB1R b KQ - 0 11	f6e4 c3e4 b4c2 d1c2 c5c2	Nxe4 Nxe4 Nc2+ Qxc2 Qxc2	0
+01aGQ	fork	2275	1Q6/p5k1/2q4p/1p4p1/4R3/2P3P1/r6P/6K1 w - - 2 37	e4e7 g7g6 b8g8 g6h5 g8f7 h5g4 h2h3 g4g3 e7e3 g3h4 f7a2	Re7+ Kg6 Qg8+ Kh5 Qf7+ Kg4 h3+ Kxg3 Re3+ Kh4 Qxa2	0
+01A5W	intermezzo	2278	4r1k1/pp3p2/3p1Ppq/5P2/8/6RP/PP2rQ2/6RK w - - 3 40	g3g6 f7g6 f6f7 g8f7 f5g6 f7e7 f2e2	Rxg6+ fxg6 f7+ Kxf7 fxg6+ Ke7 Qxe2+	0
+00H2L	quietMove	2280	8/8/2p2p2/p4P1p/Pk5P/3K2P1/8/8 b - - 2 39	c6c5 d3e2 c5c4 g3g4 h5g4	c5 Ke2 c4 g4 hxg4	0
+00P81	discoveredAttack	2285	6k1/5p2/4p2p/3pPP2/1R5P/2r5/2B5/2b2K2 w - - 1 47	b4b8 g8h7 f5e6 c3c2 e6e7	Rb8+ Kh7 fxe6+ Rxc2 e7	0
+00lex	promotion	2286	8/8/8/ppp2kPp/P6P/5K2/8/8 w - - 0 44	a4b5 a5a4 b5b6 a4a3 b6b7 a3a2 b7b8q a2a1q b8c8 f5g6 c8g8	axb5 a4 b6 a3 b7 a2 b8=Q a1=Q Qc8+ Kg6 Qg8+	0
+00EJb	pin	2288	6k1/5pp1/2R1p2p/8/P1B5/1P4P1/1q3QKP/3r4 b - - 2 35	d1d2 c6c8 g8h7 c4d3 f7f5 c8c2 d2f2	Rd2 Rc8+ Kh7 Bd3+ f5 Rc2 Rxf2+	0
+01CmR	sacrifice	2288	5r1k/2p3p1/p1pp3p/8/Pb1PP3/1Q2KP2/1P2R2q/R1B5 b - - 4 25	f8f3 e3f3 h2h3 f3f2 h3b3	Rxf3+ Kxf3 Qh3+ Kf2 Qxb3	0
+00E4Z	quietMove	2290	1r4k1/p4p1p/6p1/3rb3/K7/2PpB3/1P1R1PPP/3R4 b - - 2 25	d5d6 b2b4 e5c3 e3c5 d6a6	Rd6 b4 Bxc3 Bc5 Ra6+	0
+06nUb	intermezzo	2294	1k1q3r/pp2b3/3p1p2/3P4/1P2PpP1/P5P1/2Q1B1P1/2R2RK1 b - - 0 30	d8b6 f1f2 f4g3 c2c7 b6c7 c1c7 g3f2 g1f2 b8c7	Qb6+ Rf2 fxg3 Qc7+ Qxc7 Rxc7 gxf2+ Kxf2 Kxc7	0
+01NGp	defensiveMove	2296	8/4k3/4p3/4b1p1/6P1/6p1/p1NN2K1/8 b - - 3 47	e7d6 d2b3 d6d5	Kd6 Nb3 Kd5	0
+0jbFz	mateIn1	2304	8/pBP3q1/1pR1b3/3k1p2/3P2p1/P2KP1P1/r7/8 w - - 0 31	c6b6	Rxb6#	1
+03Gtc	promotion	2314	8/8/8/2p4P/2PpP3/1PbPkP2/6K1/8 b - - 0 60	e3d3 e4e5 d3c2 e5e6 d4d3 e6e7 d3d2 e7e8q d2d1q	Kxd3 e5 Kc2 e6 d3 e7 d2 e8=Q d1=Q	0
+00Mf0	quietMove	2320	2kr3r/pp1b1p2/2n1p2q/2Pp4/5Np1/1QP3P1/P4PBP/R4RK1 w - - 5 20	f1b1 h6h2 g1f1 c6a5 b3b4	Rfb1 Qxh2+ Kf1 Na5 Qb4	0
+00xrk	intermezzo	2324	2kr4/2p2p2/p6p/1p2q1p1/2p2B2/2N4P/PPB1QPP1/6K1 b - - 0 24	e5e2 c3e2 g5f4	Qxe2 Nxe2 gxf4	0
+01JEA	sacrifice	2328	5rkr/1QN5/4R3/p1P5/P2p4/1B1q3P/1P4P1/6K1 b - - 0 44	f8f1 g1h2 h8h3 g2h3 f1f2 b7g2 f2g2 h2g2 d3b3	Rf1+ Kh2 Rxh3+ gxh3 Rf2+ Qg2+ Rxg2+ Kxg2 Qxb3	0
+03JLw	promotion	2329	b7/p7/5p2/5B1P/3pp1K1/2k5/P1P3P1/8 w - - 0 33	h5h6 e4e3 h6h7 e3e2 h7h8q	h6 e3 h7 e2 h8=Q	0
+00sKJ	sacrifice	2330	8/1P2pk2/R2b4/N4pp1/8/3K2P1/1r4P1/8 w - - 3 41	a6d6 e7d6 a5c6 b2b7 c6d8 f7f6 d8b7	Rxd6 exd6 Nc6 Rxb7 Nd8+ Kf6 Nxb7	0
+01YvD	deflection	2330	3rr1k1/p4p2/2BBb1p1/4b2p/4P1qP/5PP1/P2Q4/3R1RK1 b - - 0 23	g4g3 d2g2 e5d6 g2g3 d6g3 c6e8 d8e8	Qxg3+ Qg2 Bxd6 Qxg3 Bxg3 Bxe8 Rxe8	0
+2zZ6K	mateIn1	2332	5rr1/p3k3/8/2N1pn2/1PP4p/3PRK2/P2R2PP/8 b - - 0 28	f5g3	Ng3#	1
+00SlL	discoveredAttack	2335	r5k1/2p1qp1p/2b1p1pQ/pp5P/3P2P1/3r4/PP2N3/2KR3R w - - 0 24	d1d3 c6h1 h5g6 f7g6 h6h1	Rxd3 Bxh1 hxg6 fxg6 Qxh1	0
+00gEe	fork	2343	8/pp4bk/2q2npp/2P1Bp2/5P1P/4Q1P1/P3Pn2/3R1RK1 b - - 0 30	f2h3 g1h2 f6g4 h2h3 g4e3	Nh3+ Kh2 Ng4+ Kxh3 Nxe3	0
+01T3Y	defensiveMove	2343	4k3/p4p2/2b1pPr1/q7/2pP1Q2/8/P1P2PPP/1R4K1 w - - 1 25	f4d6 g6g2 g1f1 g2f2 f1f2 a5d2 f2f1	Qd6 Rxg2+ Kf1 Rxf2+ Kxf2 Qd2+ Kf1	0
+00ZK8	deflection	2346	r2q1b1r/pp3kpp/3pbn2/3Q4/2n1P3/5N2/PP3PPP/RNB1K2R w KQ - 2 11	f3g5 f7g6 d5e6	Ng5+ Kg6 Qxe6	0
+01GHp	defensiveMove	2350	r4r1k/ppp4p/2n5/2b5/8/6N1/PPPP2PP/R1B2R1K b - - 8 18	f8f1 g3f1 a8f8 f1g3 f8e8	Rxf1+ Nxf1 Rf8 Ng3 Re8	0
+01qiV	quietMove	2352	8/5k2/5Ppp/5pK1/7P/8/6P1/8 w - - 0 51	g5h6 f7f6 g2g3 f6f7 h6h7	Kxh6 Kxf6 g3 Kf7 Kh7	0
+074jX	intermezzo	2352	r4rk1/pp3p1p/2b1pPpb/3p4/3Q1qN1/2N5/PPP2PPP/R3K2R w KQ - 5 16	c3e2 f4d4 g4h6 g8h8 e2d4	Ne2 Qxd4 Nxh6+ Kh8 Nxd4	0
+019vo	defensiveMove	2354	8/5ppp/8/5KPP/5P2/5k2/8/8 w - - 1 42	h5h6 g7h6 g5h6 f3g3 f5g5	h6 gxh6 gxh6 Kg3 Kg5	0
+00Ksk	quietMove	2355	6B1/ppp5/7k/6pp/6q1/8/Pb1Q1P1P/5K2 w - - 0 35	d2d3 h6g7 d3h7 g7f6 h7f7	Qd3 Kg7 Qh7+ Kf6 Qf7+	0
+00tHm	promotion	2362	4q3/PP6/K7/8/5k2/8/6p1/8 w - - 1 59	b7b8q e8e5 a7a8q g2g1q b8f8	b8=Q+ Qe5 a8=Q g1=Q Qf8+	0
+01lBC	deflection	2363	r1b1kb1r/ppNp1ppp/2n4n/4P3/8/6B1/PqP1PPPP/R2QKBNR b KQkq - 0 7	e8d8 c7d5 f8b4 d5b4 b2c3 d1d2 c3a1	Kd8 Nd5 Bb4+ Nxb4 Qc3+ Qd2 Qxa1+	0
+00Pgk	intermezzo	2364	r2q1rk1/pbp1bp2/1p2pn1Q/5BN1/8/P1N5/1PP3PP/R4RK1 b - - 0 17	d8d4 g1h1 e6f5	Qd4+ Kh1 exf5	0
+01zXC	quietMove	2365	8/8/4kpp1/8/5PP1/6K1/8/8 b - - 2 52	e6d5 f4f5 g6g5 g3f3 d5d4	Kd5 f5 g5 Kf3 Kd4	0
+02Lda	discoveredAttack	2366	2k1r3/pp3p1p/2p5/q1b1B3/3nP3/2N3QP/PP3PP1/6KR b - - 5 20	e8e5 g3e5 d4f3 g2f3 c5f2 g1f2 a5e5	Rxe5 Qxe5 Nf3+ gxf3 Bxf2+ Kxf2 Qxe5	0
+00k5U	pin	2369	6k1/pp6/3br2p/6pq/3R2RP/1P6/P1P2KQ1/8 b - - 0 30	h5f7 g2f3 e6f6 f3f6 f7f6	Qf7+ Qf3 Rf6 Qxf6 Qxf6+	0
+1nech	mateIn1	2369	r1b5/3n3R/2p2p2/p4P2/qp1P4/1k2P3/5PQ1/1NK5 w - - 0 33	g2g8	Qg8#	1
+006XF	pin	2372	r5kr/pp1qb1p1/2p4p/3pP2Q/3Pb3/2P1B3/PP4PP/R4RK1 w - - 2 18	h5f7 g8h7 f1f6 e7f6 f7d7	Qf7+ Kh7 Rf6 Bxf6 Qxd7	0
+024nn	mateIn2	2372	2k5/1bp3pp/1p2p3/2n1b3/2P5/Q4BqP/PP1r2P1/4RRBK b - - 0 25	g3g2 f3g2 b7g2	Qxg2+ Bxg2 Bxg2#	1
+04LMD	mateIn2	2373	4RN2/2R5/1r3kpp/2p3q1/2P5/2r3PP/7K/8 w - - 1 40	f8h7 f6f5 c7c5	Nh7+ Kf5 Rxc5#	1
+00UQj	sacrifice	2375	6r1/pp1qbpk1/8/2pPp1r1/2P1Pp2/P1N2QpR/3B2K1/R7 b - - 1 31	d7h3 g2h3 g3g2	Qxh3+ Kxh3 g2	0
+02u8i	deflection	2375	5r2/2q1Qpk1/6p1/1p1p1bNn/3P3P/pPr2P2/P3N3/K2R2R1 w - - 4 28	g5e6 f5e6 g1g6 g7h7 g6h6 h7h6 e7g5 h6h7 g5h5	Ne6+ Bxe6 Rxg6+ Kh7 Rh6+ Kxh6 Qg5+ Kh7 Qxh5+	0
+002mG	quietMove	2377	5r1k/B1p3pp/2Qb1p2/3Pq3/P6P/8/2P2K2/3R1R2 b - - 2 36	f8e8 c6e8 e5e8	Re8 Qxe8+ Qxe8	0
+00DZe	deflection	2378	8/5k2/7p/p1P1bPpP/Pp2P3/1P1p1K2/5B2/8 b - - 2 47	g5g4 f3e3 e5d4 e3d3 d4f2	g4+ Ke3 Bd4+ Kxd3 Bxf2	0
+00vCE	rookEndgame	2388	8/4Pkp1/3R1r2/3R2Kp/8/6Pr/8/8 w - - 1 40	d5e5 h3g3 g5h4 g3g4 h4h5 f6f5 e5f5	Re5 Rxg3+ Kh4 Rg4+ Kxh5 Rf5+ Rxf5+	0
+01sxB	rookEndgame	2392	8/6p1/3k1r2/1R6/6Kp/7P/5P2/8 w - - 1 51	b5b6 d6e7 b6f6 e7f6 g4h4 g7g5 h4h5	Rb6+ Ke7 Rxf6 Kxf6 Kxh4 g5+ Kh5	0
+02nDq	discoveredAttack	2392	r3k2r/ppnq2pp/2pb1p2/3p1n2/3P4/P2Q1N2/1PPBNPPP/R3R1K1 w kq - 3 14	e2g3 f5e7 g3f5 e8g8 f5d6	Ng3+ Ne7 Nf5 O-O Nxd6	0
+01FAd	rookEndgame	2401	8/8/8/7P/3R1pk1/1r6/6K1/8 b - - 0 46	b3b2 g2f1 g4g3 d4d6 b2b1 f1e2 f4f3 e2e3 b1e1	Rb2+ Kf1 Kg3 Rd6 Rb1+ Ke2 f3+ Ke3 Re1+	0
+00Gz6	fork	2403	r7/p4kp1/1p4p1/2qNn3/Q7/4PP2/PP3K2/6R1 w - - 1 26	a4f4 f7e6 f4e4 a8f8 g1g6	Qf4+ Ke6 Qe4 Rf8 Rxg6+	0
+02jTo	deflection	2415	2r3k1/5p2/1p1n1b2/6pp/pP1NP3/P1r1BPPK/3Q3P/8 b - - 2 31	g5g4 f3g4 d6e4	g4+ fxg4 Nxe4	0
+01clX	rookEndgame	2418	8/8/2p2k2/1p1r1p2/p2R2pP/P1P3P1/5PK1/8 w - - 3 48	d4d5 c6d5 g2f1	Rxd5 cxd5 Kf1	0
+01we5	rookEndgame	2418	8/8/6k1/2P3P1/p2K1P2/6rp/8/3R4 b - - 0 46	a4a3 c5c6 h3h2 d4e5 g3g1	a3 c6 h2 Ke5 Rg1	0
+01y0W	sacrifice	2421	1k3q1r/1p3P2/p1p1Q3/3pb3/4p3/8/PP4PP/1R3R1K b - - 2 28	h8h2 h1g1 h2g2 g1g2 f8g7	Rxh2+ Kg1 Rxg2+ Kxg2 Qg7+	0
+010rQ	pin	2431	r3kb1r/1p1b1p2/p2ppp1p/2q2P1B/2nNP3/2N3R1/P1PQ2PP/1R4K1 w kq - 1 20	d2f2 e6e5 d4e6 c5f2 g1f2	Qf2 e5 Ne6 Qxf2+ Kxf2	0
+01LIb	defensiveMove	2431	8/p4kp1/4r3/3R2PQ/5P2/P3P3/4R2K/2q2r2 b - - 2 40	f7e7 d5d7 e7d7 h5f7 d7d6	Ke7 Rd7+ Kxd7 Qf7+ Kd6	0
+02k8q	discoveredAttack	2432	r3r3/pp3pk1/3p1q1p/1b3P2/5R2/P3B2Q/2p2KPP/R7 w - - 0 29	f4g4 g7h7 e3h6 f6h6 g4h4 h6h4 h3h4	Rg4+ Kh7 Bxh6 Qxh6 Rh4 Qxh4+ Qxh4+	0
+01bxe	pin	2434	2r2rk1/p2R1pb1/3pB1p1/7p/4P1Q1/q2P2P1/5PKP/8 w - - 0 26	g4g6 a3c1 d7f7 f8f7 g6f7 g8h8 f7h5	Qxg6 Qc1 Rxf7 Rxf7 Qxf7+ Kh8 Qxh5+	0
+018Cs	deflection	2435	6rr/pp1k1p2/1q2p1b1/2bpQ3/5B1P/2N2P2/PPn5/2KR2NR w - - 0 21	c3d5 e6d5 d1d5 d7c6 d5c5 b6c5 e5c7 c6b5 a2a4 b5c4 b2b3 c4b3 c7c5	Nxd5 exd5 Rxd5+ Kc6 Rxc5+ Qxc5 Qc7+ Kb5 a4+ Kc4 b3+ Kxb3 Qxc5	0
+03wfZ	promotion	2435	8/RP3pk1/6p1/2P5/1rP5/K6p/8/8 b - - 2 42	b4b1 a3a2 h3h2 a2b1 h2h1q	Rb1 Ka2 h2 Kxb1 h1=Q+	0
+00FGc	sacrifice	2438	1r4k1/5p2/2q3bp/4R3/p1r5/P1N5/KPP1Q2P/2R5 b - - 3 33	c4c3 b2c3 f7f6	Rxc3 bxc3 f6	0
+004sg	quietMove	2441	6k1/p3b2p/1p1pP3/2P3P1/2np3B/P6P/3Q3K/8 b - - 0 38	c4d2 c5c6 d6d5 g5g6 e7d6	Nxd2 c6 d5 g6 Bd6+	0
+004Ys	defensiveMove	2442	r4rk1/5pbp/p1n1p1p1/2p3NP/1p1q1B2/3P3Q/PPP3P1/R3R1K1 w - - 3 20	f4e3 d4f6 e1f1 f6e5 h5g6 e5e3 h3e3	Be3 Qf6 Rf1 Qe5 hxg6 Qxe3+ Qxe3	0
+01uH8	rookEndgame	2442	3r4/R1R5/7k/p2r2pp/3p1P2/7P/6P1/7K w - - 0 51	f4f5 d5d7 c7d7 d8d7 a7d7	f5 R5d7 Rxd7 Rxd7 Rxd7	0
+03mcu	promotion	2442	r7/P4R2/3p4/8/2P5/5p2/P3k3/6K1 b - - 1 61	a8a7 f7a7 f3f2 g1h2 f2f1q	Rxa7 Rxa7 f2+ Kh2 f1=Q	0
+00lhJ	fork	2446	3q3k/8/3PQ2p/p3n1r1/P1P4b/2N1p2P/1r6/R5RK w - - 0 33	e6h6 h8g8 h6h4 b2h2 h1h2 e5f3 h2h1 f3h4 g1g5	Qxh6+ Kg8 Qxh4 Rh2+ Kxh2 Nf3+ Kh1 Nxh4 Rxg5+	0
+01QK3	pin	2449	r4rk1/p4p1p/2p1b2R/2q5/2P2Qp1/8/PP4PP/5R1K w - - 1 24	f4e4 f7f5 e4e6 f8f7 h6h7	Qe4 f5 Qxe6+ Rf7 Rxh7	0
+01jGY	defensiveMove	2453	8/6p1/6pp/3RP3/2p3PP/2k5/6r1/4K3 w - - 0 55	e5e6 g2g1 e1e2 g1g4 d5e5	e6 Rg1+ Ke2 Rxg4 Re5	0
+005ws	quietMove	2459	8/8/4Kpp1/7p/3N2kP/8/8/8 b - - 3 62	g6g5 h4g5 f6g5 e6d5 h5h4 d5e4 h4h3 d4f3 g4g3	g5 hxg5 fxg5 Kd5 h4 Ke4 h3 Nf3 Kg3	0
+01C5B	defensiveMove	2460	1r4k1/2pr1ppp/1pP5/pQ6/8/q7/5PPP/3R2K1 w - - 0 29	c6d7 a3e7 g1f1	cxd7 Qe7 Kf1	0
+07qgb	intermezzo	2462	4rrk1/ppq2p2/2p1b2p/3pb2Q/8/3B4/PPP2RPP/5R1K w - - 0 19	f2f6 e5f6 h5h6	Rf6 Bxf6 Qxh6	0
+01yFV	defensiveMove	2465	8/2p3p1/2k1pp1p/1p2P3/1PPK1PP1/8/7P/8 b - - 1 29	f6e5 f4e5 b5c4 d4c4 c6b6	fxe5+ fxe5 bxc4 Kxc4 Kb6	0
+01MLC	rookEndgame	2467	8/4k3/4pppp/1r2P2P/1P3PK1/8/8/1R6 w - - 0 40	h5g6 f6e5 g4h5 e5f4 h5h6 f4f3 g6g7 e7f7 b1f1	hxg6 fxe5 Kh5 exf4+ Kxh6 f3 g7 Kf7 Rf1	0
+01JtE	rookEndgame	2471	8/8/R7/8/6PK/1k6/p3r3/8 b - - 2 53	e2e1 a6a2 b3a2	Re1 Rxa2 Kxa2	0
+02adA	deflection	2473	7R/8/p2k4/2p1r2p/2P2Kp1/6P1/7P/8 w - - 10 49	h8d8 d6e7 f4e5 e7d8 e5d6 a6a5 d6c5	Rd8+ Ke7 Kxe5 Kxd8 Kd6 a5 Kxc5	0
+01o5f	pin	2474	rn2k3/pp6/2pP2pp/5rq1/2B4b/2N2N2/PPP5/R2Q1K1R b q - 0 17	g5e3 h1h2 f5f3 f1g2 f3f2 g2h1 f2h2	Qe3 Rh2 Rxf3+ Kg2 Rf2+ Kh1 Rxh2+	0
+00gbj	defensiveMove	2476	8/8/8/3kn1K1/7P/6P1/8/8 w - - 5 58	g5f5 e5c4 h4h5 c4d6 f5g6	Kf5 Nc4 h5 Nd6+ Kg6	0
+01W7X	rookEndgame	2480	8/1R6/2r1k3/p1P2p2/1P6/1K6/3R4/r7 w - - 0 49	d2e2 e6f6 b7b6	Re2+ Kf6 Rb6	0
+02Chp	discoveredAttack	2483	r4rk1/p4pp1/4b2p/2bp4/5B1Q/6R1/PP2qPPP/5RK1 w - - 0 22	g3g7 g8g7 f4h6 g7h7 h6f8 h7g8 f8c5	Rxg7+ Kxg7 Bxh6+ Kh7 Bxf8+ Kg8 Bxc5	0
+01LSB	quietMove	2488	8/8/p3k1p1/Pp1pB3/1P1PnK2/8/6P1/8 b - - 0 38	e4f2 e5c7 f2d3	Nf2 Bc7 Nd3+	0
+01eNq	discoveredAttack	2489	r7/pb1pq1k1/1p3Rp1/3p1r2/8/8/PPP2QPP/5R1K w - - 6 24	f6f5 g6f5 f2g3 g7h8 f1f5 a8e8 f5h5	Rxf5 gxf5 Qg3+ Kh8 Rxf5 Re8 Rh5+	0
+00IKw	deflection	2491	3r2k1/pp1P1p1p/6p1/2R1P2r/5P2/6Pq/3Q3P/3R2K1 b - - 2 33	d8d7 d2d7 h3h2 g1f1 h2g3 d7d8 g8g7 d8f6 g7h6 f6g5 h5g5	Rxd7 Qxd7 Qxh2+ Kf1 Qxg3 Qd8+ Kg7 Qf6+ Kh6 Qg5+ Rxg5	0
+00H5n	pin	2496	8/5Rpk/3p3p/p1qPp3/P7/5N1P/1Q3nPK/2r5 w - - 0 36	b2b7 c1h1 h2g3 f2e4 g3g4 e4f6 f7f6 c5b4 b7b4	Qb7 Rh1+ Kg3 Ne4+ Kg4 Nf6+ Rxf6 Qb4+ Qxb4	0
+00KNB	pin	2499	3r2k1/2r2p2/4p2p/4N1pQ/1p3P2/4P3/np3P1P/2q2BRK w - - 2 33	h5h6 b2b1q h6g5	Qxh6 b1=Q Qxg5+	0
+002e8	pin	2502	3rnrk1/1b3pp1/4pb2/p3q3/1p1N4/3B2R1/PPPQN2P/1K4R1 w - - 2 24	d2h6 g7g6 g3h3	Qh6 g6 Rh3	0
+05mKR	intermezzo	2520	r5k1/1p3pB1/p1nQ3p/1q6/4rP2/1P6/1PP4P/1K1R3R b - - 0 24	e4e6 d6c7 g8g7	Re6 Qc7 Kxg7	0
+00GuG	defensiveMove	2532	8/7p/1KR3k1/8/5p2/5n2/8/8 b - - 1 63	g6f5 b6c5 h7h5	Kf5 Kc5 h5	0
+00EUu	defensiveMove	2533	8/5P1P/1p4Kr/8/6P1/8/2p5/k7 w - - 1 63	g6h6 c2c1q g4g5 c1c6 h6g7	Kxh6 c1=Q+ g5 Qc6+ Kg7	0
+00zu9	quietMove	2536	8/1p3p2/4p1k1/P2pPpPp/1p1P3K/1P3P1P/8/8 b - - 0 43	f5f4 a5a6 f7f6 e5f6 b7a6	f4 a6 f6 exf6 bxa6	0
+01UwU	quietMove	2540	8/5ppp/8/4PpP1/2k1K2P/8/8/8 w - - 0 42	e4f5 c4d5 h4h5 h7h6 g5h6 g7h6 f5f6 d5e4 f6g7 e4e5 g7h6	Kxf5 Kd5 h5 h6 gxh6 gxh6 Kf6 Ke4 Kg7 Kxe5 Kxh6	0
+01HwG	discoveredAttack	2541	r6k/1p2R1b1/3P2P1/8/b1B2p2/K1p2P1P/8/7R b - - 0 34	a4d1 c4a6 c3c2	Bd1+ Ba6 c2	0
+00rnW	deflection	2542	4r1k1/1rp2ppp/5q2/2R5/8/P2P4/R2Q1PPP/6K1 b - - 0 24	b7b1 c5c1 e8e2 d2e2 b1c1	Rb1+ Rc1 Re2 Qxe2 Rxc1+	0
+03BKg	intermezzo	2548	1rbq1k1r/p1p1n1pp/3bPpn1/3N4/3P4/2P2Q2/PP3PPP/R1B1R1K1 w - - 3 19	f3f6 g7f6 c1h6 f8g8 d5f6	Qxf6+ gxf6 Bh6+ Kg8 Nxf6#	1
+01Aoh	intermezzo	2550	r1b2rk1/3n1ppp/p2pp3/q5b1/2PQ3P/2NB4/PP4PR/3K2N1 w - - 0 17	d3h7 g8h7 h4g5 h7g6 d4h4	Bxh7+ Kxh7 hxg5+ Kg6 Qh4	0
+01icD	fork	2558	3r1rk1/2p1q1p1/p7/Q2Rp2b/7P/2N1P1B1/PP3P2/2K5 w - - 2 25	d5e5 e7d7 e5d5	Rxe5 Qd7 Rd5	0
+00Kip	quietMove	2563	8/6pp/8/3k1P2/2p3PP/2K5/8/8 b - - 0 50	d5e5 h4h5 h7h6 g4g5 h6g5	Ke5 h5 h6 g5 hxg5	0
+011jz	rookEndgame	2572	2r1k3/p1p2p2/1p3P2/2prP1PR/7p/1P6/P5P1/6K1 w - - 1 33	h5h8 e8d7 h8c8 d7c8 e5e6	Rh8+ Kd7 Rxc8 Kxc8 e6	0
+01YTQ	rookEndgame	2572	8/6p1/2k4p/p1r5/3K4/1PR2P1P/8/8 b - - 13 46	c5c3 d4c3 g7g5	Rxc3 Kxc3 g5	0
+01lAW	sacrifice	2573	2r1k2r/1b1q2bp/p5p1/2p1PnB1/2QPN3/8/PP4PP/R4RK1 w k - 2 21	e4d6 f5d6 e5d6 g7d4 c4d4 c5d4 a1e1 d7e6 e1e6	Nd6+ Nxd6 exd6 Bxd4+ Qxd4 cxd4 Rae1+ Qe6 Rxe6+	0
+00UGu	rookEndgame	2580	7R/6rP/8/8/8/5p1K/8/5k2 b - - 6 67	f3f2 h3h4 g7e7	f2 Kh4 Re7	0
+01iEd	pin	2590	6k1/1p6/p1p3bp/1P2b3/P5P1/2P2p1P/3r1P2/R1B2BK1 b - - 2 31	d2d1 c1b2 g6b1 b5c6 b7c6	Rd1 Bb2 Bb1 bxc6 bxc6	0
+00Mei	quietMove	2591	8/6rk/6p1/1R5p/2pQ1P2/2Pb2P1/qP4PK/8 w - - 1 37	d4d8 a2a7 b5b8 a7b8 d8b8	Qd8 Qa7 Rb8 Qxb8 Qxb8	0
+01BBu	promotion	2596	2r5/7R/2P2p2/1P3P2/7k/6pp/1K6/8 b - - 3 48	h4g4 c6c7 c8c7 h7c7 h3h2 b5b6 h2h1q	Kg4 c7 Rxc7 Rxc7 h2 b6 h1=Q	0
+00iXO	sacrifice	2598	r6r/pp2kB2/1bp2p2/4p1p1/6b1/1QP3p1/PP1R1PP1/4R1K1 b - - 3 23	b6f2 d2f2 h8h1 g1h1 g3f2	Bxf2+ Rxf2 Rh1+ Kxh1 gxf2	0

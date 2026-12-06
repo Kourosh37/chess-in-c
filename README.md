@@ -10,7 +10,7 @@ Practice reviews your moves locally while play continues. The board and move his
 
 Play offers saved-game continuation, per-turn settings, and increment clocks. Pausing saves the board, clocks, history, and any practice takebacks. Games live in the local Library, where you can replay a game, try an alternate line, and import or export PGN. Imported PGN comments and variations remain in the original file, and the interactive board opens the main line.
 
-Puzzles includes a starter set of tactical and mating positions, plus retry positions for Miss and Blunder moves from saved practice games. Analysis lets you paste FEN, set up pieces manually, and inspect up to three lines from the local engine.
+Puzzles includes 1,200 offline positions from the [CC0 Lichess puzzle database](https://database.lichess.org/#puzzles), six starter positions, and retries for Miss and Blunder moves from saved practice games. The offline pack covers twelve motifs and four difficulty bands, includes the recorded solution line and a lesson for each motif, and stores solved progress locally. Analysis lets you paste FEN, set up pieces manually, and inspect up to three lines from the local engine.
 
 Choose whether the board rotates after each turn or keeps White at the bottom. You can change that choice during a local match. During a match you can also change the board theme, preview and select one of four piece styles, or adjust the sound. Computer matches let you change difficulty while playing. Only move history scrolls on the match screen. The clock keeps running while Settings are open. Set the turn time and touch-move rules before starting a match.
 
