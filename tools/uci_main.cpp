@@ -71,7 +71,11 @@ public:
                      "option name Threads type spin default 1 min 1 max 1\n"
                      "option name OwnBook type check default false\n"
                      "option name Experimental History type check default false\n"
-                     "option name Move Overhead type spin default 10 min 0 max 5000\nuciok");
+                     "option name Move Overhead type spin default 10 min 0 max 5000\n"
+#ifdef CHESS_ENGINE_ENABLE_SYZYGY
+                     "option name SyzygyPath type string default <empty>\n"
+#endif
+                     "uciok");
             } else if (verb == "isready") {
                 send("readyok");
             } else if (verb == "ucinewgame") {
@@ -147,6 +151,17 @@ private:
             engine_.clear_hash();
             return true;
         }
+#ifdef CHESS_ENGINE_ENABLE_SYZYGY
+        if (name == "syzygypath" && separator != words.end()) {
+            std::string path;
+            for (auto part = separator + 1; part != words.end(); ++part) {
+                if (!path.empty()) path += ' ';
+                path += *part;
+            }
+            stop();
+            return engine_set_syzygy_path(path == "<empty>" ? "" : path.c_str());
+        }
+#endif
         if (separator == words.end() || std::distance(separator, words.end()) != 2) return false;
         const auto& value = *(separator + 1);
         if (name == "ownbook" && (value == "true" || value == "false")) {

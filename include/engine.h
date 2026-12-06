@@ -40,6 +40,7 @@ private:
 };
 
 bool engine_set_hash_size(unsigned mib);
+bool engine_set_syzygy_path(const char* directory);
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
                                  SearchResult* result, const std::atomic_bool* canceled,
                                  const uint64_t* history = nullptr, int history_count = 0,

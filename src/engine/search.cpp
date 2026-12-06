@@ -1,6 +1,7 @@
 #include "engine.h"
 #include "position_state.hpp"
 #include "kpk.hpp"
+#include "syzygy.hpp"
 
 #include <stdlib.h>
 #include <string.h>
@@ -1629,6 +1630,10 @@ bool engine_set_hash_size(unsigned mib) {
     return default_engine().set_hash_size(mib);
 }
 
+bool engine_set_syzygy_path(const char* directory) {
+    return directory && syzygy::configure(directory);
+}
+
 static void set_line(SearchResult& result, const PrincipalLine& line) {
     std::copy_n(line.moves, line.length, result.pv);
     result.pv_length = line.length;
@@ -1762,7 +1767,10 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
         result.source = SEARCH_BOOK;
         return;
     }
-    if (!limits->root_moves && root_repeats == 1 && ctx.limits.use_kpk && kpk::bestMove(*pos, root, result)) {
+    const bool can_probe = !limits->reference_search && !limits->root_moves && root_repeats == 1;
+    const bool syzygy_hit = can_probe && (limits->max_time_ms == 0 || limits->max_time_ms >= 50) &&
+        syzygy::root_move(*pos, root, result);
+    if (syzygy_hit || (can_probe && ctx.limits.use_kpk && kpk::bestMove(*pos, root, result))) {
         result.stats.tablebase_hits = 1;
         result.source = SEARCH_TABLEBASE;
         result.score_kind = SEARCH_SCORE_TABLEBASE;

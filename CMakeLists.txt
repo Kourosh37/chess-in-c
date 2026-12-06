@@ -12,6 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(CHESS_ENABLE_WARNINGS "Enable common warning flags" ON)
 option(CHESS_BUILD_APP "Build GUI application target" ON)
 option(CHESS_ENGINE_RELEASE_IPO "Use interprocedural optimization for release engine targets" OFF)
+option(CHESS_ENGINE_ENABLE_SYZYGY "Enable optional local Syzygy tablebases" OFF)
 option(CHESS_ENGINE_USE_BMI2 "Try BMI2 slider indexing on compatible x86 CPUs" OFF)
 option(CHESS_BUILD_UCI "Build the standalone chess engine for desktop hosts" ON)
 option(CHESS_BUILD_ENGINE_BENCH "Build engine benchmark CLI target" ON)
@@ -51,6 +52,7 @@ set(CHESS_ENGINE_CORE_SOURCES
     src/engine/movegen.cpp
     src/engine/kpk.cpp
     src/engine/search.cpp
+    src/engine/syzygy.cpp
 )
 add_library(chess_engine_core STATIC ${CHESS_ENGINE_CORE_SOURCES})
 target_include_directories(chess_engine_core PUBLIC include)
@@ -58,6 +60,21 @@ target_link_libraries(chess_engine_core PUBLIC Threads::Threads)
 set_target_properties(chess_engine_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CHESS_ENGINE_USE_BMI2)
     target_compile_definitions(chess_engine_core PRIVATE CHESS_ENGINE_USE_BMI2)
+endif()
+if(CHESS_ENGINE_ENABLE_SYZYGY)
+    enable_language(C)
+    include(FetchContent)
+    FetchContent_Declare(fathom
+        URL https://codeload.github.com/jdart1/Fathom/tar.gz/c9c6fef0dddc05d2e242c183acf5833149ab676d
+        URL_HASH SHA256=ba4553045d796f0521a8554ef21bad44b20fd4a7657eb08ff85d17c9f27ff8ac
+        SOURCE_SUBDIR src)
+    FetchContent_MakeAvailable(fathom)
+    add_library(chess_fathom STATIC "${fathom_SOURCE_DIR}/src/tbprobe.c")
+    target_include_directories(chess_fathom PUBLIC "${fathom_SOURCE_DIR}/src")
+    target_link_libraries(chess_fathom PRIVATE Threads::Threads)
+    set_target_properties(chess_fathom PROPERTIES POSITION_INDEPENDENT_CODE ON C_STANDARD 99)
+    target_link_libraries(chess_engine_core PRIVATE chess_fathom)
+    target_compile_definitions(chess_engine_core PUBLIC CHESS_ENGINE_ENABLE_SYZYGY)
 endif()
 if(CHESS_ENABLE_WARNINGS)
     if(MSVC)
