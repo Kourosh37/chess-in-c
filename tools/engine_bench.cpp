@@ -527,6 +527,31 @@ static int run_rules_suite() {
         search_best_move(&first, &reference, &oracle);
         report("PVS agrees with full-window reference", result.score == oracle.score && result.status == oracle.status);
     }
+    loaded = position_set_from_fen(&first, "k7/8/2K5/8/8/8/8/7Q w - - 0 1");
+    const auto analysis = loaded ? engine_analyse(first, nullptr, nullptr, 0) : std::vector<AnalysisLine>{};
+    bool complete_lines = analysis.size() == 3 && analysis[0].evaluation == EngineMateScore - 3;
+    bool comparable_lines = complete_lines;
+    for (std::size_t i = 0; i < analysis.size(); ++i) {
+        const auto& line = analysis[i];
+        if (line.moves.empty()) { complete_lines = false; break; }
+        auto replay = first;
+        for (const auto& move : line.moves) complete_lines &= engine_make_move(&replay, move);
+        complete_lines &= line.depth == analysis[0].depth && line.bound == SEARCH_EXACT;
+        for (std::size_t j = 0; j < i; ++j) {
+            const auto prior = analysis[j].moves.front();
+            complete_lines &= prior.from != line.moves[0].from || prior.to != line.moves[0].to;
+        }
+        auto restricted = exact;
+        restricted.depth = line.depth;
+        restricted.root_moves = line.moves.data();
+        restricted.root_move_count = 1;
+        SearchResult independent{};
+        search_best_move(&first, &restricted, &independent);
+        comparable_lines &= independent.score == line.evaluation;
+    }
+    report("Study returns distinct legal PVs with comparable full-window scores",
+           complete_lines && comparable_lines);
+
     ChessEngine engines[2];
     const bool configured = engines[0].set_hash_size(1) && engines[1].set_hash_size(1);
     position_set_start(&first);

@@ -1961,7 +1961,7 @@ bool offers_piece(const Position& before, const Position& after, Move played)
 }
 
 int score_roots(const Position& before, const MoveList& moves, SearchContext& ctx, int* completed,
-                std::vector<PrincipalLine>* lines = nullptr)
+                std::vector<PrincipalLine>* lines = nullptr, int line_count = 0)
 {
     std::vector<PrincipalLine> pending;
     if (lines) {
@@ -1981,12 +1981,26 @@ int score_roots(const Position& before, const MoveList& moves, SearchContext& ct
     }
     int completedDepth = 0;
     for (int depth = 1; depth <= ctx.limits.depth; ++depth) {
-        int scores[MAX_MOVES]{};
+        int scores[MAX_MOVES];
+        std::fill_n(scores, moves.count, -INF_SCORE);
+        int leaders[MAX_MOVES];
+        std::fill_n(leaders, line_count, -INF_SCORE);
         for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
             Position next = before;
             engine_apply_move(&next, moves.moves[i]);
             ctx.preceding[1] = moves.moves[i];
-            scores[i] = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
+            auto* worst = std::min_element(leaders, leaders + line_count);
+            const int cutoff = line_count ? *worst : -INF_SCORE;
+            if (cutoff != -INF_SCORE) {
+                const int probe_score = -negamax(&next, depth - 1, -cutoff - 1, -cutoff, 1, &ctx);
+                if (ctx.stop) break;
+                if (probe_score <= cutoff) continue;
+            }
+
+            const int score = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
+            if (ctx.stop) break;
+            scores[i] = score;
+            if (line_count && score > cutoff) *worst = score;
             if (lines) pending[i] = prepend_move(moves.moves[i], ctx.pv[1], 0);
         }
         if (ctx.stop) break;
@@ -2106,6 +2120,7 @@ std::vector<AnalysisLine> engine_analyse(const Position& position, const std::at
     std::vector<TTBucket> table(1U << 13);
     SearchContext ctx{};
     ctx.limits = {6, 750, 0, false};
+    ctx.limits.use_selectivity = false;
     ctx.table = table.data();
     ctx.table_mask = static_cast<unsigned>(table.size() - 1);
     ctx.canceled = canceled;
@@ -2120,12 +2135,12 @@ std::vector<AnalysisLine> engine_analyse(const Position& position, const std::at
     push_position(&ctx, position.zobrist_key);
     int scores[MAX_MOVES]{};
     std::vector<PrincipalLine> variations;
-    const int depth = score_roots(position, moves, ctx, scores, &variations);
+    const int count = std::min(3, moves.count);
+    const int depth = score_roots(position, moves, ctx, scores, &variations, count);
     if (canceled && canceled->load()) return {};
 
     int order[MAX_MOVES];
     for (int i = 0; i < moves.count; ++i) order[i] = i;
-    const int count = std::min(3, moves.count);
     std::partial_sort(order, order + count, order + moves.count, [&](int a, int b) {
         return scores[a] == scores[b] ? a < b : scores[a] > scores[b];
     });
