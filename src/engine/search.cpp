@@ -690,22 +690,6 @@ static int score_capture(const Position* pos, Move move) {
 
 /* Static exchange uses legal recaptures on one square. It is an ordering
  * heuristic, so a tactical sacrifice is still searched. */
-static Bitboard attackers_for_piece(const Position& pos, Side side, PieceType piece, int target) {
-    const Side other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
-    Bitboard attacks = 0;
-    switch (piece) {
-    case PIECE_PAWN: attacks = engine_get_pawn_attacks(other, target); break;
-    case PIECE_KNIGHT: attacks = engine_get_knight_attacks(target); break;
-    case PIECE_BISHOP: attacks = engine_get_bishop_attacks(target, pos.all_occupied); break;
-    case PIECE_ROOK: attacks = engine_get_rook_attacks(target, pos.all_occupied); break;
-    case PIECE_QUEEN: attacks = engine_get_bishop_attacks(target, pos.all_occupied) |
-                                engine_get_rook_attacks(target, pos.all_occupied); break;
-    case PIECE_KING: attacks = engine_get_king_attacks(target); break;
-    default: break;
-    }
-    return attacks & pos.pieces[side][piece];
-}
-
 static void exchange_capture(Position& pos, Side us, PieceType attacker, PieceType placed,
                              PieceType victim, int from, int to) {
     const Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
@@ -717,9 +701,10 @@ static void exchange_capture(Position& pos, Side us, PieceType attacker, PieceTy
 static int recapture_gain(const Position& pos, Side us, PieceType victim, int to) {
     if (victim == PIECE_KING) return 0;
     const Side them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const auto attackers = engine_attackers_to(&pos, to, pos.all_occupied, us);
     for (int kind = PIECE_PAWN; kind <= PIECE_KING; ++kind) {
         const auto attacker = static_cast<PieceType>(kind);
-        Bitboard candidates = attackers_for_piece(pos, us, attacker, to);
+        Bitboard candidates = attackers & pos.pieces[us][attacker];
         while (candidates) {
             const int from = pop_lsb(&candidates);
             const auto placed = attacker == PIECE_PAWN && (to / 8 == (us == SIDE_WHITE ? 7 : 0))
