@@ -13,6 +13,9 @@
 
 int main(int argc, char** argv)
 {
+#ifdef Q_OS_ANDROID
+    __android_log_write(ANDROID_LOG_INFO, "Chess37", "Chess Android native entry");
+#endif
     for (int i = 1; i < argc; ++i) {
         if (QByteArrayView(argv[i]) != QByteArrayView("--lan-tls-smoke-test")) continue;
         QCoreApplication probe(argc, argv);
@@ -50,6 +53,7 @@ int main(int argc, char** argv)
             });
         }
 #ifdef Q_OS_ANDROID
+        __android_log_write(ANDROID_LOG_INFO, "Chess37", "Chess Android loading QML");
         QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, &app,
             [&app](QObject* root, const QUrl&) {
                 auto* window = qobject_cast<QQuickWindow*>(root);
@@ -57,9 +61,14 @@ int main(int argc, char** argv)
                     __android_log_write(ANDROID_LOG_ERROR, "Chess37", "Could not load the Chess37 window");
                     return;
                 }
-                QObject::connect(window, &QQuickWindow::frameSwapped, &app, [] {
+                QObject::connect(window, &QQuickWindow::sceneGraphError, &app,
+                    [](QQuickWindow::SceneGraphError, const QString& message) {
+                        __android_log_write(ANDROID_LOG_ERROR, "Chess37", qPrintable(message));
+                    });
+                QObject::connect(window, &QQuickWindow::afterFrameEnd, &app, [] {
                     __android_log_write(ANDROID_LOG_INFO, "Chess37", "Chess Android UI ready");
                 }, Qt::ConnectionType(Qt::DirectConnection | Qt::SingleShotConnection));
+                __android_log_write(ANDROID_LOG_INFO, "Chess37", "Chess Android QML window created");
                 window->update();
             });
 #endif
