@@ -62,7 +62,9 @@ ApplicationWindow {
         target: Qt.application
         function onStateChanged() {
             if (Qt.application.state === Qt.ApplicationSuspended)
-                window.game.saveMatch()
+                window.game.setSuspended(true)
+            else if (Qt.application.state === Qt.ApplicationActive)
+                window.game.setSuspended(false)
         }
     }
 
@@ -161,7 +163,8 @@ ApplicationWindow {
             game: window.game
             colors: window.colors
             gutter: window.gutter
-            onPlayAgain: window.home()
+            onPlayAgain: window.game.rematch()
+            onOpenActions: matchActions.open()
         }
     }
     Component {
@@ -210,6 +213,11 @@ ApplicationWindow {
                 text: rotateBoard.checked ? qsTr("The current player’s pieces face them.")
                                           : qsTr("White stays at the bottom throughout the game.")
             }
+            ClockPicker {
+                id: localClock
+                Layout.fillWidth: true
+                colors: window.colors
+            }
             ActionButton {
                 objectName: "startLocalButton"
                 Layout.fillWidth: true
@@ -218,7 +226,7 @@ ApplicationWindow {
                 text: qsTr("Start game")
                 onClicked: {
                     localDialog.close()
-                    window.game.start(true, false, rotateBoard.checked)
+                    window.game.start(true, false, rotateBoard.checked, localClock.baseSeconds, localClock.incrementSeconds)
                 }
             }
         }
@@ -245,22 +253,69 @@ ApplicationWindow {
                 color: window.colors.muted
                 wrapMode: Text.WordWrap
             }
+            ClockPicker {
+                id: computerClock
+                Layout.fillWidth: true
+                colors: window.colors
+            }
             ActionButton {
                 objectName: "playWhiteButton"
                 Layout.fillWidth: true
                 paletteColors: window.colors
                 primary: true
                 text: qsTr("Play as White")
-                onClicked: { sideDialog.close(); window.game.startComputer(sideDialog.practice, false) }
+                onClicked: {
+                    sideDialog.close()
+                    window.game.startComputer(sideDialog.practice, false, computerClock.baseSeconds, computerClock.incrementSeconds)
+                }
             }
             ActionButton {
                 objectName: "playBlackButton"
                 Layout.fillWidth: true
                 paletteColors: window.colors
                 text: qsTr("Play as Black")
-                onClicked: { sideDialog.close(); window.game.startComputer(sideDialog.practice, true) }
+                onClicked: {
+                    sideDialog.close()
+                    window.game.startComputer(sideDialog.practice, true, computerClock.baseSeconds, computerClock.incrementSeconds)
+                }
             }
         }
+    }
+
+    Dialog {
+        id: matchActions
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(380, window.width - 28)
+        modal: true
+        title: qsTr("Match actions")
+        background: Rectangle { radius: 16; color: window.colors.panel; border.color: window.colors.rule }
+        ColumnLayout {
+            width: parent.width
+            ActionButton {
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                text: qsTr("Resign")
+                onClicked: { matchActions.close(); endMatch.draw = false; endMatch.open() }
+            }
+            ActionButton {
+                visible: window.game.local
+                Layout.fillWidth: true
+                paletteColors: window.colors
+                text: qsTr("Agree to a draw")
+                onClicked: { matchActions.close(); endMatch.draw = true; endMatch.open() }
+            }
+        }
+    }
+
+    Dialog {
+        id: endMatch
+        property bool draw: false
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(380, window.width - 28)
+        modal: true
+        title: draw ? qsTr("Do both players agree to a draw?") : qsTr("Resign this game?")
+        standardButtons: Dialog.Yes | Dialog.Cancel
+        onAccepted: if (draw) window.game.agreeDraw(); else window.game.resign()
     }
 
     Dialog {

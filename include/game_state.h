@@ -42,6 +42,9 @@ typedef struct ChessApp {
     bool turn_timer_enabled;
     int turn_time_seconds;
     float turn_time_remaining;
+    int game_clock_seconds;
+    int game_clock_increment;
+    float player_time_remaining[2];
     bool timeout_game_over;
     Side timeout_loser;
 
@@ -92,6 +95,7 @@ extern "C" {
 
 void app_init(ChessApp* app);
 void app_start_game(ChessApp* app, GameMode mode);
+bool app_has_clock(const ChessApp* app);
 void app_refresh_legal_moves(ChessApp* app);
 DrawReason app_claimable_draw(const ChessApp* app);
 bool app_claim_draw(ChessApp* app);

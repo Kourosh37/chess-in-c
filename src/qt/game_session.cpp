@@ -29,6 +29,10 @@ bool GameController::saveMatch()
             {QStringLiteral("move"), game_record::uci(state.played)},
             {QStringLiteral("text"), state.moveText},
             {QStringLiteral("clock"), state.clock},
+            {QStringLiteral("whiteClock"), state.playerClocks[SIDE_WHITE]},
+            {QStringLiteral("blackClock"), state.playerClocks[SIDE_BLACK]},
+            {QStringLiteral("ending"), static_cast<int>(state.ending)},
+            {QStringLiteral("resigningSide"), state.resigningSide},
             {QStringLiteral("wins"), qint64(state.wins) - base.wins},
             {QStringLiteral("losses"), qint64(state.losses) - base.losses},
             {QStringLiteral("draw"), state.drawReason},
@@ -53,14 +57,19 @@ bool GameController::saveMatch()
         {QStringLiteral("difficulty"), app_.ai_difficulty},
         {QStringLiteral("touchMove"), app_.touch_move_enabled},
         {QStringLiteral("turnTime"), app_.turn_timer_enabled ? app_.turn_time_seconds : 0},
+        {QStringLiteral("baseTime"), app_.game_clock_seconds},
+        {QStringLiteral("increment"), app_.game_clock_increment},
+        {QStringLiteral("whiteClock"), app_.player_time_remaining[SIDE_WHITE]},
+        {QStringLiteral("blackClock"), app_.player_time_remaining[SIDE_BLACK]},
         {QStringLiteral("clock"), app_.turn_time_remaining},
         {QStringLiteral("initialClock"), base.clock},
         {QStringLiteral("cursor"), qint64(cursor_)},
         {QStringLiteral("moves"), moves},
         {QStringLiteral("finished"), finished()},
         {QStringLiteral("result"), !finished() ? QStringLiteral("*")
-            : app_.draw_reason != DRAW_NONE ? QStringLiteral("1/2-1/2")
-            : (app_.timeout_game_over ? app_.timeout_loser : app_.position.side_to_move) == SIDE_BLACK
+            : app_.draw_reason != DRAW_NONE || ending_ == MatchEnding::Agreement ? QStringLiteral("1/2-1/2")
+            : (ending_ == MatchEnding::Resignation ? resigningSide_
+                : app_.timeout_game_over ? app_.timeout_loser : app_.position.side_to_move) == SIDE_BLACK
                 ? QStringLiteral("1-0") : QStringLiteral("0-1")},
         {QStringLiteral("summary"), finished() ? status() : QString()},
         {QStringLiteral("updated"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}
@@ -110,6 +119,11 @@ bool GameController::resumeSaved(const QString& id)
     position_set_start(&state.position);
     state.from = state.to = -1;
     state.clock = float(record.value(QStringLiteral("initialClock")).toDouble());
+    const int baseTime = std::clamp(record.value(QStringLiteral("baseTime")).toInt(), 0, 3600);
+    state.playerClocks[SIDE_WHITE] = state.playerClocks[SIDE_BLACK] = float(baseTime);
+    const auto clockValue = [](const QJsonObject& value, const QString& key) {
+        return float(std::clamp(value.value(key).toDouble(), 0.0, 86400.0));
+    };
     const auto atCursor = cursor > 0 ? steps.at(cursor - 1).toObject() : QJsonObject{};
     const auto baselineWins = app_.profile.wins - std::min<quint32>(app_.profile.wins,
         atCursor.value(QStringLiteral("wins")).toInt() > 0 ? 1 : 0);
@@ -142,6 +156,10 @@ bool GameController::resumeSaved(const QString& id)
         state.moveText = entry.value(QStringLiteral("text")).toString().left(63);
         state.moveFlags = move.flags;
         state.clock = float(entry.value(QStringLiteral("clock")).toDouble());
+        state.playerClocks[SIDE_WHITE] = clockValue(entry, QStringLiteral("whiteClock"));
+        state.playerClocks[SIDE_BLACK] = clockValue(entry, QStringLiteral("blackClock"));
+        state.ending = static_cast<MatchEnding>(std::clamp(entry.value(QStringLiteral("ending")).toInt(), 0, 2));
+        state.resigningSide = entry.value(QStringLiteral("resigningSide")).toInt() == SIDE_BLACK ? SIDE_BLACK : SIDE_WHITE;
         state.wins = baselineWins + (entry.value(QStringLiteral("wins")).toInt() > 0);
         state.losses = baselineLosses + (entry.value(QStringLiteral("losses")).toInt() > 0);
         const int reason = entry.value(QStringLiteral("draw")).toInt();
@@ -174,6 +192,8 @@ bool GameController::resumeSaved(const QString& id)
     app_.screen = SCREEN_PLAY;
     app_.mode = mode == static_cast<int>(MatchMode::Local) ? MODE_LOCAL : MODE_SINGLE;
     app_.human_side = human;
+    app_.game_clock_seconds = baseTime;
+    app_.game_clock_increment = std::clamp(record.value(QStringLiteral("increment")).toInt(), 0, 60);
     const int seconds = record.value(QStringLiteral("turnTime")).toInt();
     app_.turn_time_seconds = seconds >= 10 && seconds <= 600 ? seconds : 0;
     app_.turn_timer_enabled = app_.turn_time_seconds != 0;
@@ -182,8 +202,14 @@ bool GameController::resumeSaved(const QString& id)
     timeline_ = std::move(restored);
     cursor_ = static_cast<std::size_t>(cursor);
     restoreBoard();
-    app_.turn_time_remaining = float(std::clamp(record.value(QStringLiteral("clock")).toDouble(),
-                                                0.0, double(app_.turn_time_seconds)));
+    if (baseTime) {
+        app_.player_time_remaining[SIDE_WHITE] = clockValue(record, QStringLiteral("whiteClock"));
+        app_.player_time_remaining[SIDE_BLACK] = clockValue(record, QStringLiteral("blackClock"));
+        app_.turn_time_remaining = app_.player_time_remaining[app_.position.side_to_move];
+    } else {
+        app_.turn_time_remaining = float(std::clamp(record.value(QStringLiteral("clock")).toDouble(),
+                                                    0.0, double(app_.turn_time_seconds)));
+    }
     elapsed_.restart();
     lastMatchSave_.start();
     storageMessage_.clear();

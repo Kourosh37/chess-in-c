@@ -651,6 +651,35 @@ private slots:
         });
     }
 
+    void bankClockAndMatchActions()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            game.start(true, false, false, 300, 3);
+            QCOMPARE(game.whiteClock(), QStringLiteral("5:00"));
+            QCOMPARE(game.blackClock(), QStringLiteral("5:00"));
+            move(window, "e2e4");
+            QCOMPARE(game.whiteClock(), QStringLiteral("5:03"));
+            QCOMPARE(game.blackClock(), QStringLiteral("5:00"));
+            game.setSuspended(true);
+            QTest::qWait(1100);
+            QCOMPARE(game.blackClock(), QStringLiteral("5:00"));
+            game.setSuspended(false);
+            game.leave();
+            QVERIFY(game.resume());
+            QCOMPARE(game.whiteClock(), QStringLiteral("5:03"));
+            QCOMPARE(game.blackClock(), QStringLiteral("5:00"));
+            game.agreeDraw();
+            QVERIFY(game.finished());
+            QCOMPARE(game.status(), QStringLiteral("Draw by agreement"));
+            game.rematch();
+            QVERIFY(game.active() && !game.finished() && game.local());
+            QVERIFY(game.history().isEmpty());
+            QCOMPARE(game.whiteClock(), QStringLiteral("5:00"));
+            game.resign();
+            QCOMPARE(game.status(), QStringLiteral("Black wins by resignation"));
+        });
+    }
+
     void moveTimeout()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {

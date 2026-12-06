@@ -25,6 +25,8 @@ class GameController : public QObject {
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
     Q_PROPERTY(QString status READ status NOTIFY boardChanged)
     Q_PROPERTY(QString clock READ clock NOTIFY clockChanged)
+    Q_PROPERTY(QString whiteClock READ whiteClock NOTIFY clockChanged)
+    Q_PROPERTY(QString blackClock READ blackClock NOTIFY clockChanged)
     Q_PROPERTY(QString playerName READ playerName NOTIFY settingsChanged)
     Q_PROPERTY(quint32 wins READ wins NOTIFY settingsChanged)
     Q_PROPERTY(quint32 losses READ losses NOTIFY settingsChanged)
@@ -58,6 +60,8 @@ public:
     QVariantMap settings() const;
     QString status() const;
     QString clock() const;
+    QString whiteClock() const { return clockFor(SIDE_WHITE); }
+    QString blackClock() const { return clockFor(SIDE_BLACK); }
     QString playerName() const;
     quint32 wins() const { return app_.profile.wins; }
     quint32 losses() const { return app_.profile.losses; }
@@ -81,8 +85,13 @@ public:
     Q_INVOKABLE void claimDraw();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
-    Q_INVOKABLE void start(bool localPlay, bool humanBlack = false, bool rotateLocalBoard = true);
-    Q_INVOKABLE void startComputer(bool practice, bool humanBlack);
+    Q_INVOKABLE void start(bool localPlay, bool humanBlack = false, bool rotateLocalBoard = true,
+                           int baseSeconds = 0, int incrementSeconds = 0);
+    Q_INVOKABLE void startComputer(bool practice, bool humanBlack, int baseSeconds = 0, int incrementSeconds = 0);
+    Q_INVOKABLE void resign();
+    Q_INVOKABLE void agreeDraw();
+    Q_INVOKABLE void rematch();
+    Q_INVOKABLE void setSuspended(bool suspended);
     Q_INVOKABLE void setLocalBoardRotation(bool rotate);
     Q_INVOKABLE void leave();
     Q_INVOKABLE bool resume();
@@ -103,6 +112,7 @@ signals:
 
 private:
     enum class MatchMode { Local, Practice, Serious };
+    enum class MatchEnding { None, Resignation, Agreement };
 
     struct MatchState {
         Position position;
@@ -120,10 +130,13 @@ private:
         quint64 reviewId = 0;
         Move played{};
         MoveReview review{};
+        float playerClocks[2]{};
+        MatchEnding ending = MatchEnding::None;
+        Side resigningSide = SIDE_WHITE;
     };
 
     MatchState checkpoint(const QString& moveText, unsigned moveFlags = 0) const;
-    void startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard);
+    void startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard, int baseSeconds, int incrementSeconds);
     void restoreBoard();
     void updateContinue();
     void restoreCheckpoint(std::size_t previousCursor);
@@ -136,6 +149,8 @@ private:
     QVariantMap reviewInfo(const MatchState& state) const;
     void apply(Move move);
     void updateAudio();
+    QString clockFor(Side side) const;
+    void conclude(MatchEnding ending);
 
     ChessApp app_{};
     QStringList captures_[2];
@@ -149,6 +164,9 @@ private:
     bool animateLastMove_ = false;
     bool rotateLocalBoard_ = true;
     bool practice_ = false;
+    bool suspended_ = false;
+    MatchEnding ending_ = MatchEnding::None;
+    Side resigningSide_ = SIDE_WHITE;
     int promotionTarget_ = -1;
     QTimer timer_;
     QElapsedTimer elapsed_;

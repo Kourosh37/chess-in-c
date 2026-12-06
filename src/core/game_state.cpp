@@ -126,11 +126,17 @@ static void reset_turn_clock(ChessApp* app) {
         return;
     }
 
-    if (app->turn_timer_enabled && app->turn_time_seconds >= 10) {
+    if (app->game_clock_seconds > 0) {
+        app->turn_time_remaining = app->player_time_remaining[app->position.side_to_move];
+    } else if (app->turn_timer_enabled && app->turn_time_seconds >= 10) {
         app->turn_time_remaining = (float)app->turn_time_seconds;
     } else {
         app->turn_time_remaining = 0.0f;
     }
+}
+
+bool app_has_clock(const ChessApp* app) {
+    return app->game_clock_seconds > 0 || (app->turn_timer_enabled && app->turn_time_seconds >= 10);
 }
 
 /* Plays win/lose/draw result SFX based on local player perspective. */
@@ -548,9 +554,9 @@ void app_start_game(ChessApp* app, GameMode mode) {
     app->exit_confirm_open = false;
     app->move_log_count = 0;
     app->move_log_scroll = 0;
-    reset_turn_clock(app);
-
     position_set_start(&app->position);
+    app->player_time_remaining[SIDE_WHITE] = (float)app->game_clock_seconds;
+    app->player_time_remaining[SIDE_BLACK] = (float)app->game_clock_seconds;
     record_position(app);
     app_refresh_legal_moves(app);
     reset_turn_clock(app);
@@ -584,6 +590,10 @@ bool app_apply_move(ChessApp* app, Move move) {
 
     if (!engine_make_move(&app->position, move)) {
         return false;
+    }
+    if (app->game_clock_seconds > 0) {
+        const float updated = app->turn_time_remaining + app->game_clock_increment;
+        app->player_time_remaining[moving_side] = updated < 86400.0f ? updated : 86400.0f;
     }
 
     if ((move.flags & MOVE_FLAG_PROMOTION) != 0U) {
@@ -677,11 +687,13 @@ void app_tick(ChessApp* app, float delta_time) {
         }
     }
 
-    if (app->turn_timer_enabled &&
-        app->turn_time_seconds >= 10 &&
+    if (app_has_clock(app) &&
         app->screen == SCREEN_PLAY &&
         !app->game_over) {
         app->turn_time_remaining -= delta_time;
+        if (app->game_clock_seconds > 0)
+            app->player_time_remaining[app->position.side_to_move] =
+                app->turn_time_remaining > 0 ? app->turn_time_remaining : 0;
         if (app->turn_time_remaining <= 0.0f) {
             Side loser = app->position.side_to_move;
             Side winner = (loser == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;

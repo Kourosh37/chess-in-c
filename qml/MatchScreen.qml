@@ -8,6 +8,7 @@ Item {
     required property var colors
     required property int gutter
     signal playAgain()
+    signal openActions()
     objectName: "matchViewport"
     readonly property bool shortLandscape: width >= 620 && height < 490
     readonly property bool wide: width >= 800 || shortLandscape
@@ -112,8 +113,8 @@ Item {
                 }
             }
             Label {
-                visible: page.game.clock.length > 0
-                text: page.game.blackTurn === bar.black ? page.game.clock : "—"
+                visible: text.length > 0
+                text: bar.black ? page.game.blackClock : page.game.whiteClock
                 color: bar.myTurn ? page.colors.accent : page.colors.muted
                 font.pixelSize: 19
                 font.weight: Font.DemiBold
@@ -245,7 +246,7 @@ Item {
                         rightPadding: 6
                         paletteColors: page.colors
                         primary: true
-                        text: qsTr("New game")
+                        text: qsTr("Rematch")
                         onClicked: page.playAgain()
                     }
                 }
@@ -269,6 +270,15 @@ Item {
                         text: page.latestReview.title ?? ""
                         color: page.colors.muted
                         font.pixelSize: 13
+                    }
+                    ToolButton {
+                        objectName: "matchActionsButton"
+                        visible: !page.game.finished
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 34
+                        text: "⋯"
+                        Accessible.name: qsTr("Match actions")
+                        onClicked: page.openActions()
                     }
                 }
                 Label {

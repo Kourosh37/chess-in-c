@@ -60,7 +60,7 @@ GameController::GameController(QObject* parent) : QObject(parent)
             return;
         }
         int delay = minimumAiTurnMs - static_cast<int>(aiSearchElapsed_.elapsed());
-        if (app_.turn_timer_enabled)
+        if (app_has_clock(&app_))
             delay = std::min(delay, int(app_.turn_time_remaining * 1000) - aiClockMarginMs);
         if (delay > 0)
             aiMoveDelay_.start(delay);
@@ -216,6 +216,9 @@ QVariantMap GameController::settings() const
 
 QString GameController::status() const
 {
+    if (ending_ == MatchEnding::Resignation)
+        return tr("%1 wins by resignation").arg(sideName(opposite(resigningSide_)));
+    if (ending_ == MatchEnding::Agreement) return tr("Draw by agreement");
     const auto turn = app_.position.side_to_move;
     const bool check = engine_in_check(&app_.position, turn);
     switch (app_.draw_reason) {
@@ -239,9 +242,15 @@ QString GameController::status() const
 
 QString GameController::clock() const
 {
-    if (!app_.turn_timer_enabled)
-        return {};
-    const int seconds = static_cast<int>(std::ceil(app_.turn_time_remaining));
+    return clockFor(app_.position.side_to_move);
+}
+
+QString GameController::clockFor(Side side) const
+{
+    if (!app_has_clock(&app_)) return {};
+    if (!app_.game_clock_seconds && side != app_.position.side_to_move) return QStringLiteral("—");
+    const double remaining = app_.game_clock_seconds ? app_.player_time_remaining[side] : app_.turn_time_remaining;
+    const int seconds = static_cast<int>(std::ceil(remaining));
     return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
 }
 
@@ -278,9 +287,13 @@ bool GameController::canRedo() const
 
 GameController::MatchState GameController::checkpoint(const QString& moveText, unsigned moveFlags) const
 {
-    return {app_.position, moveText, moveFlags, {captures_[SIDE_WHITE], captures_[SIDE_BLACK]},
+    MatchState state{app_.position, moveText, moveFlags, {captures_[SIDE_WHITE], captures_[SIDE_BLACK]},
             app_.turn_time_remaining, app_.profile.wins, app_.profile.losses,
             app_.last_move_from, app_.last_move_to, app_.timeout_game_over, app_.timeout_loser, app_.draw_reason};
+    std::copy_n(app_.player_time_remaining, 2, state.playerClocks);
+    state.ending = ending_;
+    state.resigningSide = resigningSide_;
+    return state;
 }
 
 void GameController::restoreBoard()
@@ -294,10 +307,13 @@ void GameController::restoreBoard()
         app_.position_history[i] = timeline_[cursor_ - reversible + i].position.zobrist_key;
     app_refresh_legal_moves(&app_);
     app_.draw_reason = state.drawReason;
-    app_.game_over = app_.game_over || state.timedOut || state.drawReason != DRAW_NONE;
+    ending_ = state.ending;
+    resigningSide_ = state.resigningSide;
+    app_.game_over = app_.game_over || state.timedOut || state.drawReason != DRAW_NONE || ending_ != MatchEnding::None;
     app_.timeout_game_over = state.timedOut;
     app_.timeout_loser = state.timeoutLoser;
     app_.turn_time_remaining = state.clock;
+    std::copy_n(state.playerClocks, 2, app_.player_time_remaining);
     app_.last_move_from = state.from;
     app_.last_move_to = state.to;
     app_.has_selection = false;
@@ -365,19 +381,19 @@ void GameController::redo()
     restoreCheckpoint(previousCursor);
 }
 
-void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoard)
+void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoard, int baseSeconds, int incrementSeconds)
 {
-    startMatch(localPlay ? MatchMode::Local : MatchMode::Practice, humanBlack, rotateLocalBoard);
+    startMatch(localPlay ? MatchMode::Local : MatchMode::Practice, humanBlack, rotateLocalBoard, baseSeconds, incrementSeconds);
 }
 
-void GameController::startComputer(bool practice, bool humanBlack)
+void GameController::startComputer(bool practice, bool humanBlack, int baseSeconds, int incrementSeconds)
 {
-    startMatch(practice ? MatchMode::Practice : MatchMode::Serious, humanBlack, false);
+    startMatch(practice ? MatchMode::Practice : MatchMode::Serious, humanBlack, false, baseSeconds, incrementSeconds);
 }
 
-void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard)
+void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard, int baseSeconds, int incrementSeconds)
 {
-    saveMatch();
+    if (!saveMatch()) return;
     matchId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     cancelAiMove();
     reviewCanceled_ = true;
@@ -386,6 +402,9 @@ void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLoca
     captures_[SIDE_WHITE].clear();
     captures_[SIDE_BLACK].clear();
     promotionTarget_ = -1;
+    ending_ = MatchEnding::None;
+    app_.game_clock_seconds = baseSeconds > 0 ? std::clamp(baseSeconds, 10, 3600) : 0;
+    app_.game_clock_increment = std::clamp(incrementSeconds, 0, 60);
     app_.human_side = humanBlack ? SIDE_BLACK : SIDE_WHITE;
     app_start_game(&app_, mode == MatchMode::Local ? MODE_LOCAL : MODE_SINGLE);
     timeline_.clear();
@@ -399,6 +418,53 @@ void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLoca
     emit reviewsChanged();
     emit clockChanged();
     requestAiMove();
+}
+
+void GameController::resign() { conclude(MatchEnding::Resignation); }
+
+void GameController::agreeDraw()
+{
+    if (local()) conclude(MatchEnding::Agreement);
+}
+
+void GameController::conclude(MatchEnding ending)
+{
+    tick();
+    if (!active() || finished()) return;
+    ending_ = ending;
+    resigningSide_ = local() ? app_.position.side_to_move : app_.human_side;
+    app_.game_over = true;
+    if (ending == MatchEnding::Resignation && !local()) {
+        ++app_.profile.losses;
+        app_save_settings(&app_);
+    }
+    audio_play(AUDIO_SFX_GAME_OVER);
+    finishTurn();
+    emit boardChanged();
+    emit clockChanged();
+    emit settingsChanged();
+}
+
+void GameController::rematch()
+{
+    if (!active() || !finished()) return;
+    startMatch(local() ? MatchMode::Local : practice() ? MatchMode::Practice : MatchMode::Serious,
+               app_.human_side == SIDE_BLACK, rotateLocalBoard_, app_.game_clock_seconds, app_.game_clock_increment);
+}
+
+void GameController::setSuspended(bool suspended)
+{
+    if (suspended_ == suspended) return;
+    if (suspended) {
+        tick();
+        suspended_ = true;
+        cancelAiMove();
+        saveMatch();
+    } else {
+        suspended_ = false;
+        elapsed_.restart();
+        requestAiMove();
+    }
 }
 
 void GameController::setLocalBoardRotation(bool rotate)
@@ -523,6 +589,9 @@ void GameController::finishTurn()
         state.timedOut = app_.timeout_game_over;
         state.timeoutLoser = app_.timeout_loser;
         state.drawReason = app_.draw_reason;
+        std::copy_n(app_.player_time_remaining, 2, state.playerClocks);
+        state.ending = ending_;
+        state.resigningSide = resigningSide_;
     }
     cancelAiMove();
     promotionTarget_ = -1;
@@ -531,6 +600,7 @@ void GameController::finishTurn()
 
 void GameController::tick()
 {
+    if (suspended_) return;
     const auto previousClock = clock();
     const bool gameWasOver = finished();
     const bool saveWasPending = app_.settings_save_pending;
@@ -557,13 +627,13 @@ void GameController::cancelAiMove()
 
 void GameController::requestAiMove()
 {
-    if (!thinking() || searchActive_ || aiMoveDelay_.isActive())
+    if (suspended_ || !thinking() || searchActive_ || aiMoveDelay_.isActive())
         return;
     canceled_ = false;
     searchActive_ = true;
     aiSearchElapsed_.start();
     SearchLimits limits = app_.ai_limits;
-    if (app_.turn_timer_enabled)
+    if (app_has_clock(&app_))
         limits.max_time_ms = std::min(limits.max_time_ms, std::max(1, int(app_.turn_time_remaining * 1000) - aiClockMarginMs));
     std::vector<uint64_t> played(app_.position_history, app_.position_history + app_.position_history_count);
     search_.setFuture(QtConcurrent::run([position = app_.position, limits, played = std::move(played), this] {
