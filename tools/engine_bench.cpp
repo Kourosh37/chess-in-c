@@ -618,7 +618,7 @@ static int run_move_review_suite() {
             continue;
         }
         const auto result = engine_review_move(before, move,
-            test.beforeOpponent ? &beforeOpponent : nullptr, nullptr, 0);
+            test.beforeOpponent ? &beforeOpponent : nullptr, nullptr, 0, nullptr, 0);
         if (result.grade != test.grade || result.expectedPointsLost < 0 || result.expectedPointsLost > 1) {
             printf("FAIL review %s got grade %d, expected %d\n", test.move,
                    static_cast<int>(result.grade), static_cast<int>(test.grade));

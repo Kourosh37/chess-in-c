@@ -1974,7 +1974,7 @@ bool winning_chance_is_new(const Position* beforeOpponent, SearchContext& ctx)
     ctx.path_sums[0] = 0;
     ctx.start_ms = now_ms();
     ctx.next_clock_poll = ctx.nodes;
-    ctx.limits.max_time_ms = 80;
+    if (ctx.limits.max_time_ms > 0) ctx.limits.max_time_ms = 80;
     ctx.stop = false;
     const int score = -negamax(beforeOpponent, 3, -INF_SCORE, INF_SCORE, 0, &ctx);
     return !ctx.stop && expected_points(score) < 0.65;
@@ -1983,7 +1983,7 @@ bool winning_chance_is_new(const Position* beforeOpponent, SearchContext& ctx)
 
 MoveReview engine_review_move(const Position& before, Move played, const Position* beforeOpponent,
                               const uint64_t* history, int historyCount,
-                              const std::atomic_bool* canceled)
+                              const std::atomic_bool* canceled, int max_time_ms)
 {
     MoveList moves;
     generate_legal_moves(&before, &moves);
@@ -2009,7 +2009,7 @@ MoveReview engine_review_move(const Position& before, Move played, const Positio
     // A separate table lets review run alongside the computer opponent without sharing search state.
     std::vector<TTBucket> table(1U << 12);
     SearchContext ctx{};
-    ctx.limits = {5, 400, 0, false};
+    ctx.limits = {5, max_time_ms, 0, false};
     ctx.table = table.data();
     ctx.table_mask = static_cast<unsigned>(table.size() - 1);
     ctx.canceled = canceled;

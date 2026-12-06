@@ -69,7 +69,7 @@ struct MoveReview {
 
 MoveReview engine_review_move(const Position& before, Move played, const Position* beforeOpponent,
                               const uint64_t* history, int historyCount,
-                              const std::atomic_bool* canceled = nullptr);
+                              const std::atomic_bool* canceled = nullptr, int max_time_ms = 400);
 
 struct AnalysisLine {
     std::vector<Move> moves;
