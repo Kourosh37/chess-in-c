@@ -117,6 +117,7 @@ typedef struct SearchContext {
     uint64_t path_sums[MAX_HISTORY_PLY + 1];
     int path_len;
     int null_ancestor;
+    bool verifying_null;
 
     Move killer_moves[MAX_SEARCH_PLY][2];
     Move preceding[MAX_SEARCH_PLY];
@@ -307,7 +308,8 @@ static uint64_t search_key(const Position* pos, const SearchContext* ctx) {
     const uint64_t options = (ctx->limits.use_kpk ? 0 : UINT64_C(0x159a55cfa374cbbb)) ^
                              (ctx->limits.use_selectivity ? 0 : UINT64_C(0x4768ad94983e5876)) ^
                              (ctx->limits.experimental_history ? UINT64_C(0x797abc71117a59fa) : 0) ^
-                             (ctx->limits.bounded_check_extensions ? UINT64_C(0xb69aa903d48654cf) : 0);
+                             (ctx->limits.bounded_check_extensions ? UINT64_C(0xb69aa903d48654cf) : 0) ^
+                             (ctx->limits.verified_null ? UINT64_C(0x5c82fe09f8cb306d) : 0);
     return pos->zobrist_key ^ options ^
         ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
 }
@@ -1302,8 +1304,8 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     const auto key = search_key(pos, ctx) ^
         (uint64_t(MaxCheckExtensions - extensions_left) * UINT64_C(0xd6e8feb86659fd93));
     const bool reference = ctx->limits.reference_search;
-    const bool selective = ctx->limits.use_selectivity && !reference && !in_check && beta == alpha + 1 && alpha > -MATE_BOUND &&
-                           beta < MATE_BOUND && rich_middlegame(pos);
+    const bool selective = ctx->limits.use_selectivity && !reference && !ctx->verifying_null &&
+        !in_check && beta == alpha + 1 && alpha > -MATE_BOUND && beta < MATE_BOUND && rich_middlegame(pos);
     if (!reference && ctx->limits.use_selectivity && in_check) {
         if (ctx->limits.bounded_check_extensions) {
             if (moves.count <= 2 && extensions_left > 0) {
@@ -1333,7 +1335,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     if (entry) {
         ++ctx->stats.tt_hits;
         const int tt_score = score_from_tt(entry->score, ply);
-        if (!ctx->null_ancestor && (!ctx->pv || beta == alpha + 1) && entry->depth >= depth &&
+        if (!ctx->null_ancestor && !ctx->verifying_null && (!ctx->pv || beta == alpha + 1) && entry->depth >= depth &&
             (entry->flag == TT_FLAG_EXACT ||
              (entry->flag == TT_FLAG_LOWER && tt_score >= beta) ||
              (entry->flag == TT_FLAG_UPPER && tt_score <= alpha))) {
@@ -1355,19 +1357,42 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
 
     if (selective && depth >= 4 && !ctx->null_ancestor &&
         pos->halfmove_clock < 80 && static_eval >= beta + 70) {
-        Position null_pos = *pos;
-        const int reduction = 2 + (depth >= 7);
-        position_state::make_null(null_pos);
-        ++ctx->stats.null_attempts;
-        ctx->preceding[ply + 1] = {};
-        ++ctx->null_ancestor;
-        const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx, extensions_left);
-        --ctx->null_ancestor;
-        if (ctx->stop) goto cleanup;
-        if (score >= beta) {
-            ++ctx->stats.null_cutoffs;
-            result = beta;
-            goto cleanup;
+        const auto us = pos->side_to_move;
+        const auto pieces = pos->occupied[us] & ~(pos->pieces[us][PIECE_PAWN] | pos->pieces[us][PIECE_KING]);
+        const bool verify = ctx->limits.verified_null;
+        if (!verify || bit_count(pieces) >= 2) {
+            Position null_pos = *pos;
+            const int reduction = verify
+                ? std::min(depth - 2, 2 + depth / 6 + std::min((static_eval - beta) / 180, 2))
+                : 2 + (depth >= 7);
+            position_state::make_null(null_pos);
+            ++ctx->stats.null_attempts;
+            ctx->preceding[ply + 1] = {};
+            ++ctx->null_ancestor;
+            const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1,
+                                       ply + 1, ctx, extensions_left);
+            --ctx->null_ancestor;
+            if (ctx->stop) goto cleanup;
+            if (score >= beta) {
+                int confirmation = beta;
+                if (verify && depth >= 7) {
+                    // This is the same real position, before it was added to the search path.
+                    ctx->path_len -= pushed;
+                    ++ctx->stats.null_verifications;
+                    ctx->verifying_null = true;
+                    confirmation = negamax(pos, depth - reduction, beta - 1, beta, ply, ctx, extensions_left);
+                    ctx->verifying_null = false;
+                    if (ctx->pv) ctx->pv[ply].length = 0;
+                    if (pushed) push_position(ctx, pos->zobrist_key);
+                    if (ctx->stop) goto cleanup;
+                    ctx->stats.null_refutations += confirmation < beta;
+                }
+                if (confirmation >= beta) {
+                    ++ctx->stats.null_cutoffs;
+                    result = beta;
+                    goto cleanup;
+                }
+            }
         }
     }
 
@@ -1474,7 +1499,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     {
         const auto bound = best_score <= alpha_orig ? TT_FLAG_UPPER
             : best_score >= beta_orig ? TT_FLAG_LOWER : TT_FLAG_EXACT;
-        if (!reference && !ctx->null_ancestor)
+        if (!reference && !ctx->null_ancestor && !ctx->verifying_null)
             store(*ctx, pos->zobrist_key, key, best_move, score_to_tt(best_score, ply), depth, bound);
     }
 

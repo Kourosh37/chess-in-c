@@ -71,8 +71,14 @@ def main():
     parser.add_argument("--hash", type=int, default=32)
     parser.add_argument("--concurrency", type=int, default=1)
     parser.add_argument("--seed", type=int, default=37)
+    parser.add_argument("--baseline-option", action="append", default=[], metavar="NAME=VALUE")
+    parser.add_argument("--candidate-option", action="append", default=[], metavar="NAME=VALUE")
     parser.add_argument("--sprt", action="store_true")
     args = parser.parse_args()
+    for setting in args.baseline_option + args.candidate_option:
+        name, separator, value = setting.partition("=")
+        if not (name.strip() and separator and value):
+            parser.error("Engine options must use NAME=VALUE")
     fastchess = shutil.which(args.fastchess)
     if not fastchess:
         parser.error(f"Cannot find Fastchess: {args.fastchess}")
@@ -80,7 +86,9 @@ def main():
     pgn = (args.output / "games.pgn").resolve()
     command = [str(Path(fastchess).resolve()),
                "-engine", "name=Baseline", f"cmd={args.baseline.resolve()}",
+               *(f"option.{setting}" for setting in args.baseline_option),
                "-engine", "name=Candidate", f"cmd={args.candidate.resolve()}",
+               *(f"option.{setting}" for setting in args.candidate_option),
                "-each", "proto=uci", f"tc={args.tc}", f"option.Hash={args.hash}",
                "option.Threads=1", "option.OwnBook=false"]
     if args.nodes:

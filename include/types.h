@@ -129,6 +129,7 @@ typedef struct SearchLimits {
     bool reference_search = false;
     bool experimental_history = false;
     bool bounded_check_extensions = false;
+    bool verified_null = false;
 } SearchLimits;
 
 typedef struct SearchStats {
@@ -145,6 +146,8 @@ typedef struct SearchStats {
     uint64_t lmr_researches;
     uint64_t null_attempts;
     uint64_t null_cutoffs;
+    uint64_t null_verifications;
+    uint64_t null_refutations;
     uint64_t tablebase_hits;
     uint64_t check_extensions;
     int max_check_extensions;

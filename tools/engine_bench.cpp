@@ -552,6 +552,22 @@ static int run_rules_suite() {
     report("Study returns distinct legal PVs with comparable full-window scores",
            complete_lines && comparable_lines);
 
+    auto verified = exact;
+    verified.use_selectivity = true;
+    verified.verified_null = true;
+    verified.depth = 8;
+    verified.max_nodes = 180000;
+    loaded = position_set_from_fen(&first, "r2qrk2/pb2b3/1p2Q1p1/6Bn/2Pp4/8/PP3PPP/3RR1K1 w - - 1 21");
+    ChessEngine verifier;
+    if (loaded) verifier.search(&first, &verified, &result);
+    auto verified_line = first;
+    bool legal_verified_line = result.pv_length > 0;
+    for (int i = 0; i < result.pv_length; ++i)
+        legal_verified_line &= engine_make_move(&verified_line, result.pv[i]);
+    report("Verified null search reaches real confirmations and respects the node limit",
+           loaded && result.stats.null_verifications > 0 && result.nodes <= verified.max_nodes &&
+           result.has_move && legal_verified_line);
+
     ChessEngine engines[2];
     const bool configured = engines[0].set_hash_size(1) && engines[1].set_hash_size(1);
     position_set_start(&first);
@@ -692,6 +708,7 @@ static int run_position_bench(int argc, char** argv)
         if (option == "--reference") { limits.reference_search = true; continue; }
         if (option == "--book") { limits.use_book = true; continue; }
         if (option == "--bounded-checks") { limits.bounded_check_extensions = true; continue; }
+        if (option == "--verified-null") { limits.verified_null = true; continue; }
         if (option == "--kpk") { limits.use_kpk = true; continue; }
         if (i + 1 == argc) return 2;
         const std::string_view operand = argv[++i];
@@ -849,6 +866,8 @@ static int run_position_bench(int argc, char** argv)
                           << ",\"check_extensions\":" << stats.check_extensions
                           << ",\"max_check_extensions\":" << stats.max_check_extensions
                           << ",\"null_cutoffs\":" << stats.null_cutoffs
+                          << ",\"null_verifications\":" << stats.null_verifications
+                          << ",\"null_refutations\":" << stats.null_refutations
                           << ",\"tablebase_hits\":" << stats.tablebase_hits << ",\"status\":" << int(result.status)
                           << ",\"score_kind\":" << int(result.score_kind) << ",\"bound\":" << int(result.bound)
                           << ",\"complete\":" << (result.complete ? "true" : "false") << ",\"pv\":[";
@@ -889,7 +908,7 @@ int main(int argc, char** argv) {
         const std::string_view arg = argv[i];
         if (arg == "--fen" || arg == "--suite" || arg == "--depth" || arg == "--nodes" ||
             arg == "--movetime" || arg == "--divide" || arg == "--json" || arg == "--repeat" ||
-            arg == "--book" || arg == "--eval" || arg == "--reference" || arg == "--bounded-checks" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
+            arg == "--book" || arg == "--eval" || arg == "--reference" || arg == "--bounded-checks" || arg == "--verified-null" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
             const int code = run_position_bench(argc, argv);
             if (code) std::cerr << "Invalid benchmark arguments (see --help).\n";
             return code;
