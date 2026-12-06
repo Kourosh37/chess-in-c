@@ -74,6 +74,7 @@ public:
                      "option name Experimental History type check default false\n"
                      "option name Bounded Check Extensions type check default false\n"
                      "option name Verified Null Move type check default false\n"
+                     "option name Pawn Correction type check default false\n"
                      "option name Move Overhead type spin default 10 min 0 max 5000\n"
 #ifdef CHESS_ENGINE_ENABLE_SYZYGY
                      "option name SyzygyPath type string default <empty>\n"
@@ -183,6 +184,10 @@ private:
             verifiedNull_ = value == "true";
             return true;
         }
+        if (name == "pawn correction" && (value == "true" || value == "false")) {
+            pawnCorrection_ = value == "true";
+            return true;
+        }
         uint64_t size = 0;
         if (!number(value, size)) return false;
         if (name == "threads") return size == 1;
@@ -210,6 +215,7 @@ private:
         command.limits.bounded_check_extensions = boundedCheckExtensions_;
         command.limits.verified_null = verifiedNull_;
         command.limits.multi_pv = multiPV_;
+        command.limits.pawn_correction = pawnCorrection_;
         command.limits.allow_root_claim = false;
         for (size_t i = 1; i < words.size(); ++i) {
             const auto& parameter = words[i];
@@ -325,6 +331,7 @@ private:
     bool boundedCheckExtensions_ = false;
     bool verifiedNull_ = false;
     int multiPV_ = 1;
+    bool pawnCorrection_ = false;
     int overheadMs_ = defaultOverheadMs;
     std::mutex output_, stopMutex_;
     std::condition_variable stopped_;

@@ -97,6 +97,9 @@ struct PawnEntry {
 };
 
 constexpr unsigned pawn_cache_entries = 2048;
+constexpr unsigned correction_entries = 4096;
+constexpr int CorrectionScale = 8;
+constexpr int MaxCorrectionCp = 144;
 
 /* Shared recursive-search context. */
 typedef struct SearchContext {
@@ -107,6 +110,7 @@ typedef struct SearchContext {
     SearchStats stats;
     std::unique_ptr<PrincipalLine[]> pv;
     std::unique_ptr<PawnEntry[]> pawn_cache;
+    std::unique_ptr<int16_t[]> pawn_corrections;
     bool stop;
     const std::atomic_bool* canceled;
     uint8_t generation;
@@ -309,7 +313,8 @@ static uint64_t search_key(const Position* pos, const SearchContext* ctx) {
                              (ctx->limits.use_selectivity ? 0 : UINT64_C(0x4768ad94983e5876)) ^
                              (ctx->limits.experimental_history ? UINT64_C(0x797abc71117a59fa) : 0) ^
                              (ctx->limits.bounded_check_extensions ? UINT64_C(0xb69aa903d48654cf) : 0) ^
-                             (ctx->limits.verified_null ? UINT64_C(0x5c82fe09f8cb306d) : 0);
+                             (ctx->limits.verified_null ? UINT64_C(0x5c82fe09f8cb306d) : 0) ^
+                             (ctx->limits.pawn_correction ? UINT64_C(0x88afda735cae75d3) : 0);
     return pos->zobrist_key ^ options ^
         ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
 }
@@ -1256,7 +1261,9 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     const TTEntry* entry;
     Move tt_move{};
     bool in_check;
-    int static_eval = 0;
+    int16_t* correction = nullptr;
+    int raw_eval = 0, static_eval = 0;
+    bool best_quiet = false;
     int best_score = -INF_SCORE;
     Move best_move{};
     MoveList moves;
@@ -1345,7 +1352,13 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         }
     }
 
-    static_eval = evaluate_for_side(pos, ctx);
+    raw_eval = static_eval = evaluate_for_side(pos, ctx);
+    if (ctx->pawn_corrections && !reference && ctx->limits.use_selectivity && !in_check &&
+        !ctx->null_ancestor && !ctx->verifying_null && !may_claim && pos->halfmove_clock < 80) {
+        const auto bucket = pos->pawn_key & (correction_entries - 1);
+        correction = &ctx->pawn_corrections[pos->side_to_move * correction_entries + bucket];
+        if (selective) static_eval += *correction / CorrectionScale;
+    }
 
     if (selective && depth <= 2) {
         const int margin = 130 * depth;
@@ -1479,6 +1492,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
             if (score > best_score) {
                 best_score = score;
                 best_move = move;
+                best_quiet = quiet_non_castle && !gives_check;
             }
 
             if (score > alpha) {
@@ -1499,6 +1513,15 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     {
         const auto bound = best_score <= alpha_orig ? TT_FLAG_UPPER
             : best_score >= beta_orig ? TT_FLAG_LOWER : TT_FLAG_EXACT;
+        if (correction && depth >= 3 && best_quiet && best_score != 0 && std::abs(best_score) < 9000 &&
+            (bound == TT_FLAG_EXACT || (bound == TT_FLAG_LOWER && best_score > static_eval))) {
+            const int target = std::clamp(best_score - raw_eval, -MaxCorrectionCp, MaxCorrectionCp) * CorrectionScale;
+            const int weight = std::min(depth, 16);
+            *correction = static_cast<int16_t>((*correction * (64 - weight) + target * weight) / 64);
+            ++ctx->stats.correction_samples;
+            ctx->stats.max_correction_cp = std::max(ctx->stats.max_correction_cp,
+                                                    std::abs(*correction) / CorrectionScale);
+        }
         if (!reference && !ctx->null_ancestor && !ctx->verifying_null)
             store(*ctx, pos->zobrist_key, key, best_move, score_to_tt(best_score, ply), depth, bound);
     }
@@ -1868,6 +1891,8 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
     ctx.table = state_->table.data();
     ctx.table_mask = static_cast<unsigned>(state_->table.size() - 1);
     ctx.pv = std::make_unique<PrincipalLine[]>(MAX_SEARCH_PLY);
+    if (limits->pawn_correction && ctx.limits.use_selectivity && !limits->reference_search)
+        ctx.pawn_corrections = std::make_unique<int16_t[]>(2 * correction_entries);
     sort_moves(pos, &root, Move{}, &ctx, 0, false);
     result.best_move = root.moves[0];
     result.pv[0] = result.best_move;

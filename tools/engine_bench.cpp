@@ -571,19 +571,27 @@ static int run_rules_suite() {
     ChessEngine engines[2];
     const bool configured = engines[0].set_hash_size(1) && engines[1].set_hash_size(1);
     position_set_start(&first);
-    exact.max_nodes = 1000;
+    auto correction = exact;
+    correction.depth = 7;
+    correction.max_nodes = 80000;
+    correction.use_selectivity = true;
+    correction.pawn_correction = true;
     auto first_job = std::async(std::launch::async, [&] {
         SearchResult answer{};
-        engines[0].search(&first, &exact, &answer);
+        engines[0].search(&first, &correction, &answer);
         return answer;
     });
     SearchResult other{};
-    engines[1].search(&first, &exact, &other);
+    engines[1].search(&first, &correction, &other);
     const auto concurrent = first_job.get();
-    report("Independent engines agree under concurrent identical search limits",
+    report("Pawn correction stays bounded and reproducible across concurrent engines",
            configured && concurrent.score == other.score && concurrent.nodes == other.nodes &&
            concurrent.best_move.from == other.best_move.from &&
-           concurrent.best_move.to == other.best_move.to);
+           concurrent.best_move.to == other.best_move.to &&
+           concurrent.stats.correction_samples > 0 &&
+           concurrent.stats.correction_samples == other.stats.correction_samples &&
+           concurrent.stats.max_correction_cp <= 144 &&
+           concurrent.stats.max_correction_cp == other.stats.max_correction_cp);
     EvaluationTrace original{}, mirrored{};
     loaded = position_set_from_fen(&first, "4k3/8/8/8/3P4/8/8/4K3 w - - 0 1") &&
              position_set_from_fen(&second, "4k3/8/8/3p4/8/8/8/4K3 b - - 0 1");
@@ -709,6 +717,7 @@ static int run_position_bench(int argc, char** argv)
         if (option == "--book") { limits.use_book = true; continue; }
         if (option == "--bounded-checks") { limits.bounded_check_extensions = true; continue; }
         if (option == "--verified-null") { limits.verified_null = true; continue; }
+        if (option == "--pawn-correction") { limits.pawn_correction = true; continue; }
         if (option == "--kpk") { limits.use_kpk = true; continue; }
         if (i + 1 == argc) return 2;
         const std::string_view operand = argv[++i];
@@ -865,6 +874,8 @@ static int run_position_bench(int argc, char** argv)
                           << ",\"lmr_researches\":" << stats.lmr_researches << ",\"null_attempts\":" << stats.null_attempts
                           << ",\"check_extensions\":" << stats.check_extensions
                           << ",\"max_check_extensions\":" << stats.max_check_extensions
+                          << ",\"correction_samples\":" << stats.correction_samples
+                          << ",\"max_correction_cp\":" << stats.max_correction_cp
                           << ",\"null_cutoffs\":" << stats.null_cutoffs
                           << ",\"null_verifications\":" << stats.null_verifications
                           << ",\"null_refutations\":" << stats.null_refutations
@@ -893,6 +904,7 @@ static void print_usage(const char* exe_name) {
     printf("  --tactics Run tactical and opening book suites\n");
     printf("  [--fen FEN | --suite FILE] [--depth N] [--nodes N] [--movetime MS]\n");
     printf("  [--perft N | --divide N] [--repeat N] [--json] [--eval] [--verify] [--book] [--kpk]\n");
+    printf("  [--reference] [--bounded-checks] [--verified-null] [--pawn-correction]\n");
 }
 
 int main(int argc, char** argv) {
@@ -908,7 +920,7 @@ int main(int argc, char** argv) {
         const std::string_view arg = argv[i];
         if (arg == "--fen" || arg == "--suite" || arg == "--depth" || arg == "--nodes" ||
             arg == "--movetime" || arg == "--divide" || arg == "--json" || arg == "--repeat" ||
-            arg == "--book" || arg == "--eval" || arg == "--reference" || arg == "--bounded-checks" || arg == "--verified-null" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
+            arg == "--book" || arg == "--eval" || arg == "--reference" || arg == "--bounded-checks" || arg == "--verified-null" || arg == "--pawn-correction" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
             const int code = run_position_bench(argc, argv);
             if (code) std::cerr << "Invalid benchmark arguments (see --help).\n";
             return code;
