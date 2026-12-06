@@ -12,6 +12,13 @@
 
 int main(int argc, char** argv)
 {
+    for (int i = 1; i < argc; ++i) {
+        if (QByteArrayView(argv[i]) != QByteArrayView("--lan-tls-smoke-test")) continue;
+        QCoreApplication probe(argc, argv);
+        const bool ok = lan::localTlsProbe();
+        qInfo("%s", ok ? "Chess LAN TLS exchange passed" : "Chess LAN TLS exchange failed");
+        return ok ? 0 : 1;
+    }
     QGuiApplication app(argc, argv);
     Q_INIT_RESOURCE(chess_assets);
     // Keep the Qt configuration directory used by earlier releases.
@@ -26,12 +33,6 @@ int main(int argc, char** argv)
     if (qEnvironmentVariableIsEmpty("CHESS_CONFIG_DIR"))
         qputenv("CHESS_CONFIG_DIR", QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation).toUtf8());
 #endif
-
-    if (app.arguments().contains(QStringLiteral("--lan-tls-smoke-test"))) {
-        const bool ok = lan::localTlsProbe();
-        qInfo("%s", ok ? "Chess LAN TLS exchange passed" : "Chess LAN TLS exchange failed");
-        return ok ? 0 : 1;
-    }
 
     audio_init();
     int exitCode;
