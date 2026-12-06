@@ -59,13 +59,7 @@ GameController::GameController(QObject* parent) : QObject(parent)
             requestAiMove();
             return;
         }
-        int delay = minimumAiTurnMs - static_cast<int>(aiSearchElapsed_.elapsed());
-        if (app_has_clock(&app_))
-            delay = std::min(delay, int(app_.turn_time_remaining * 1000) - aiClockMarginMs);
-        if (delay > 0)
-            aiMoveDelay_.start(delay);
-        else
-            playAiMove();
+        playAiMove();
     });
     elapsed_.start();
     timer_.start(25);
@@ -648,6 +642,15 @@ void GameController::playAiMove()
     tick();
     if (canceled_ || !thinking())
         return;
+
+    // Recheck the monotonic deadline when the UI timer fires, including coarse platform wakes.
+    int delay = minimumAiTurnMs - static_cast<int>(aiSearchElapsed_.elapsed());
+    if (app_has_clock(&app_))
+        delay = std::min(delay, int(app_.turn_time_remaining * 1000) - aiClockMarginMs);
+    if (delay > 0) {
+        aiMoveDelay_.start(delay);
+        return;
+    }
 
     const auto result = search_.result();
     if (result.score <= 0 && app_claim_draw(&app_)) {

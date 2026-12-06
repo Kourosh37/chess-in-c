@@ -168,9 +168,13 @@ if(CHESS_BUILD_APP)
     if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
         qt_add_executable(chess_ui_tests tools/ui_tests.cpp)
+        set_target_properties(chess_ui_tests PROPERTIES WIN32_EXECUTABLE FALSE)
         target_link_libraries(chess_ui_tests PRIVATE chess_session Qt6::Quick Qt6::QuickControls2 Qt6::Test)
         target_compile_definitions(chess_ui_tests PRIVATE CHESS_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
-        add_test(NAME qt_chess_ui COMMAND chess_ui_tests)
+        add_test(NAME qt_chess_ui COMMAND ${CMAKE_COMMAND}
+            "-DCHESS_UI_TEST=$<TARGET_FILE:chess_ui_tests>"
+            "-DCHESS_UI_REPORT=${CMAKE_CURRENT_BINARY_DIR}/qt-chess-ui-report.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_qt_ui_tests.cmake")
         add_test(NAME qt_app_startup COMMAND chess_app --smoke-test)
         set_tests_properties(qt_chess_ui qt_app_startup PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;CHESS_CONFIG_DIR=${CMAKE_CURRENT_BINARY_DIR}/startup-config")
