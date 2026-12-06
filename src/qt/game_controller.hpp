@@ -101,7 +101,9 @@ private:
     void restoreCheckpoint();
     void finishTurn();
     void tick();
+    void cancelAiMove();
     void requestAiMove();
+    void playAiMove();
     void apply(Move move);
     void updateAudio();
 
@@ -114,6 +116,8 @@ private:
     int promotionTarget_ = -1;
     QTimer timer_;
     QElapsedTimer elapsed_;
+    QTimer aiMoveDelay_;
+    QElapsedTimer aiSearchElapsed_;
     QFutureWatcher<SearchResult> search_;
     std::atomic_bool canceled_{false};
     bool searchActive_ = false;

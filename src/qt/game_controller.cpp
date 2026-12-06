@@ -7,6 +7,9 @@
 #include <cstdio>
 
 namespace {
+constexpr int minimumAiTurnMs = 500;
+constexpr int aiClockMarginMs = 200;
+
 QString pieceCode(Side side, PieceType piece)
 {
     return QStringLiteral("%1%2")
@@ -30,20 +33,22 @@ GameController::GameController(QObject* parent) : QObject(parent)
     app_init(&app_);
     updateAudio();
     connect(&timer_, &QTimer::timeout, this, &GameController::tick);
+    aiMoveDelay_.setSingleShot(true);
+    aiMoveDelay_.setTimerType(Qt::PreciseTimer);
+    connect(&aiMoveDelay_, &QTimer::timeout, this, &GameController::playAiMove);
     connect(&search_, &QFutureWatcher<SearchResult>::finished, this, [this] {
         searchActive_ = false;
-        tick();
-        if (!canceled_ && thinking()) {
-            const auto result = search_.result();
-            if (result.score <= 0 && app_claim_draw(&app_)) {
-                finishTurn();
-                emit clockChanged();
-                emit boardChanged();
-            } else {
-                apply(result.best_move);
-            }
+        if (canceled_ || !thinking()) {
+            requestAiMove();
+            return;
         }
-        requestAiMove();
+        int delay = minimumAiTurnMs - static_cast<int>(aiSearchElapsed_.elapsed());
+        if (app_.turn_timer_enabled)
+            delay = std::min(delay, int(app_.turn_time_remaining * 1000) - aiClockMarginMs);
+        if (delay > 0)
+            aiMoveDelay_.start(delay);
+        else
+            playAiMove();
     });
     elapsed_.start();
     timer_.start(25);
@@ -51,7 +56,7 @@ GameController::GameController(QObject* parent) : QObject(parent)
 
 GameController::~GameController()
 {
-    canceled_ = true;
+    cancelAiMove();
     search_.waitForFinished();
     if (app_.settings_dirty)
         app_save_settings(&app_);
@@ -204,7 +209,7 @@ GameController::MatchState GameController::checkpoint(const QString& moveText) c
 
 void GameController::restoreCheckpoint()
 {
-    canceled_ = true;
+    cancelAiMove();
     animateLastMove_ = false;
     const auto& state = timeline_[cursor_];
     app_.position = state.position;
@@ -271,7 +276,7 @@ void GameController::redo()
 
 void GameController::start(bool localPlay, bool humanBlack, bool rotateLocalBoard)
 {
-    canceled_ = true;
+    cancelAiMove();
     rotateLocalBoard_ = rotateLocalBoard;
     captures_[SIDE_WHITE].clear();
     captures_[SIDE_BLACK].clear();
@@ -301,7 +306,7 @@ void GameController::setLocalBoardRotation(bool rotate)
 
 void GameController::leave()
 {
-    canceled_ = true;
+    cancelAiMove();
     promotionTarget_ = -1;
     app_.screen = SCREEN_MENU;
     app_.move_animating = false;
@@ -396,7 +401,7 @@ void GameController::finishTurn()
         timeline_.resize(cursor_ + 1);
         timeline_[cursor_] = checkpoint(timeline_[cursor_].moveText);
     }
-    canceled_ = true;
+    cancelAiMove();
     promotionTarget_ = -1;
 }
 
@@ -417,21 +422,45 @@ void GameController::tick()
     }
 }
 
+void GameController::cancelAiMove()
+{
+    canceled_ = true;
+    aiMoveDelay_.stop();
+}
+
 void GameController::requestAiMove()
 {
-    if (!thinking() || searchActive_)
+    if (!thinking() || searchActive_ || aiMoveDelay_.isActive())
         return;
     canceled_ = false;
     searchActive_ = true;
+    aiSearchElapsed_.start();
     SearchLimits limits = app_.ai_limits;
     if (app_.turn_timer_enabled)
-        limits.max_time_ms = std::min(limits.max_time_ms, std::max(1, int(app_.turn_time_remaining * 1000) - 200));
+        limits.max_time_ms = std::min(limits.max_time_ms, std::max(1, int(app_.turn_time_remaining * 1000) - aiClockMarginMs));
     std::vector<uint64_t> played(app_.position_history, app_.position_history + app_.position_history_count);
     search_.setFuture(QtConcurrent::run([position = app_.position, limits, played = std::move(played), this] {
         SearchResult result{};
         search_best_move_cancelable(&position, &limits, &result, &canceled_, played.data(), int(played.size()));
         return result;
     }));
+}
+
+void GameController::playAiMove()
+{
+    tick();
+    if (canceled_ || !thinking())
+        return;
+
+    const auto result = search_.result();
+    if (result.score <= 0 && app_claim_draw(&app_)) {
+        finishTurn();
+        emit clockChanged();
+        emit boardChanged();
+    } else {
+        apply(result.best_move);
+        requestAiMove();
+    }
 }
 
 void GameController::setSetting(const QString& name, const QVariant& value)
@@ -451,8 +480,10 @@ void GameController::setSetting(const QString& name, const QVariant& value)
         const int level = value.toInt();
         if ((active() && local()) || level == app_ai_level(&app_) || !app_set_ai_level(&app_, level))
             return;
-        if (thinking() && searchActive_)
-            canceled_ = true;
+        if (thinking()) {
+            cancelAiMove();
+            requestAiMove();
+        }
     } else if (name == QStringLiteral("touchMove") && !active())
         app_.touch_move_enabled = value.toBool();
     else if (name == QStringLiteral("turnTime") && !active()) {
