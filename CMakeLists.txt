@@ -71,6 +71,9 @@ if(CHESS_BUILD_APP)
         src/qt/game_controller.hpp
         src/qt/game_record.cpp
         src/qt/game_session.cpp
+        src/qt/notation.cpp
+        src/qt/study_controller.cpp
+        src/qt/study_controller.hpp
         src/core/game_state.cpp
         ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES})
@@ -131,7 +134,7 @@ if(CHESS_BUILD_APP)
 
     set(chess_qml
         qml/Main.qml qml/ActionButton.qml qml/ChessBoard.qml qml/PieceImage.qml qml/MoveBadge.qml
-        qml/HomeScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml)
+        qml/HomeScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml qml/StudyScreen.qml)
     foreach(qml_file IN LISTS chess_qml)
         get_filename_component(qml_name "${qml_file}" NAME)
         set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_name}")
@@ -302,7 +305,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND CHESS_BUILD_APP AND NOT CMAKE_CROSSCOM
     set(CPACK_DEBIAN_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_DEBIAN_PACKAGE_SECTION "games")
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "qt6-qpa-plugins, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript")
+        "qt6-qpa-plugins, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_RPM_PACKAGE_VERSION "${_native_package_version}")
     set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)

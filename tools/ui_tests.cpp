@@ -365,6 +365,37 @@ private slots:
         });
     }
 
+    void archivePgnAndVariations()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            click(window, QStringLiteral("openLibraryButton"));
+            QVERIFY(item(window, QStringLiteral("studyLibraryTab")));
+            auto* study = game.study();
+            const auto imported = QStringLiteral("[White \"Ada\"]\n[Black \"Grace\"]\n[Result \"*\"]\n\n"
+                                                 "1. e4 {opening} (1. d4 d5) e5 2. Nf3 Nc6 *");
+            QVERIFY(study->pastePgn(imported));
+            QCOMPARE(study->moves(), (QStringList{"e4", "e5", "Nf3", "Nc6"}));
+            const auto finalPosition = study->fen();
+            study->seek(2);
+            study->selectSquare(5);
+            study->selectSquare(26);
+            QVERIFY(study->variation());
+            QCOMPARE(study->moves().last(), QStringLiteral("Bc4"));
+            study->returnToGame();
+            study->seek(4);
+            QCOMPARE(study->fen(), finalPosition);
+            QVERIFY(!study->pastePgn(QStringLiteral("1. Qh8 *")));
+            QCOMPARE(study->fen(), finalPosition);
+            QTemporaryDir directory;
+            QVERIFY(directory.isValid());
+            const auto file = QUrl::fromLocalFile(directory.filePath(QStringLiteral("saved game.pgn")));
+            QVERIFY(study->exportPgn(file));
+            QVERIFY(study->importPgn(file));
+            QCOMPARE(study->fen(), finalPosition);
+            QVERIFY(!study->games().isEmpty());
+        });
+    }
+
     void seriousComputerGameDisablesTakebacks()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {

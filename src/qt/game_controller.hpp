@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "game_state.h"
+#include "study_controller.hpp"
 
 class GameController : public QObject {
     Q_OBJECT
@@ -41,6 +42,7 @@ class GameController : public QObject {
     Q_PROPERTY(bool promotionPending READ promotionPending NOTIFY boardChanged)
     Q_PROPERTY(bool canContinue READ canContinue NOTIFY libraryChanged)
     Q_PROPERTY(QString storageMessage READ storageMessage NOTIFY libraryChanged)
+    Q_PROPERTY(StudyController* study READ study CONSTANT)
 
 public:
     explicit GameController(QObject* parent = nullptr);
@@ -70,6 +72,7 @@ public:
     bool promotionPending() const { return promotionTarget_ >= 0; }
     bool canContinue() const { return !continueId_.isEmpty(); }
     QString storageMessage() const { return storageMessage_; }
+    StudyController* study() { return &study_; }
 
     bool canClaimDraw() const;
     bool canUndo() const;
@@ -83,6 +86,7 @@ public:
     Q_INVOKABLE void setLocalBoardRotation(bool rotate);
     Q_INVOKABLE void leave();
     Q_INVOKABLE bool resume();
+    Q_INVOKABLE bool resumeSaved(const QString& id);
     Q_INVOKABLE bool saveMatch();
     Q_INVOKABLE void selectSquare(int square);
     Q_INVOKABLE void promote(int piece);
@@ -141,6 +145,7 @@ private:
     QString continueId_;
     QString storageMessage_;
     QElapsedTimer lastMatchSave_;
+    StudyController study_;
     bool animateLastMove_ = false;
     bool rotateLocalBoard_ = true;
     bool practice_ = false;

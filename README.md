@@ -19,7 +19,7 @@ On Debian 13 and Ubuntu 26.04, install the development and runtime modules:
 ```bash
 sudo apt install build-essential cmake ninja-build libgl-dev \
   qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-qpa-plugins \
-  qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript
+  qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtqml-workerscript
 ```
 
 ```bash

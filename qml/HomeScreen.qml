@@ -9,6 +9,7 @@ ScrollView {
     required property int gutter
     signal playComputer(bool practice)
     signal playLocal()
+    signal openStudy(string section)
     readonly property bool wide: width >= 820
     contentWidth: availableWidth
     clip: true
@@ -178,6 +179,24 @@ ScrollView {
                         }
                     }
                 }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            ActionButton {
+                objectName: "openLibraryButton"
+                Layout.fillWidth: true
+                paletteColors: page.colors
+                text: qsTr("Library")
+                onClicked: page.openStudy("library")
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                paletteColors: page.colors
+                text: qsTr("Analysis")
+                onClicked: page.openStudy("analysis")
             }
         }
 

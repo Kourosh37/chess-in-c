@@ -58,6 +58,10 @@ bool GameController::saveMatch()
         {QStringLiteral("cursor"), qint64(cursor_)},
         {QStringLiteral("moves"), moves},
         {QStringLiteral("finished"), finished()},
+        {QStringLiteral("result"), !finished() ? QStringLiteral("*")
+            : app_.draw_reason != DRAW_NONE ? QStringLiteral("1/2-1/2")
+            : (app_.timeout_game_over ? app_.timeout_loser : app_.position.side_to_move) == SIDE_BLACK
+                ? QStringLiteral("1-0") : QStringLiteral("0-1")},
         {QStringLiteral("summary"), finished() ? status() : QString()},
         {QStringLiteral("updated"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}
     };
@@ -81,8 +85,13 @@ bool GameController::saveMatch()
 
 bool GameController::resume()
 {
-    if (active() || !canContinue()) return false;
-    const auto record = game_record::read(continueId_);
+    return resumeSaved(continueId_);
+}
+
+bool GameController::resumeSaved(const QString& id)
+{
+    if (active() || id.isEmpty()) return false;
+    const auto record = game_record::read(id);
     const auto steps = record.value(QStringLiteral("moves")).toArray();
     const int cursor = record.value(QStringLiteral("cursor")).toInt(-1);
     const int mode = record.value(QStringLiteral("mode")).toInt(-1);
@@ -157,7 +166,8 @@ bool GameController::resume()
 
     cancelAiMove();
     reviewCanceled_ = true;
-    matchId_ = continueId_;
+    matchId_ = id;
+    continueId_ = id;
     practice_ = mode == static_cast<int>(MatchMode::Practice);
     rotateLocalBoard_ = record.value(QStringLiteral("rotate")).toBool();
     promotionTarget_ = -1;

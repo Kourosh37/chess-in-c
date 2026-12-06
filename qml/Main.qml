@@ -15,6 +15,7 @@ ApplicationWindow {
     color: colors.background
 
     property bool settingsOpen: false
+    property string workspace: ""
     property bool exitConfirmed: false
     readonly property bool compact: width < 720
     readonly property int gutter: width < 500 ? 14 : compact ? 24 : 36
@@ -45,6 +46,8 @@ ApplicationWindow {
             leaveDialog.open()
         } else if (game.active) {
             game.leave()
+        } else if (workspace.length) {
+            workspace = ""
         }
     }
 
@@ -129,7 +132,7 @@ ApplicationWindow {
         anchors.fill: parent
         visible: !window.settingsOpen
         enabled: visible
-        sourceComponent: window.game.active ? matchPage : homePage
+        sourceComponent: window.game.active ? matchPage : window.workspace.length ? studyPage : homePage
     }
 
     Loader {
@@ -149,6 +152,7 @@ ApplicationWindow {
                 sideDialog.open()
             }
             onPlayLocal: localDialog.open()
+            onOpenStudy: function(section) { window.workspace = section }
         }
     }
     Component {
@@ -160,6 +164,16 @@ ApplicationWindow {
             onPlayAgain: window.home()
         }
     }
+    Component {
+        id: studyPage
+        StudyScreen {
+            game: window.game
+            colors: window.colors
+            gutter: window.gutter
+            section: window.workspace
+        }
+    }
+
     Component {
         id: settingsPage
         SettingsScreen {
