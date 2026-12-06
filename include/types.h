@@ -117,6 +117,8 @@ typedef struct SearchLimits {
     bool use_kpk = true;
     const Move* root_moves = nullptr;
     int root_move_count = 0;
+    bool allow_root_claim = true;
+    uint64_t seed = 37;
 } SearchLimits;
 
 typedef struct SearchStats {
@@ -136,6 +138,37 @@ typedef struct SearchStats {
     int seldepth;
 } SearchStats;
 
+typedef enum SearchStatus {
+    SEARCH_INVALID_POSITION,
+    SEARCH_MOVE,
+    SEARCH_CHECKMATE,
+    SEARCH_STALEMATE,
+    SEARCH_AUTOMATIC_DRAW,
+    SEARCH_CLAIM_DRAW,
+    SEARCH_CANCELED
+} SearchStatus;
+
+typedef enum SearchScoreKind {
+    SEARCH_SCORE_CP,
+    SEARCH_SCORE_MATE,
+    SEARCH_SCORE_TABLEBASE
+} SearchScoreKind;
+
+typedef enum SearchBound {
+    SEARCH_UNSCORED,
+    SEARCH_EXACT,
+    SEARCH_LOWER,
+    SEARCH_UPPER
+} SearchBound;
+
+typedef enum SearchSource {
+    SEARCH_TREE,
+    SEARCH_BOOK,
+    SEARCH_TABLEBASE
+} SearchSource;
+
+#define SEARCH_PV_MAX 128
+
 /* Search output payload for GUI and logging. */
 typedef struct SearchResult {
     Move best_move;
@@ -143,6 +176,16 @@ typedef struct SearchResult {
     int depth_reached;
     uint64_t nodes;
     SearchStats stats;
+    SearchStatus status;
+    SearchScoreKind score_kind;
+    SearchBound bound;
+    SearchSource source;
+    bool has_move;
+    bool complete;
+    bool claim_by_move;
+    Move announced_move;
+    int pv_length;
+    Move pv[SEARCH_PV_MAX];
 } SearchResult;
 
 /* Persisted user profile (local file-backed storage). */

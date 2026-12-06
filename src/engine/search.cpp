@@ -11,6 +11,8 @@
 #include <chrono>
 #include <cmath>
 #include <mutex>
+#include <memory>
+#include <random>
 #include <new>
 #include <vector>
 
@@ -25,7 +27,7 @@
 /* Search limits and internal stack caps. */
 #define SEARCH_MIN_DEPTH 1
 #define SEARCH_MAX_DEPTH EngineMaxDepth
-#define MAX_SEARCH_PLY 128
+#define MAX_SEARCH_PLY SEARCH_PV_MAX
 #define MAX_HISTORY_PLY (MAX_SEARCH_PLY + REVERSIBLE_HISTORY_MAX)
 #define ASPIRATION_BASE_WINDOW 35
 #define ASPIRATION_MIN_DEPTH 3
@@ -56,12 +58,27 @@ typedef struct TTEntry {
     Move best_move;
 } TTEntry;
 
+struct PrincipalLine {
+    Move moves[MAX_SEARCH_PLY];
+    int length;
+};
+
+static PrincipalLine prepend_move(Move move, const PrincipalLine& child, int ply) {
+    PrincipalLine line{};
+    line.moves[0] = move;
+    const int child_length = std::min(MAX_SEARCH_PLY - ply - 1, child.length);
+    std::copy_n(child.moves, child_length, line.moves + 1);
+    line.length = child_length + 1;
+    return line;
+}
+
 /* Shared recursive-search context. */
 typedef struct SearchContext {
     SearchLimits limits;
     uint64_t start_ms;
     uint64_t nodes;
     SearchStats stats;
+    std::unique_ptr<PrincipalLine[]> pv;
     bool stop;
     const std::atomic_bool* canceled;
     uint8_t generation;
@@ -402,7 +419,9 @@ static uint64_t search_key(const Position* pos, const SearchContext* ctx) {
     // Reversible positions affect which future draws can be claimed.
     const int count = pos->halfmove_clock < ctx->path_len ? pos->halfmove_clock : ctx->path_len;
     const auto history_key = ctx->path_sums[ctx->path_len] - ctx->path_sums[ctx->path_len - count];
-    return pos->zobrist_key ^ ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
+    const uint64_t options = ctx->limits.use_kpk ? 0 : UINT64_C(0x159a55cfa374cbbb);
+    return pos->zobrist_key ^ options ^
+        ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
 }
 
 static void push_position(SearchContext* ctx, uint64_t key) {
@@ -517,7 +536,7 @@ static void opening_book_build(void) {
 }
 
 /* Probes opening book and returns one candidate move when available. */
-static bool opening_book_pick_move(const Position* pos, bool vary_opening, Move* out_move) {
+static bool opening_book_pick_move(const Position* pos, bool vary_opening, Move* out_move, std::mt19937_64& rng) {
     MoveList legal;
     int weights[MAX_MOVES] = {0};
     int best = -1;
@@ -556,7 +575,7 @@ static bool opening_book_pick_move(const Position* pos, bool vary_opening, Move*
     }
 
     if (vary_opening && total > weights[best]) {
-        int pick = rand() % total;
+        int pick = std::uniform_int_distribution<int>(0, total - 1)(rng);
         for (int m = 0; m < legal.count; ++m) {
             pick -= weights[m];
             if (pick < 0) {
@@ -1247,7 +1266,7 @@ static int evaluate_for_side(const Position* pos) {
     {
         int eval_white = (mg * phase + eg * (24 - phase)) / 24;
         eval_white += (pos->side_to_move == SIDE_WHITE) ? 10 : -10;
-        return (pos->side_to_move == SIDE_WHITE) ? eval_white : -eval_white;
+        return std::clamp(pos->side_to_move == SIDE_WHITE ? eval_white : -eval_white, -6000, 6000);
     }
 }
 
@@ -1319,6 +1338,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     Move quiet_tried[64];
     int quiet_count = 0;
 
+    if (ctx->pv) ctx->pv[ply].length = 0;
     if (search_should_stop(ctx)) {
         return 0;
     }
@@ -1375,7 +1395,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         ++ctx->stats.tt_hits;
         const int tt_score = score_from_tt(entry->score, ply);
         tt_move = entry->best_move;
-        if (!ctx->null_ancestor && entry->depth >= depth &&
+        if (!ctx->null_ancestor && (!ctx->pv || beta == alpha + 1) && entry->depth >= depth &&
             (entry->flag == TT_FLAG_EXACT ||
              (entry->flag == TT_FLAG_LOWER && tt_score >= beta) ||
              (entry->flag == TT_FLAG_UPPER && tt_score <= alpha))) {
@@ -1495,6 +1515,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         }
 
         if (score > alpha) {
+            if (ctx->pv) ctx->pv[ply] = prepend_move(move, ctx->pv[ply + 1], ply);
             alpha = score;
         }
 
@@ -1551,6 +1572,7 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
     int best_score;
     Move tt_move{};
 
+    if (ctx->pv) ctx->pv[ply].length = 0;
     if (search_should_stop(ctx)) {
         return 0;
     }
@@ -1623,6 +1645,7 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
             best_score = score;
         }
         if (score > alpha) {
+            if (ctx->pv) ctx->pv[ply] = prepend_move(move, ctx->pv[ply + 1], ply);
             alpha = score;
         }
         if (alpha >= beta) {
@@ -1661,298 +1684,245 @@ bool engine_set_hash_size(unsigned mib) {
     return true;
 }
 
-/* Iterative deepening root search with optional move-randomness window. */
-void search_best_move(const Position* pos, const SearchLimits* limits, SearchResult* out_result) {
-    search_best_move_cancelable(pos, limits, out_result, nullptr);
+static void set_line(SearchResult& result, const PrincipalLine& line) {
+    std::copy_n(line.moves, line.length, result.pv);
+    result.pv_length = line.length;
+}
+
+static SearchScoreKind score_kind(int score) {
+    if (std::abs(score) > MATE_BOUND) return SEARCH_SCORE_MATE;
+    return std::abs(score) >= 9000 ? SEARCH_SCORE_TABLEBASE : SEARCH_SCORE_CP;
+}
+
+static bool find_announced_claim(const Position& position, const MoveList& moves,
+                                 const SearchContext& ctx, Move& announced) {
+    if (position.halfmove_clock < 99 && ctx.path_len < 8) return false;
+    for (int i = 0; i < moves.count; ++i) {
+        auto after = position;
+        engine_apply_move(&after, moves.moves[i]);
+        if (after.halfmove_clock >= 100 || repetitions(&ctx, &after) >= 3) {
+            announced = moves.moves[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+void search_best_move(const Position* pos, const SearchLimits* limits, SearchResult* result) {
+    search_best_move_cancelable(pos, limits, result, nullptr);
 }
 
 void search_best_move_cancelable(const Position* pos, const SearchLimits* limits,
-                                 SearchResult* out_result, const std::atomic_bool* canceled,
+                                 SearchResult* out, const std::atomic_bool* canceled,
                                  const uint64_t* history, int history_count, const SearchReporter& report) {
-    SearchLimits local_limits;
-    SearchContext ctx{};
-    MoveList root_moves;
-    SearchResult result;
-    Move best_move;
-    int best_score = -INF_SCORE;
-    int root_scores[MAX_MOVES];
-
-    if (pos == NULL || limits == NULL || out_result == NULL) {
-        return;
-    }
-
+    if (!out) return;
+    *out = {};
+    if (!limits || !position_is_playable(pos)) return;
     const std::lock_guard<std::mutex> lock(g_search_mutex);
-    local_limits = *limits;
-    if (local_limits.depth < SEARCH_MIN_DEPTH) {
-        local_limits.depth = SEARCH_MIN_DEPTH;
-    }
-    if (local_limits.depth > SEARCH_MAX_DEPTH) {
-        local_limits.depth = SEARCH_MAX_DEPTH;
-    }
-    if (local_limits.randomness < 0) {
-        local_limits.randomness = 0;
-    }
-
-    ctx.limits = local_limits;
+    SearchContext ctx{};
+    ctx.start_ms = now_ms();
+    ctx.limits = *limits;
+    ctx.limits.depth = std::clamp(limits->depth, SEARCH_MIN_DEPTH, SEARCH_MAX_DEPTH);
     ctx.table = g_tt.data();
     ctx.table_mask = static_cast<unsigned>(g_tt.size() - 1);
     ctx.canceled = canceled;
-    ctx.start_ms = now_ms();
-    g_tt_generation++;
-    if (g_tt_generation == 0U) {
-        g_tt_generation = 1U;
-    }
+    if (++g_tt_generation == 0) g_tt_generation = 1;
     ctx.generation = g_tt_generation;
-    if (history && history_count > 1) {
-        const int start = history_count > REVERSIBLE_HISTORY_MAX ? history_count - REVERSIBLE_HISTORY_MAX : 0;
-        for (int i = start; i + 1 < history_count; ++i) push_position(&ctx, history[i]);
+    std::mt19937_64 rng(limits->seed);
+
+    if (history && history_count > 0) {
+        const bool includes_root = history[history_count - 1] == pos->zobrist_key;
+        const int end = history_count - includes_root;
+        for (int i = std::max(0, end - (REVERSIBLE_HISTORY_MAX - 1)); i < end; ++i)
+            push_position(&ctx, history[i]);
     }
     const auto root_key = search_key(pos, &ctx);
     const int root_repeats = repetitions(&ctx, pos);
     push_position(&ctx, pos->zobrist_key);
 
-    memset(&result, 0, sizeof(result));
-    result.best_move.promotion = PIECE_NONE;
-    if (!search_should_stop(&ctx, true) && !local_limits.root_moves && local_limits.use_book && root_repeats == 1 && opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
-                               &result.best_move)) {
-        Position next = *pos;
-        if (engine_apply_move(&next, result.best_move)) {
-            result.score = -evaluate_for_side(&next);
-        } else {
-            result.score = 0;
-        }
-        result.depth_reached = 0;
-        result.nodes = 0;
-        *out_result = result;
+    MoveList root{};
+    generate_legal_moves(pos, &root);
+    SearchResult& result = *out;
+    result.complete = true;
+    result.bound = SEARCH_EXACT;
+    if (!root.count) {
+        const bool mate = engine_in_check(pos, pos->side_to_move);
+        result.status = mate ? SEARCH_CHECKMATE : SEARCH_STALEMATE;
+        result.score = mate ? -MATE_SCORE : 0;
+        result.score_kind = score_kind(result.score);
         return;
     }
-
-    generate_legal_moves(pos, &root_moves);
-
-    if (root_moves.count == 0) {
-        if (engine_in_check(pos, pos->side_to_move)) result.score = -MATE_SCORE;
-        *out_result = result;
-        return;
-    }
-
     if (engine_dead_material(pos) || pos->halfmove_clock >= 150 || root_repeats >= 5) {
-        result.best_move = root_moves.moves[0];
-        *out_result = result;
+        result.status = SEARCH_AUTOMATIC_DRAW;
         return;
     }
 
-    if (local_limits.root_moves) {
-        auto* const end = root_moves.moves + root_moves.count;
-        root_moves.count = static_cast<int>(std::remove_if(root_moves.moves, end, [&](Move move) {
-            for (int i = 0; i < local_limits.root_move_count; ++i)
-                if (move_same(move, local_limits.root_moves[i])) return false;
+    const bool current_claim = limits->allow_root_claim && (pos->halfmove_clock >= 100 || root_repeats >= 3);
+    Move announced{};
+    const bool intended_claim = limits->allow_root_claim && !current_claim &&
+        find_announced_claim(*pos, root, ctx, announced);
+    const bool claim_available = current_claim || intended_claim;
+    auto claim = [&] {
+        result.status = SEARCH_CLAIM_DRAW;
+        result.has_move = false;
+        result.best_move = {};
+        result.score = 0;
+        result.score_kind = SEARCH_SCORE_CP;
+        result.bound = SEARCH_EXACT;
+        result.claim_by_move = intended_claim;
+        result.announced_move = announced;
+        result.pv_length = 0;
+    };
+
+    if (limits->root_moves) {
+        root.count = static_cast<int>(std::remove_if(root.moves, root.moves + root.count, [&](Move move) {
+            for (int i = 0; i < limits->root_move_count; ++i)
+                if (move_same(move, limits->root_moves[i])) return false;
             return true;
-        }) - root_moves.moves);
-        if (!root_moves.count) {
-            *out_result = result;
+        }) - root.moves);
+        if (!root.count) {
+            result.complete = false;
+            result.bound = SEARCH_UNSCORED;
             return;
         }
     }
 
+    result.status = SEARCH_MOVE;
+    result.has_move = true;
+    result.best_move = root.moves[0];
+    result.pv[0] = result.best_move;
+    result.pv_length = 1;
+    result.bound = SEARCH_UNSCORED;
+    auto interrupted = [&] {
+        result.complete = false;
+        if (canceled && canceled->load(std::memory_order_relaxed)) result.status = SEARCH_CANCELED;
+    };
     if (search_should_stop(&ctx, true)) {
-        result.best_move = root_moves.moves[0];
-        *out_result = result;
+        interrupted();
         return;
     }
 
-    if (local_limits.use_kpk && kpk::bestMove(*pos, root_moves, result)) {
+    if (!limits->root_moves && limits->use_book && !claim_available && root_repeats == 1 &&
+        opening_book_pick_move(pos, limits->vary_opening || limits->randomness > 0, &result.best_move, rng)) {
+        auto next = *pos;
+        engine_apply_move(&next, result.best_move);
+        result.pv[0] = result.best_move;
+        result.score = -evaluate_for_side(&next);
+        result.source = SEARCH_BOOK;
+        return;
+    }
+    if (limits->use_kpk && kpk::bestMove(*pos, root, result)) {
         result.stats.tablebase_hits = 1;
-        *out_result = result;
+        result.source = SEARCH_TABLEBASE;
+        result.score_kind = SEARCH_SCORE_TABLEBASE;
+        result.bound = result.score == 0 ? SEARCH_EXACT : result.score > 0 ? SEARCH_LOWER : SEARCH_UPPER;
+        result.pv[0] = result.best_move;
+        if (claim_available && result.score <= 0) claim();
         return;
     }
 
-    for (int i = 0; i < MAX_MOVES; ++i) {
-        root_scores[i] = -INF_SCORE;
-    }
+    ctx.pv = std::make_unique<PrincipalLine[]>(MAX_SEARCH_PLY);
+    sort_moves(pos, &root, Move{}, &ctx, 0, false);
+    result.best_move = root.moves[0];
+    result.pv[0] = result.best_move;
+    int previous_scores[MAX_MOVES];
+    std::fill_n(previous_scores, MAX_MOVES, -INF_SCORE);
+    const bool varied = limits->randomness > 0;
+    std::vector<PrincipalLine> variations(varied ? root.count : 0);
 
-    sort_moves(pos, &root_moves, Move{}, &ctx, 0, false);
-    best_move = root_moves.moves[0];
+    for (int depth = 1; depth <= ctx.limits.depth && !search_should_stop(&ctx, true); ++depth) {
+        const auto move_entry = ctx.table[root_key & ctx.table_mask];
+        const Move tt_move = move_entry.generation && move_entry.key == root_key ? move_entry.best_move : Move{};
+        int window = ASPIRATION_BASE_WINDOW + depth * 8;
+        bool aspiration = !varied && depth >= ASPIRATION_MIN_DEPTH && std::abs(result.score) < MATE_BOUND;
 
-    for (int depth = 1; depth <= local_limits.depth; ++depth) {
-        Move tt_move{};
-        TTEntry* root_entry = &ctx.table[root_key & ctx.table_mask];
-        int aspiration_window = ASPIRATION_BASE_WINDOW + (depth * 8);
-        bool use_aspiration = (depth >= ASPIRATION_MIN_DEPTH &&
-                               best_score > -MATE_BOUND &&
-                               best_score < MATE_BOUND);
-        int alpha = -INF_SCORE;
-        int beta = INF_SCORE;
-        bool depth_completed = false;
-        int depth_completed_score = -INF_SCORE;
-        Move depth_completed_move = root_moves.moves[0];
+        for (;;) {
+            auto moves = root;
+            sort_moves(pos, &moves, tt_move, &ctx, 0, false);
+            if (depth > 1) sort_root_moves_by_previous_scores(&moves, &root, previous_scores);
 
-        if (search_should_stop(&ctx, true)) {
-            break;
-        }
+            const int lower = aspiration ? result.score - window : -INF_SCORE;
+            const int upper = aspiration ? result.score + window : INF_SCORE;
+            int alpha = lower, best = -INF_SCORE;
+            PrincipalLine best_line{};
+            int scores[MAX_MOVES];
+            std::fill_n(scores, root.count, -INF_SCORE);
 
-        if (root_entry->generation && root_entry->key == root_key) {
-            tt_move = root_entry->best_move;
-        }
-
-        if (use_aspiration) {
-            alpha = best_score - aspiration_window;
-            beta = best_score + aspiration_window;
-
-            if (alpha < -INF_SCORE) {
-                alpha = -INF_SCORE;
-            }
-            if (beta > INF_SCORE) {
-                beta = INF_SCORE;
-            }
-        }
-
-        while (true) {
-            MoveList depth_moves = root_moves;
-            int depth_best_score = -INF_SCORE;
-            Move depth_best_move = depth_moves.moves[0];
-            bool completed = false;
-            int search_alpha = alpha;
-            int search_beta = beta;
-
-            sort_moves(pos, &depth_moves, tt_move, &ctx, 0, false);
-            if (depth > 1) {
-                sort_root_moves_by_previous_scores(&depth_moves, &root_moves, root_scores);
-            }
-
-            for (int i = 0; i < depth_moves.count; ++i) {
-                if (search_should_stop(&ctx, true)) break;
-                Position next = *pos;
+            for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
+                const auto move = moves.moves[i];
+                auto next = *pos;
+                engine_apply_move(&next, move);
                 int score;
-
-                if (!engine_apply_move(&next, depth_moves.moves[i])) {
-                    continue;
-                }
-
-                if (i == 0) {
-                    score = -negamax(&next, depth - 1, -search_beta, -search_alpha, 1, &ctx);
+                if (varied || i == 0) {
+                    score = -negamax(&next, depth - 1, -upper, varied ? INF_SCORE : -alpha, 1, &ctx);
                 } else {
-                    score = -negamax(&next, depth - 1, -search_alpha - 1, -search_alpha, 1, &ctx);
-                    if (!ctx.stop && score > search_alpha && score < search_beta) {
-                        score = -negamax(&next, depth - 1, -search_beta, -search_alpha, 1, &ctx);
-                    }
+                    score = -negamax(&next, depth - 1, -alpha - 1, -alpha, 1, &ctx);
+                    if (!ctx.stop && score > alpha && score < upper)
+                        score = -negamax(&next, depth - 1, -upper, -alpha, 1, &ctx);
                 }
-                if (ctx.stop) {
-                    break;
-                }
+                if (ctx.stop) break;
 
-                completed = true;
-
-                for (int m = 0; m < root_moves.count; ++m) {
-                    if (move_same(root_moves.moves[m], depth_moves.moves[i])) {
-                        root_scores[m] = score;
-                        break;
-                    }
+                const auto original = std::find_if(root.moves, root.moves + root.count,
+                    [&](Move candidate) { return move_same(move, candidate); }) - root.moves;
+                scores[original] = score;
+                if (varied) variations[original] = prepend_move(move, ctx.pv[1], 0);
+                if (score > best) {
+                    best = score;
+                    best_line = prepend_move(move, ctx.pv[1], 0);
                 }
-
-                if (score > depth_best_score) {
-                    depth_best_score = score;
-                    depth_best_move = depth_moves.moves[i];
-                }
-
-                if (score > search_alpha) {
-                    search_alpha = score;
-                }
-
-                if (search_alpha >= search_beta) {
-                    break;
-                }
+                alpha = std::max(alpha, score);
+                if (alpha >= upper) break;
             }
 
-            if (ctx.stop || !completed) {
-                depth_completed = false;
-                break;
-            }
-
-            depth_completed = true;
-            depth_completed_score = depth_best_score;
-            depth_completed_move = depth_best_move;
-
-            if (!use_aspiration) {
-                break;
-            }
-
-            if (depth_best_score <= alpha || depth_best_score >= beta) {
+            if (ctx.stop || best_line.length == 0) break;
+            if (aspiration && (best <= lower || best >= upper)) {
                 ++ctx.stats.aspiration_retries;
-                aspiration_window *= 2;
-                if (aspiration_window > ASPIRATION_MAX_WINDOW) {
-                    use_aspiration = false;
-                    alpha = -INF_SCORE;
-                    beta = INF_SCORE;
-                    continue;
-                }
-
-                alpha = best_score - aspiration_window;
-                beta = best_score + aspiration_window;
-                if (alpha < -INF_SCORE) {
-                    alpha = -INF_SCORE;
-                }
-                if (beta > INF_SCORE) {
-                    beta = INF_SCORE;
-                }
+                window *= 2;
+                aspiration = window <= ASPIRATION_MAX_WINDOW;
                 continue;
             }
 
-            break;
-        }
-
-        if (ctx.stop || !depth_completed) {
-            break;
-        }
-
-        best_score = depth_completed_score;
-        best_move = depth_completed_move;
-        result.depth_reached = depth;
-        if (report) {
-            result.best_move = best_move;
-            result.score = best_score;
-            result.nodes = ctx.nodes;
-            result.stats = ctx.stats;
-            report(result);
-        }
-        if (best_score >= MATE_BOUND && MATE_SCORE - best_score <= depth) break;
-    }
-
-    if (!ctx.stop &&
-        local_limits.randomness > 0 &&
-        root_moves.count > 1 &&
-        best_score > -MATE_BOUND &&
-        best_score < MATE_BOUND) {
-        Move candidates[MAX_MOVES];
-        int candidate_count = 0;
-
-        for (int i = 0; i < root_moves.count; ++i) {
-            if (root_scores[i] > -INF_SCORE / 2 &&
-                root_scores[i] >= (best_score - local_limits.randomness)) {
-                candidates[candidate_count++] = root_moves.moves[i];
+            std::copy_n(scores, root.count, previous_scores);
+            if (!limits->root_moves && !claim_available) {
+                auto& entry = ctx.table[root_key & ctx.table_mask];
+                if (entry.key != root_key || entry.depth <= depth || entry.generation != ctx.generation)
+                    entry = {root_key, depth, score_to_tt(best, 0), ctx.generation, TT_FLAG_EXACT, best_line.moves[0]};
             }
+            if (varied && std::abs(best) < MATE_BOUND) {
+                int candidates[MAX_MOVES], count = 0;
+                for (int i = 0; i < root.count; ++i)
+                    if (scores[i] >= best - std::min(limits->randomness, INF_SCORE) && (!claim_available || scores[i] > 0))
+                        candidates[count++] = i;
+                if (count > 1) {
+                    const int chosen = candidates[std::uniform_int_distribution<int>(0, count - 1)(rng)];
+                    best = scores[chosen];
+                    best_line = variations[chosen];
+                }
+            }
+            result.depth_reached = depth;
+            result.best_move = best_line.moves[0];
+            result.score = best;
+            result.score_kind = score_kind(best);
+            result.bound = SEARCH_EXACT;
+            set_line(result, best_line);
+            if (report) {
+                result.nodes = ctx.nodes;
+                result.stats = ctx.stats;
+                report(result);
+            }
+            break;
         }
 
-        if (candidate_count > 1) {
-            best_move = candidates[rand() % candidate_count];
-        }
+        if (result.score >= MATE_BOUND && MATE_SCORE - result.score <= depth) break;
     }
 
-    if (best_score == -INF_SCORE) {
-        Position next = *pos;
-        if (engine_apply_move(&next, best_move)) {
-            best_score = -evaluate_for_side(&next);
-        } else {
-            best_score = 0;
-        }
-    }
-
-    result.best_move = best_move;
-    result.score = best_score;
     result.nodes = ctx.nodes;
     result.stats = ctx.stats;
-
-    *out_result = result;
+    if (ctx.stop) interrupted();
+    if (result.status != SEARCH_CANCELED && claim_available && result.depth_reached > 0 && result.score <= 0)
+        claim();
 }
+
 
 namespace {
 double expected_points(int score)

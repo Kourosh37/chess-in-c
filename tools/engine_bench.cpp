@@ -364,6 +364,50 @@ static int run_rules_suite() {
     loaded = position_set_from_fen(&first, "7k/6Q1/5K2/8/8/8/8/8 b - - 150 50");
     if (loaded) search_best_move(&first, &limits, &result);
     report("Checkmate takes precedence at halfmove 150", loaded && result.score < -200000);
+    report("Checkmate is explicitly terminal", result.status == SEARCH_CHECKMATE &&
+           result.score_kind == SEARCH_SCORE_MATE && !result.has_move);
+    loaded = position_set_from_fen(&first, "7k/8/8/8/8/1B6/8/K7 w - - 0 50");
+    if (loaded) search_best_move(&first, &limits, &result);
+    report("Automatic draw is terminal without a placeholder move",
+           loaded && result.status == SEARCH_AUTOMATIC_DRAW && !result.has_move);
+
+    loaded = position_set_from_fen(&first, "6k1/7q/8/8/8/8/8/K7 w - - 99 50");
+    if (loaded) search_best_move(&first, &limits, &result);
+    auto announced = first;
+    report("A lost position can claim with an announced legal move",
+           loaded && result.status == SEARCH_CLAIM_DRAW && result.claim_by_move && !result.has_move &&
+           engine_make_move(&announced, result.announced_move) && announced.halfmove_clock == 100);
+
+    loaded = position_set_from_fen(&first, "7k/8/5KQ1/8/8/8/8/8 w - - 100 50");
+    if (loaded) search_best_move(&first, &limits, &result);
+    report("Winning mate is preferred to an available draw claim",
+           loaded && result.status == SEARCH_MOVE && result.has_move && result.score == EngineMateScore - 1);
+
+    position_set_start(&first);
+    limits.use_book = false;
+    limits.max_nodes = 1;
+    search_best_move(&first, &limits, &result);
+    auto next = first;
+    report("Tiny node budget leaves a legal incomplete fallback",
+           result.status == SEARCH_MOVE && !result.complete && result.nodes == 1 &&
+           result.has_move && engine_make_move(&next, result.best_move));
+    const std::atomic_bool canceled{true};
+    search_best_move_cancelable(&first, &limits, &result, &canceled);
+    next = first;
+    report("Canceled search is distinguished from exhausting the budget",
+           result.status == SEARCH_CANCELED && !result.complete && result.has_move &&
+           engine_make_move(&next, result.best_move));
+
+    limits.max_nodes = 0;
+    limits.depth = 2;
+    limits.randomness = 80;
+    search_best_move(&first, &limits, &result);
+    next = first;
+    bool valid_pv = result.pv_length >= 2 && result.pv[0].from == result.best_move.from &&
+        result.pv[0].to == result.best_move.to;
+    for (int i = 0; i < result.pv_length; ++i) valid_pv &= engine_make_move(&next, result.pv[i]);
+    report("Selected root and principal variation stay coherent with move variety",
+           valid_pv && result.bound == SEARCH_EXACT);
     printf("\n");
     return failures;
 }
@@ -377,11 +421,10 @@ static int run_opening_suite(void) {
         {"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
          {"c7c5", "e7e5", "e7e6", "c7c6"}}
     };
-    const SearchLimits limits = {2, 0, 0, true};
+    SearchLimits limits = {2, 0, 0, true};
     int failures = 0;
 
     printf("== Opening Book Suite ==\n");
-    srand(37);
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         Position pos;
         bool seen[4] = {false};
@@ -394,6 +437,7 @@ static int run_opening_suite(void) {
         }
 
         for (int attempt = 0; attempt < 64; ++attempt) {
+            limits.seed = 37 + attempt;
             Position next = pos;
             SearchResult result;
             char uci[6];
@@ -555,7 +599,7 @@ static int run_position_bench(int argc, char** argv)
                 std::chrono::steady_clock::now() - start).count();
 
             char best[6] = "0000";
-            if (result.best_move.from != result.best_move.to) move_to_uci(result.best_move, best);
+            if (result.has_move) move_to_uci(result.best_move, best);
             const auto& stats = result.stats;
             const auto nps = micros > 0 ? uint64_t(1000000.0 * result.nodes / micros) : 0;
             if (json) {
@@ -575,7 +619,15 @@ static int run_position_bench(int argc, char** argv)
                           << ",\"aspiration_retries\":" << stats.aspiration_retries
                           << ",\"lmr_researches\":" << stats.lmr_researches << ",\"null_attempts\":" << stats.null_attempts
                           << ",\"null_cutoffs\":" << stats.null_cutoffs
-                          << ",\"tablebase_hits\":" << stats.tablebase_hits << "}\n";
+                          << ",\"tablebase_hits\":" << stats.tablebase_hits << ",\"status\":" << int(result.status)
+                          << ",\"score_kind\":" << int(result.score_kind) << ",\"bound\":" << int(result.bound)
+                          << ",\"complete\":" << (result.complete ? "true" : "false") << ",\"pv\":[";
+                for (int i = 0; i < result.pv_length; ++i) {
+                    char uci[6];
+                    move_to_uci(result.pv[i], uci);
+                    std::cout << (i ? "," : "") << std::quoted(uci);
+                }
+                std::cout << "]}\n";
             } else {
                 std::cout << best << " score " << result.score << " depth " << result.depth_reached
                           << " seldepth " << stats.seldepth << " nodes " << result.nodes << " nps " << nps << '\n';

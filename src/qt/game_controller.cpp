@@ -3,6 +3,7 @@
 #include "game_record.hpp"
 #include "notation.hpp"
 
+#include <QRandomGenerator>
 #include <QFileInfo>
 #include <QDir>
 
@@ -729,6 +730,7 @@ void GameController::requestAiMove()
     searchActive_ = true;
     aiSearchElapsed_.start();
     SearchLimits limits = app_.ai_limits;
+    if (limits.vary_opening) limits.seed = QRandomGenerator::global()->generate64();
     if (app_has_clock(&app_))
         limits.max_time_ms = std::min(limits.max_time_ms, std::max(1, int(app_.turn_time_remaining * 1000) - aiClockMarginMs));
     std::vector<uint64_t> played(app_.position_history, app_.position_history + app_.position_history_count);
@@ -753,13 +755,19 @@ void GameController::playAiMove()
     }
 
     const auto result = search_.result();
-    if (result.score <= 0 && app_claim_draw(&app_)) {
+    if (result.status == SEARCH_CLAIM_DRAW && app_claim_draw(&app_)) {
         finishTurn();
         emit clockChanged();
         emit boardChanged();
-    } else {
+    } else if (result.status == SEARCH_MOVE && result.has_move) {
         apply(result.best_move);
         requestAiMove();
+    } else if (result.status == SEARCH_CHECKMATE || result.status == SEARCH_STALEMATE ||
+               result.status == SEARCH_AUTOMATIC_DRAW) {
+        app_refresh_legal_moves(&app_);
+        if (finished()) finishTurn();
+        emit clockChanged();
+        emit boardChanged();
     }
 }
 

@@ -170,6 +170,7 @@ private:
         uint64_t remaining[2]{}, increment[2]{}, movesToGo = 0;
         bool hasClock[2]{};
         command.limits.use_book = ownBook_;
+        command.limits.allow_root_claim = false;
         for (size_t i = 1; i < words.size(); ++i) {
             const auto& parameter = words[i];
             if (parameter == "infinite") { command.infinite = true; continue; }
@@ -231,26 +232,33 @@ private:
                     std::chrono::steady_clock::now() - started).count();
                 std::ostringstream line;
                 line << "info depth " << result.depth_reached << " seldepth " << result.stats.seldepth << " score ";
-                if (std::abs(result.score) > EngineMateBound) {
+                if (result.score_kind == SEARCH_SCORE_MATE) {
                     const int plies = EngineMateScore - std::abs(result.score);
                     line << "mate " << ((plies + 1) / 2) * (result.score < 0 ? -1 : 1);
                 } else {
                     line << "cp " << result.score;
                 }
+                if (result.bound == SEARCH_LOWER) line << " lowerbound";
+                if (result.bound == SEARCH_UPPER) line << " upperbound";
                 line << " nodes " << result.nodes << " nps " << result.nodes * 1000 / std::max<int64_t>(1, elapsed)
-                     << " time " << elapsed;
-                if (result.best_move.from != result.best_move.to) line << " pv " << coordinate(result.best_move);
+                     << " time " << elapsed << " tbhits " << result.stats.tablebase_hits;
+                if (result.pv_length) {
+                    line << " pv";
+                    for (int i = 0; i < result.pv_length; ++i) line << ' ' << coordinate(result.pv[i]);
+                }
                 send(line.str());
             };
             const auto count = std::min<size_t>(REVERSIBLE_HISTORY_MAX, history.size());
             SearchResult result{};
             search_best_move_cancelable(&position, &command.limits, &result, &canceled_,
                 history.data() + (history.size() - count), static_cast<int>(count), report);
+            if (result.depth_reached == 0 && result.bound != SEARCH_UNSCORED && result.status != SEARCH_CANCELED)
+                report(result);
             if (command.infinite) {
                 std::unique_lock<std::mutex> lock(stopMutex_);
                 stopped_.wait(lock, [&] { return canceled_.load(); });
             }
-            send("bestmove " + coordinate(result.best_move));
+            send("bestmove " + (result.has_move ? coordinate(result.best_move) : "0000"));
         });
     }
 
