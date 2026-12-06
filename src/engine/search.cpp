@@ -60,6 +60,7 @@ typedef struct SearchContext {
     SearchLimits limits;
     uint64_t start_ms;
     uint64_t nodes;
+    SearchStats stats;
     bool stop;
     const std::atomic_bool* canceled;
     uint8_t generation;
@@ -612,6 +613,10 @@ static int repetitions(const SearchContext* ctx, const Position* pos) {
 /* Periodic timeout check (amortized to avoid expensive clock calls every node). */
 static bool search_should_stop(SearchContext* ctx, bool check_clock = false) {
     if (ctx->stop || (ctx->canceled && ctx->canceled->load(std::memory_order_relaxed))) {
+        ctx->stop = true;
+        return true;
+    }
+    if (ctx->limits.max_nodes && ctx->nodes >= ctx->limits.max_nodes) {
         ctx->stop = true;
         return true;
     }
@@ -1326,9 +1331,11 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         return alpha;
     }
 
-    if (depth <= 0) {
+    if (depth <= 0)
         return quiescence(pos, alpha, beta, ply, 0, ctx);
-    }
+    ++ctx->nodes;
+    ++ctx->stats.normal_nodes;
+    ctx->stats.seldepth = std::max(ctx->stats.seldepth, ply);
 
     in_check = engine_in_check(pos, pos->side_to_move);
     generate_legal_moves(pos, &moves);
@@ -1339,7 +1346,10 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
     if (may_claim && beta <= 0) return 0;
     if (may_claim && alpha < 0) alpha = 0;
     int exact;
-    if (exact_kpk_score(pos, exact)) return may_claim && exact < 0 ? 0 : exact;
+    if (ctx->limits.use_kpk && exact_kpk_score(pos, exact)) {
+        ++ctx->stats.tablebase_hits;
+        return may_claim && exact < 0 ? 0 : exact;
+    }
 
     alpha_orig = alpha;
     beta_orig = beta;
@@ -1352,21 +1362,22 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         return evaluate_for_side(pos);
     }
 
-    ctx->nodes++;
-
     if (ctx->path_len < MAX_HISTORY_PLY) {
         push_position(ctx, pos->zobrist_key);
         pushed = true;
     }
 
     entry = &ctx->table[key & ctx->table_mask];
-    if (entry->key == key) {
+    ++ctx->stats.tt_probes;
+    if (entry->generation && entry->key == key) {
+        ++ctx->stats.tt_hits;
         const int tt_score = score_from_tt(entry->score, ply);
         tt_move = entry->best_move;
         if (!ctx->null_ancestor && entry->depth >= depth &&
             (entry->flag == TT_FLAG_EXACT ||
              (entry->flag == TT_FLAG_LOWER && tt_score >= beta) ||
              (entry->flag == TT_FLAG_UPPER && tt_score <= alpha))) {
+            ++ctx->stats.tt_cutoffs;
             result = tt_score;
             goto cleanup;
         }
@@ -1389,11 +1400,13 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         null_pos.side_to_move = null_pos.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
         null_pos.en_passant_square = -1;
         null_pos.zobrist_key = position_compute_zobrist(&null_pos);
+        ++ctx->stats.null_attempts;
         ++ctx->null_ancestor;
         const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx);
         --ctx->null_ancestor;
         if (ctx->stop) goto cleanup;
         if (score >= beta) {
+            ++ctx->stats.null_cutoffs;
             result = beta;
             goto cleanup;
         }
@@ -1457,8 +1470,10 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         } else {
             score = -negamax(&next, child_depth, -alpha - 1, -alpha, ply + 1, ctx);
             if (!ctx->stop && score > alpha && score < beta) {
+                ctx->stats.lmr_researches += child_depth != depth - 1;
                 score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
             } else if (!ctx->stop && child_depth != (depth - 1) && score > alpha) {
+                ++ctx->stats.lmr_researches;
                 score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
             }
         }
@@ -1482,6 +1497,9 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         }
 
         if (alpha >= beta) {
+            ++ctx->stats.beta_cutoffs;
+            ctx->stats.first_move_cutoffs += i == 0;
+            ctx->stats.cutoff_move_index_sum += i;
             update_cutoff_heuristics(ctx, pos, move, quiet_tried, quiet_count, depth, ply);
             break;
         }
@@ -1535,26 +1553,30 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
         return 0;
     }
 
+    ++ctx->nodes;
+    ++ctx->stats.qnodes;
+    ctx->stats.seldepth = std::max(ctx->stats.seldepth, ply);
     in_check = engine_in_check(pos, pos->side_to_move);
     const int repeat_count = repetitions(ctx, pos);
     const bool may_claim = pos->halfmove_clock >= 100 || repeat_count >= 3;
     int exact = 0;
     const bool forced_draw = pos->halfmove_clock >= 150 || repeat_count >= 5 ||
                              engine_dead_material(pos) || (may_claim && beta <= 0);
-    const bool table_score = exact_kpk_score(pos, exact);
+    const bool table_score = ctx->limits.use_kpk && exact_kpk_score(pos, exact);
     stand_pat = in_check ? -INF_SCORE : evaluate_for_side(pos);
     if (forced_draw || table_score || stand_pat >= beta || ply >= MAX_SEARCH_PLY - 1) {
         if (!engine_has_legal_move(pos)) return in_check ? -MATE_SCORE + ply : 0;
-        ++ctx->nodes;
         if (forced_draw) return 0;
-        if (table_score) return may_claim && exact < 0 ? 0 : exact;
+        if (table_score) {
+            ++ctx->stats.tablebase_hits;
+            return may_claim && exact < 0 ? 0 : exact;
+        }
         return in_check ? evaluate_for_side(pos) : stand_pat;
     }
 
     generate_legal_moves(pos, &moves);
     if (!moves.count) return in_check ? -MATE_SCORE + ply : 0;
 
-    ++ctx->nodes;
     if (ctx->path_len < MAX_HISTORY_PLY) {
         push_position(ctx, pos->zobrist_key);
         pushed = true;
@@ -1630,7 +1652,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
                                  SearchResult* out_result, const std::atomic_bool* canceled,
                                  const uint64_t* history, int history_count) {
     SearchLimits local_limits;
-    SearchContext ctx;
+    SearchContext ctx{};
     MoveList root_moves;
     SearchResult result;
     Move best_move;
@@ -1652,7 +1674,6 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         local_limits.randomness = 0;
     }
 
-    memset(&ctx, 0, sizeof(ctx));
     ctx.limits = local_limits;
     ctx.table = g_tt;
     ctx.table_mask = TT_SIZE - 1;
@@ -1678,7 +1699,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         return;
     }
 
-    if (root_repeats == 1 && opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
+    if (local_limits.use_book && root_repeats == 1 && opening_book_pick_move(pos, local_limits.vary_opening || local_limits.randomness > 0,
                                &result.best_move)) {
         Position next = *pos;
         if (engine_apply_move(&next, result.best_move)) {
@@ -1706,7 +1727,8 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
         return;
     }
 
-    if (kpk::bestMove(*pos, root_moves, result)) {
+    if (local_limits.use_kpk && kpk::bestMove(*pos, root_moves, result)) {
+        result.stats.tablebase_hits = 1;
         *out_result = result;
         return;
     }
@@ -1735,7 +1757,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
             break;
         }
 
-        if (root_entry->key == root_key) {
+        if (root_entry->generation && root_entry->key == root_key) {
             tt_move = root_entry->best_move;
         }
 
@@ -1822,6 +1844,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
             }
 
             if (depth_best_score <= alpha || depth_best_score >= beta) {
+                ++ctx.stats.aspiration_retries;
                 aspiration_window *= 2;
                 if (aspiration_window > ASPIRATION_MAX_WINDOW) {
                     use_aspiration = false;
@@ -1886,6 +1909,7 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
     result.best_move = best_move;
     result.score = best_score;
     result.nodes = ctx.nodes;
+    result.stats = ctx.stats;
 
     *out_result = result;
 }

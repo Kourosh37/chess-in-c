@@ -5,11 +5,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <sys/time.h>
-#endif
+#include <charconv>
+#include <chrono>
+#include <climits>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <string>
+#include <string_view>
 
 typedef struct PerftCase {
     const char* name;
@@ -127,15 +130,9 @@ static const TacticalCase g_tactical_cases[] = {
     }
 };
 
-/* Portable monotonic-ish millisecond clock for benchmark reporting. */
-static uint64_t now_ms(void) {
-#ifdef _WIN32
-    return (uint64_t)GetTickCount64();
-#else
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    return (uint64_t)tv.tv_sec * 1000ULL + (uint64_t)(tv.tv_usec / 1000ULL);
-#endif
+static uint64_t now_ms() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
 /* Returns nodes count for one legal perft subtree. */
@@ -435,11 +432,134 @@ static int run_move_review_suite() {
     return failures;
 }
 
+static bool parse_number(std::string_view text, uint64_t& value)
+{
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+    return parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size();
+}
+
+static int run_position_bench(int argc, char** argv)
+{
+    SearchLimits limits{5, 0, 0, false};
+    limits.use_book = limits.use_kpk = false;
+    std::string fen, suite;
+    bool json = false, divide = false;
+    int perft = 0, repeats = 1;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view option = argv[i];
+        if (option == "--json") { json = true; continue; }
+        if (option == "--book") { limits.use_book = true; continue; }
+        if (option == "--kpk") { limits.use_kpk = true; continue; }
+        if (i + 1 == argc) return 2;
+        const std::string_view operand = argv[++i];
+        if (option == "--fen") { fen = operand; continue; }
+        if (option == "--suite") { suite = operand; continue; }
+        uint64_t value = 0;
+        if (!parse_number(operand, value) || !value) return 2;
+        if (option == "--nodes") limits.max_nodes = value;
+        else if (option == "--depth" && value <= 18) limits.depth = int(value);
+        else if (option == "--movetime" && value <= INT_MAX) limits.max_time_ms = int(value);
+        else if (option == "--repeat" && value <= 100) repeats = int(value);
+        else if ((option == "--perft" || option == "--divide") && value <= 12) {
+            perft = int(value);
+            divide = option == "--divide";
+        } else return 2;
+    }
+    if (!fen.empty() && !suite.empty()) return 2;
+    std::vector<std::string> fens;
+    if (!suite.empty()) {
+        std::ifstream input(suite);
+        for (std::string line; std::getline(input, line);)
+            if (!line.empty() && line.front() != '#') fens.push_back(line);
+        if (!input.eof() || fens.empty()) {
+            std::cerr << "Could not read position suite: " << suite << '\n';
+            return 2;
+        }
+    } else {
+        fens.push_back(fen.empty()
+            ? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" : fen);
+    }
+
+    for (const auto& test : fens) {
+        Position position{};
+        if (!position_set_from_fen(&position, test.c_str())) {
+            std::cerr << "Invalid FEN: " << test << '\n';
+            return 2;
+        }
+        for (int run = 1; run <= repeats; ++run) {
+            engine_reset_transposition_table();
+            if (perft) {
+                if (divide) {
+                    MoveList legal;
+                    generate_legal_moves(&position, &legal);
+                    uint64_t total = 0;
+                    for (int i = 0; i < legal.count; ++i) {
+                        auto next = position;
+                        const auto move = legal.moves[i];
+                        engine_apply_move(&next, move);
+                        const auto count = perft_recursive(&next, perft - 1);
+                        total += count;
+                        char uci[6];
+                        move_to_uci(move, uci);
+                        if (json)
+                            std::cout << "{\"move\":\"" << uci << "\",\"nodes\":" << count << "}\n";
+                        else
+                            std::cout << uci << ' ' << count << '\n';
+                    }
+                    if (json) std::cout << "{\"total\":" << total << "}\n";
+                    else std::cout << "total " << total << '\n';
+                } else {
+                    const auto nodes = perft_recursive(&position, perft);
+                    if (json) std::cout << "{\"depth\":" << perft << ",\"nodes\":" << nodes << "}\n";
+                    else std::cout << nodes << '\n';
+                }
+                continue;
+            }
+
+            SearchResult result{};
+            const auto start = std::chrono::steady_clock::now();
+            search_best_move(&position, &limits, &result);
+            const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - start).count();
+
+            char best[6] = "0000";
+            if (result.best_move.from != result.best_move.to) move_to_uci(result.best_move, best);
+            const auto& stats = result.stats;
+            const auto nps = micros > 0 ? uint64_t(1000000.0 * result.nodes / micros) : 0;
+            if (json) {
+                std::cout << "{\"fen\":" << std::quoted(test) << ",\"run\":" << run
+                          << ",\"requested_depth\":" << limits.depth << ",\"node_limit\":" << limits.max_nodes
+                          << ",\"movetime_ms\":" << limits.max_time_ms << ",\"book\":" << (limits.use_book ? "true" : "false")
+                          << ",\"kpk\":" << (limits.use_kpk ? "true" : "false") << ",\"threads\":1"
+                          << ",\"node_convention\":\"recursive positions entered, excluding the root\""
+                          << ",\"bestmove\":\"" << best << "\",\"score\":" << result.score
+                          << ",\"depth\":" << result.depth_reached << ",\"seldepth\":" << stats.seldepth
+                          << ",\"time_us\":" << micros << ",\"nodes\":" << result.nodes << ",\"nps\":" << nps
+                          << ",\"normal_nodes\":" << stats.normal_nodes << ",\"qnodes\":" << stats.qnodes
+                          << ",\"tt_probes\":" << stats.tt_probes << ",\"tt_hits\":" << stats.tt_hits
+                          << ",\"tt_cutoffs\":" << stats.tt_cutoffs << ",\"beta_cutoffs\":" << stats.beta_cutoffs
+                          << ",\"first_move_cutoffs\":" << stats.first_move_cutoffs
+                          << ",\"cutoff_move_index_sum\":" << stats.cutoff_move_index_sum
+                          << ",\"aspiration_retries\":" << stats.aspiration_retries
+                          << ",\"lmr_researches\":" << stats.lmr_researches << ",\"null_attempts\":" << stats.null_attempts
+                          << ",\"null_cutoffs\":" << stats.null_cutoffs
+                          << ",\"tablebase_hits\":" << stats.tablebase_hits << "}\n";
+            } else {
+                std::cout << best << " score " << result.score << " depth " << result.depth_reached
+                          << " seldepth " << stats.seldepth << " nodes " << result.nodes << " nps " << nps << '\n';
+            }
+        }
+    }
+    return 0;
+}
+
 static void print_usage(const char* exe_name) {
     printf("Usage: %s [--quick] [--perft] [--tactics]\n", exe_name);
     printf("  --quick   Run reduced perft depths (faster)\n");
     printf("  --perft   Run only perft suite\n");
     printf("  --tactics Run tactical and opening book suites\n");
+    printf("  [--fen FEN | --suite FILE] [--depth N] [--nodes N] [--movetime MS]\n");
+    printf("  [--perft N | --divide N] [--repeat N] [--json] [--book] [--kpk]\n");
 }
 
 int main(int argc, char** argv) {
@@ -450,6 +570,17 @@ int main(int argc, char** argv) {
 
     engine_init();
     engine_reset_transposition_table();
+
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--fen" || arg == "--suite" || arg == "--depth" || arg == "--nodes" ||
+            arg == "--movetime" || arg == "--divide" || arg == "--json" || arg == "--repeat" ||
+            arg == "--book" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
+            const int code = run_position_bench(argc, argv);
+            if (code) std::cerr << "Invalid benchmark arguments (see --help).\n";
+            return code;
+        }
+    }
 
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--quick") == 0) {

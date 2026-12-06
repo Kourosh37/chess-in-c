@@ -112,7 +112,27 @@ typedef struct SearchLimits {
     int max_time_ms;
     int randomness;
     bool vary_opening;
+    uint64_t max_nodes = 0;
+    bool use_book = true;
+    bool use_kpk = true;
 } SearchLimits;
+
+typedef struct SearchStats {
+    uint64_t normal_nodes;
+    uint64_t qnodes;
+    uint64_t tt_probes;
+    uint64_t tt_hits;
+    uint64_t tt_cutoffs;
+    uint64_t beta_cutoffs;
+    uint64_t first_move_cutoffs;
+    uint64_t cutoff_move_index_sum;
+    uint64_t aspiration_retries;
+    uint64_t lmr_researches;
+    uint64_t null_attempts;
+    uint64_t null_cutoffs;
+    uint64_t tablebase_hits;
+    int seldepth;
+} SearchStats;
 
 /* Search output payload for GUI and logging. */
 typedef struct SearchResult {
@@ -120,6 +140,7 @@ typedef struct SearchResult {
     int score;
     int depth_reached;
     uint64_t nodes;
+    SearchStats stats;
 } SearchResult;
 
 /* Persisted user profile (local file-backed storage). */
