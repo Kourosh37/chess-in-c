@@ -97,6 +97,8 @@ char piece_to_char(Side side, PieceType piece);
 
 /* Move generation and application. */
 void generate_legal_moves(const Position* pos, MoveList* list);
+/* Captures and all promotions, or every legal evasion when in check. */
+void generate_tactical_moves(const Position* pos, MoveList* list);
 bool engine_has_legal_move(const Position* pos);
 /* Fast path for a canonical move from the generator. External coordinates should
  * go through engine_make_move, which checks geometry and king safety.

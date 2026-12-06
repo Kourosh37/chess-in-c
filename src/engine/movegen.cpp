@@ -80,7 +80,7 @@ static void add_promotion_moves(MoveList* list, uint8_t from, uint8_t to, uint8_
 }
 
 /* Generates all pseudo-legal pawn moves for one side. */
-static void generate_pawn_moves(const Position* pos, Side us, MoveList* list) {
+static void generate_pawn_moves(const Position* pos, Side us, MoveList* list, bool tactical) {
     Side them = (us == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
     Bitboard pawns = pos->pieces[us][PIECE_PAWN];
 
@@ -96,7 +96,7 @@ static void generate_pawn_moves(const Position* pos, Side us, MoveList* list) {
 
                 if ((forward >> 3) == promote_rank) {
                     add_promotion_moves(list, (uint8_t)from, (uint8_t)forward, MOVE_FLAG_NONE);
-                } else {
+                } else if (!tactical) {
                     add_move(list, (uint8_t)from, (uint8_t)forward, MOVE_FLAG_NONE, PIECE_NONE);
 
                     {
@@ -153,13 +153,14 @@ static void generate_pawn_moves(const Position* pos, Side us, MoveList* list) {
 }
 
 /* Generates all pseudo-legal knight moves for one side. */
-static void generate_knight_moves(const Position* pos, Side us, MoveList* list) {
+static void generate_knight_moves(const Position* pos, Side us, MoveList* list, bool tactical) {
     Side them = (us == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
     Bitboard knights = pos->pieces[us][PIECE_KNIGHT];
 
     while (knights != 0ULL) {
         int from = pop_lsb(&knights);
-        Bitboard attacks = engine_get_knight_attacks(from) & ~pos->occupied[us];
+        Bitboard attacks = engine_get_knight_attacks(from) &
+            (tactical ? pos->occupied[them] : ~pos->occupied[us]);
 
         while (attacks != 0ULL) {
             int to = pop_lsb(&attacks);
@@ -170,7 +171,7 @@ static void generate_knight_moves(const Position* pos, Side us, MoveList* list) 
 }
 
 /* Generates pseudo-legal sliding moves for bishops/rooks/queens. */
-static void generate_slider_moves(const Position* pos, Side us, PieceType piece, MoveList* list) {
+static void generate_slider_moves(const Position* pos, Side us, PieceType piece, MoveList* list, bool tactical) {
     Side them = (us == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
     Bitboard sliders = pos->pieces[us][piece];
 
@@ -187,7 +188,7 @@ static void generate_slider_moves(const Position* pos, Side us, PieceType piece,
                       engine_get_rook_attacks(from, pos->all_occupied);
         }
 
-        attacks &= ~pos->occupied[us];
+        attacks &= tactical ? pos->occupied[them] : ~pos->occupied[us];
 
         while (attacks != 0ULL) {
             int to = pop_lsb(&attacks);
@@ -198,7 +199,7 @@ static void generate_slider_moves(const Position* pos, Side us, PieceType piece,
 }
 
 /* Generates pseudo-legal king moves, including castling checks. */
-static void generate_king_moves(const Position* pos, Side us, MoveList* list) {
+static void generate_king_moves(const Position* pos, Side us, MoveList* list, bool tactical) {
     Side them = (us == SIDE_WHITE) ? SIDE_BLACK : SIDE_WHITE;
     Bitboard king = pos->pieces[us][PIECE_KING];
     int from = 0;
@@ -210,13 +211,16 @@ static void generate_king_moves(const Position* pos, Side us, MoveList* list) {
     from = bit_scan_forward(king);
 
     {
-        Bitboard attacks = engine_get_king_attacks(from) & ~pos->occupied[us];
+        Bitboard attacks = engine_get_king_attacks(from) &
+            (tactical ? pos->occupied[them] : ~pos->occupied[us]);
         while (attacks != 0ULL) {
             int to = pop_lsb(&attacks);
             uint8_t flags = ((pos->occupied[them] & bb_square(to)) != 0ULL) ? MOVE_FLAG_CAPTURE : MOVE_FLAG_NONE;
             add_move(list, (uint8_t)from, (uint8_t)to, flags, PIECE_NONE);
         }
     }
+
+    if (tactical) return;
 
     if (us == SIDE_WHITE) {
         if (from == 4 && (pos->castling_rights & CASTLE_WHITE_KING) != 0U) {
@@ -266,16 +270,16 @@ static void generate_king_moves(const Position* pos, Side us, MoveList* list) {
 }
 
 /* Generates pseudo-legal move list before king-safety filtering. */
-static void generate_pseudo_legal_moves(const Position* pos, MoveList* list) {
+static void generate_pseudo_legal_moves(const Position* pos, MoveList* list, bool tactical) {
     Side us = pos->side_to_move;
 
     list->count = 0;
-    generate_pawn_moves(pos, us, list);
-    generate_knight_moves(pos, us, list);
-    generate_slider_moves(pos, us, PIECE_BISHOP, list);
-    generate_slider_moves(pos, us, PIECE_ROOK, list);
-    generate_slider_moves(pos, us, PIECE_QUEEN, list);
-    generate_king_moves(pos, us, list);
+    generate_pawn_moves(pos, us, list, tactical);
+    generate_knight_moves(pos, us, list, tactical);
+    generate_slider_moves(pos, us, PIECE_BISHOP, list, tactical);
+    generate_slider_moves(pos, us, PIECE_ROOK, list, tactical);
+    generate_slider_moves(pos, us, PIECE_QUEEN, list, tactical);
+    generate_king_moves(pos, us, list, tactical);
 }
 
 static constexpr auto castle_rights_by_square = [] {
@@ -502,23 +506,85 @@ void position_state::unmake(Position& position, Move move, const Undo& undo) {
     position.zobrist_key = undo.key;
 }
 
-/* A temporary child used to test king safety doesn't need a position key. */
-static bool filter_legal_moves(const Position* pos, MoveList* list) {
-    MoveList pseudo;
-    generate_pseudo_legal_moves(pos, &pseudo);
+static constexpr auto between = [] {
+    std::array<std::array<Bitboard, BOARD_SQUARES>, BOARD_SQUARES> result{};
+    constexpr int steps[][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+    for (int origin = 0; origin < BOARD_SQUARES; ++origin) {
+        for (const auto& step : steps) {
+            Bitboard ray = 0;
+            for (int file = (origin & 7) + step[0], rank = (origin >> 3) + step[1];
+                 file >= 0 && file < 8 && rank >= 0 && rank < 8;
+                 file += step[0], rank += step[1]) {
+                const int target = rank * 8 + file;
+                result[origin][target] = ray;
+                ray |= UINT64_C(1) << target;
+            }
+        }
+    }
+    return result;
+}();
+
+static bool filter_legal_moves(const Position* pos, MoveList* list, bool tactical = false) {
     if (list) list->count = 0;
+    const auto us = pos->side_to_move;
+    const auto them = us == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const int king = engine_find_king_square(pos, us);
+    if (king < 0) return false;
+    const auto own = pos->occupied[us];
+    const auto opponent = pos->occupied[them];
+    const auto kings = pos->pieces[them][PIECE_KING];
+    const auto queens = pos->pieces[them][PIECE_QUEEN];
+    const auto checkers = engine_attackers_to(pos, king, pos->all_occupied, them);
+    Bitboard evasions = ~UINT64_C(0);
+    if (checkers) {
+        evasions = 0;
+        if (!(checkers & (checkers - 1))) evasions = checkers | between[king][bit_scan_forward(checkers)];
+    }
+
+    // See through our pieces to find hostile sliders. Only a sole piece between
+    // the king and a slider is pinned.
+    Bitboard pinners = (engine_get_rook_attacks(king, opponent) & (pos->pieces[them][PIECE_ROOK] | queens)) |
+                       (engine_get_bishop_attacks(king, opponent) & (pos->pieces[them][PIECE_BISHOP] | queens));
+    Bitboard pinned = 0;
+    Bitboard pin_line[BOARD_SQUARES];
+    while (pinners) {
+        const int slider = pop_lsb(&pinners);
+        const auto line = between[king][slider];
+        const auto blockers = line & own;
+        if (blockers && !(blockers & (blockers - 1))) {
+            pinned |= blockers;
+            pin_line[bit_scan_forward(blockers)] = line | bb_square(slider);
+        }
+    }
+
+    MoveList pseudo;
+    generate_pseudo_legal_moves(pos, &pseudo, tactical && !checkers);
     for (int i = 0; i < pseudo.count; ++i) {
-        Position next = *pos;
-        if (!apply_move_internal(&next, pseudo.moves[i], false) ||
-            engine_in_check(&next, pos->side_to_move)) continue;
+        const auto move = pseudo.moves[i];
+        const auto to = bb_square(move.to);
+        if (kings & to) continue;
+        if (move.flags & (MOVE_FLAG_EN_PASSANT | MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) {
+            auto next = *pos;
+            if (!apply_move_internal(&next, move, false) || engine_in_check(&next, us)) continue;
+        } else if (move.from == king) {
+            const auto occupied = pos->all_occupied & ~(bb_square(king) | to);
+            if (engine_attackers_to(pos, move.to, occupied, them)) continue;
+        } else {
+            if (!(evasions & to)) continue;
+            if ((pinned & bb_square(move.from)) && !(pin_line[move.from] & to)) continue;
+        }
         if (!list) return true;
-        list->moves[list->count++] = pseudo.moves[i];
+        list->moves[list->count++] = move;
     }
     return list && list->count > 0;
 }
 
 void generate_legal_moves(const Position* pos, MoveList* list) {
     filter_legal_moves(pos, list);
+}
+
+void generate_tactical_moves(const Position* pos, MoveList* list) {
+    filter_legal_moves(pos, list, true);
 }
 
 bool engine_has_legal_move(const Position* pos) {

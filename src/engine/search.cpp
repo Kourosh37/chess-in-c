@@ -1605,8 +1605,13 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
         return in_check ? evaluate_for_side(pos) : stand_pat;
     }
 
-    generate_legal_moves(pos, &moves);
-    if (!moves.count) return in_check ? -MATE_SCORE + ply : 0;
+    if (!in_check && qdepth >= 2) {
+        generate_tactical_moves(pos, &moves);
+        if (!moves.count && !engine_has_legal_move(pos)) return 0;
+    } else {
+        generate_legal_moves(pos, &moves);
+        if (!moves.count) return in_check ? -MATE_SCORE + ply : 0;
+    }
 
     if (ctx->path_len < MAX_HISTORY_PLY) {
         push_position(ctx, pos->zobrist_key);
