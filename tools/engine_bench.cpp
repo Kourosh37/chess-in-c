@@ -634,6 +634,7 @@ static int run_position_bench(int argc, char** argv)
                         const auto move = legal.moves[i];
                         if (!engine_apply_move(&next, move) ||
                             (verify && (next.zobrist_key != position_compute_zobrist(&next) ||
+                                        next.pawn_key != position_compute_pawn_key(&next) ||
                                         !position_is_playable(&next)))) {
                             std::cerr << "Illegal or inconsistent child of " << test << '\n';
                             return 1;

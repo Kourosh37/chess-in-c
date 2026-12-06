@@ -6,6 +6,10 @@
 
 namespace position_state {
 
+uint64_t piece_key(Side side, PieceType piece, int square);
+uint64_t state_key(const Position& position);
+void make_null(Position& position);
+
 inline uint8_t encode(Side side, PieceType piece)
 {
     return static_cast<uint8_t>((side << 3) | (piece + 1));

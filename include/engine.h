@@ -68,6 +68,7 @@ bool position_is_playable(const Position* pos);
 bool position_set_perft_fixture(Position* pos, const char* fen);
 void position_refresh_occupancy(Position* pos);
 uint64_t position_compute_zobrist(const Position* pos);
+uint64_t position_compute_pawn_key(const Position* pos);
 
 /* Attack table/ray helpers used by move generation. */
 Bitboard engine_get_knight_attacks(int square);

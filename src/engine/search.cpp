@@ -1425,9 +1425,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         pos->halfmove_clock < 80 && static_eval >= beta + 70) {
         Position null_pos = *pos;
         const int reduction = 2 + (depth >= 7);
-        null_pos.side_to_move = null_pos.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
-        null_pos.en_passant_square = -1;
-        null_pos.zobrist_key = position_compute_zobrist(&null_pos);
+        position_state::make_null(null_pos);
         ++ctx->stats.null_attempts;
         ++ctx->null_ancestor;
         const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx);

@@ -386,6 +386,7 @@ void position_set_empty(Position* pos) {
 
 /* Recomputes side and total occupancy bitboards from piece bitboards. */
 void position_refresh_occupancy(Position* pos) {
+    engine_init();
     pos->occupied[SIDE_WHITE] = 0;
     pos->occupied[SIDE_BLACK] = 0;
     pos->all_occupied = 0;
@@ -398,6 +399,7 @@ void position_refresh_occupancy(Position* pos) {
         }
         pos->all_occupied |= pos->occupied[side];
     }
+    pos->pawn_key = position_compute_pawn_key(pos);
 }
 
 /* Loads standard chess starting position. */
@@ -698,6 +700,33 @@ int engine_repetition_count(uint64_t key, const uint64_t* history, int count) {
     return occurrences;
 }
 
+uint64_t position_state::piece_key(Side side, PieceType piece, int square) {
+    return g_zobrist_piece[side][piece][square];
+}
+
+uint64_t position_state::state_key(const Position& position) {
+    auto key = g_zobrist_castling[position.castling_rights & 0x0F];
+    if (legal_en_passant(&position)) key ^= g_zobrist_ep_file[position.en_passant_square & 7];
+    if (position.side_to_move == SIDE_BLACK) key ^= g_zobrist_side;
+    return key;
+}
+
+void position_state::make_null(Position& position) {
+    position.zobrist_key ^= state_key(position);
+    position.side_to_move = position.side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    position.en_passant_square = -1;
+    position.zobrist_key ^= state_key(position);
+}
+
+uint64_t position_compute_pawn_key(const Position* position) {
+    uint64_t key = 0;
+    for (const Side side : {SIDE_WHITE, SIDE_BLACK}) {
+        auto pawns = position->pieces[side][PIECE_PAWN];
+        while (pawns) key ^= position_state::piece_key(side, PIECE_PAWN, pop_lsb(&pawns));
+    }
+    return key;
+}
+
 /* Computes full zobrist hash for a position snapshot. */
 uint64_t position_compute_zobrist(const Position* pos) {
     uint64_t key = 0ULL;
@@ -712,17 +741,7 @@ uint64_t position_compute_zobrist(const Position* pos) {
         }
     }
 
-    key ^= g_zobrist_castling[pos->castling_rights & 0x0F];
-
-    if (legal_en_passant(pos)) {
-        key ^= g_zobrist_ep_file[pos->en_passant_square & 7];
-    }
-
-    if (pos->side_to_move == SIDE_BLACK) {
-        key ^= g_zobrist_side;
-    }
-
-    return key;
+    return key ^ position_state::state_key(*pos);
 }
 
 /* Lookup helpers for precomputed attack tables. */

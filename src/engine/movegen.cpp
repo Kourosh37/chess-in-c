@@ -1,6 +1,8 @@
 #include "engine.h"
 #include "position_state.hpp"
 
+#include <array>
+
 #include <string.h>
 #ifdef _MSC_VER
 #include <intrin.h>
@@ -276,39 +278,17 @@ static void generate_pseudo_legal_moves(const Position* pos, MoveList* list) {
     generate_king_moves(pos, us, list);
 }
 
-/* Updates castling rights after king/rook moves or rook captures. */
-static void update_castling_rights(Position* pos, Side us, PieceType moved_piece, int from, int to) {
-    if (moved_piece == PIECE_KING) {
-        if (us == SIDE_WHITE) {
-            pos->castling_rights &= (uint8_t)~(CASTLE_WHITE_KING | CASTLE_WHITE_QUEEN);
-        } else {
-            pos->castling_rights &= (uint8_t)~(CASTLE_BLACK_KING | CASTLE_BLACK_QUEEN);
-        }
-    }
-
-    if (moved_piece == PIECE_ROOK) {
-        if (from == 0) {
-            pos->castling_rights &= (uint8_t)~CASTLE_WHITE_QUEEN;
-        } else if (from == 7) {
-            pos->castling_rights &= (uint8_t)~CASTLE_WHITE_KING;
-        } else if (from == 56) {
-            pos->castling_rights &= (uint8_t)~CASTLE_BLACK_QUEEN;
-        } else if (from == 63) {
-            pos->castling_rights &= (uint8_t)~CASTLE_BLACK_KING;
-        }
-    }
-
-    /* Captured rook squares also invalidate corresponding castling rights. */
-    if (to == 0) {
-        pos->castling_rights &= (uint8_t)~CASTLE_WHITE_QUEEN;
-    } else if (to == 7) {
-        pos->castling_rights &= (uint8_t)~CASTLE_WHITE_KING;
-    } else if (to == 56) {
-        pos->castling_rights &= (uint8_t)~CASTLE_BLACK_QUEEN;
-    } else if (to == 63) {
-        pos->castling_rights &= (uint8_t)~CASTLE_BLACK_KING;
-    }
-}
+static constexpr auto castle_rights_by_square = [] {
+    std::array<uint8_t, BOARD_SQUARES> keep{};
+    for (auto& mask : keep) mask = 15;
+    keep[0] &= ~CASTLE_WHITE_QUEEN;
+    keep[4] &= ~(CASTLE_WHITE_KING | CASTLE_WHITE_QUEEN);
+    keep[7] &= ~CASTLE_WHITE_KING;
+    keep[56] &= ~CASTLE_BLACK_QUEEN;
+    keep[60] &= ~(CASTLE_BLACK_KING | CASTLE_BLACK_QUEEN);
+    keep[63] &= ~CASTLE_BLACK_KING;
+    return keep;
+}();
 
 /* Applies move without legality re-check (used by search and legal filtering). */
 static bool apply_move_internal(Position* pos, Move move, bool update_key = true) {
@@ -407,6 +387,14 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
         }
     }
 
+    uint64_t key = update_key ? pos->zobrist_key ^ position_state::state_key(*pos) : 0;
+    auto toggle_key = [&](Side side, PieceType piece, int square) {
+        if (!update_key) return;
+        const auto delta = position_state::piece_key(side, piece, square);
+        key ^= delta;
+        if (piece == PIECE_PAWN) pos->pawn_key ^= delta;
+    };
+
     if (!is_castle && (move.flags & MOVE_FLAG_EN_PASSANT) != 0U) {
         int cap_square = (us == SIDE_WHITE) ? (move.to - 8) : (move.to + 8);
         if (moved_piece != PIECE_PAWN || move.to != pos->en_passant_square ||
@@ -414,6 +402,7 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
             !(pos->pieces[them][PIECE_PAWN] & bb_square(cap_square)) ||
             (pos->all_occupied & bb_square(move.to))) return false;
 
+        toggle_key(them, PIECE_PAWN, cap_square);
         position_state::remove(*pos, them, PIECE_PAWN, cap_square);
         is_capture = true;
     } else if (!is_castle) {
@@ -421,11 +410,13 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
         PieceType cap_piece;
 
         if (position_piece_at(pos, move.to, &cap_side, &cap_piece) && cap_side == them) {
+            toggle_key(them, cap_piece, move.to);
             position_state::remove(*pos, them, cap_piece, move.to);
             is_capture = true;
         }
     }
 
+    toggle_key(us, moved_piece, move.from);
     position_state::remove(*pos, us, moved_piece, move.from);
 
     {
@@ -439,15 +430,18 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
             }
         }
 
+        toggle_key(us, placed_piece, move.to);
         position_state::put(*pos, us, placed_piece, move.to);
     }
 
     if (is_castle) {
+        toggle_key(us, PIECE_ROOK, castle_rook_from);
+        toggle_key(us, PIECE_ROOK, castle_rook_to);
         position_state::remove(*pos, us, PIECE_ROOK, castle_rook_from);
         position_state::put(*pos, us, PIECE_ROOK, castle_rook_to);
     }
 
-    update_castling_rights(pos, us, moved_piece, move.from, move.to);
+    pos->castling_rights &= castle_rights_by_square[move.from] & castle_rights_by_square[move.to];
 
     if ((move.flags & MOVE_FLAG_DOUBLE_PAWN) != 0U && moved_piece == PIECE_PAWN) {
         pos->en_passant_square = (int8_t)((us == SIDE_WHITE) ? (move.to - 8) : (move.to + 8));
@@ -466,7 +460,7 @@ static bool apply_move_internal(Position* pos, Move move, bool update_key = true
     }
 
     pos->side_to_move = them;
-    if (update_key) pos->zobrist_key = position_compute_zobrist(pos);
+    if (update_key) pos->zobrist_key = key ^ position_state::state_key(*pos);
 
     return true;
 }
