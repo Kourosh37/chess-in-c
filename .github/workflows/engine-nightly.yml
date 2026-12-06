@@ -1,0 +1,30 @@
+name: Engine regression
+
+on:
+  schedule:
+    - cron: '35 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine-nightly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install chess==1.11.2
+      - name: Configure sanitized headless engine
+        run: >-
+          cmake -S . -B build-engine -G Ninja -DCHESS_BUILD_APP=OFF
+          -DCHESS_BUILD_STORAGE_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug
+          '-DCMAKE_CXX_FLAGS=-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer'
+      - run: cmake --build build-engine --parallel 2
+      - run: ctest --test-dir build-engine --output-on-failure --timeout 120
+      - run: python tools/differential_movegen.py build-engine/chess_engine_bench --positions 10000
+      - name: Check start position at depth six
+        run: test "$(build-engine/chess_engine_bench --perft 6)" = 119060324

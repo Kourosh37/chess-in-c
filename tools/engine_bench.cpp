@@ -53,6 +53,16 @@ static const PerftCase g_perft_cases_full[] = {
         "r3k2r/Pppp1ppp/1b3nbN/nP6/B1P1P3/5N2/Pp1P1PPP/R2Q1RK1 w kq - 0 1",
         4,
         1371859ULL
+    },
+    {
+        "Promotion and check D3",
+        "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        3, 62379ULL
+    },
+    {
+        "Middlegame pressure D3",
+        "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+        3, 89890ULL
     }
 };
 
@@ -392,7 +402,7 @@ static int run_rules_suite() {
 
     loaded = position_set_from_fen(&first, "6k1/7q/8/8/8/8/8/K7 w - - 0 50");
     std::vector<uint64_t> history{first.zobrist_key};
-    const char* cycle[] = {"a1b1", "g8f8", "b1a1", "f8g8"};
+    const char* cycle[] = {"a1a2", "g8f8", "a2a1", "f8g8"};
     bool first_walk = loaded;
     limits.allow_root_claim = true;
     for (int repeat = 1; repeat <= 4 && first_walk; ++repeat) {
@@ -546,11 +556,12 @@ static int run_position_bench(int argc, char** argv)
     SearchLimits limits{5, 0, 0, false};
     limits.use_book = limits.use_kpk = false;
     std::string fen, suite;
-    bool json = false, divide = false;
+    bool json = false, divide = false, verify = false;
     int perft = 0, repeats = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string_view option = argv[i];
         if (option == "--json") { json = true; continue; }
+        if (option == "--verify") { verify = true; continue; }
         if (option == "--book") { limits.use_book = true; continue; }
         if (option == "--kpk") { limits.use_kpk = true; continue; }
         if (i + 1 == argc) return 2;
@@ -594,7 +605,6 @@ static int run_position_bench(int argc, char** argv)
             return 2;
         }
         for (int run = 1; run <= repeats; ++run) {
-            engine_reset_transposition_table();
             if (perft) {
                 if (divide) {
                     MoveList legal;
@@ -603,7 +613,12 @@ static int run_position_bench(int argc, char** argv)
                     for (int i = 0; i < legal.count; ++i) {
                         auto next = position;
                         const auto move = legal.moves[i];
-                        engine_apply_move(&next, move);
+                        if (!engine_apply_move(&next, move) ||
+                            (verify && (next.zobrist_key != position_compute_zobrist(&next) ||
+                                        !position_is_playable(&next)))) {
+                            std::cerr << "Illegal or inconsistent child of " << test << '\n';
+                            return 1;
+                        }
                         const auto count = perft_recursive(&next, perft - 1);
                         total += count;
                         char uci[6];
@@ -623,6 +638,7 @@ static int run_position_bench(int argc, char** argv)
                 continue;
             }
 
+            engine_reset_transposition_table();
             SearchResult result{};
             const auto start = std::chrono::steady_clock::now();
             search_best_move(&position, &limits, &result);
@@ -674,7 +690,7 @@ static void print_usage(const char* exe_name) {
     printf("  --perft   Run only perft suite\n");
     printf("  --tactics Run tactical and opening book suites\n");
     printf("  [--fen FEN | --suite FILE] [--depth N] [--nodes N] [--movetime MS]\n");
-    printf("  [--perft N | --divide N] [--repeat N] [--json] [--book] [--kpk]\n");
+    printf("  [--perft N | --divide N] [--repeat N] [--json] [--verify] [--book] [--kpk]\n");
 }
 
 int main(int argc, char** argv) {
