@@ -525,6 +525,12 @@ static int run_rules_suite() {
            configured && concurrent.score == other.score && concurrent.nodes == other.nodes &&
            concurrent.best_move.from == other.best_move.from &&
            concurrent.best_move.to == other.best_move.to);
+    EvaluationTrace original{}, mirrored{};
+    loaded = position_set_from_fen(&first, "4k3/8/8/8/3P4/8/8/4K3 w - - 0 1") &&
+             position_set_from_fen(&second, "4k3/8/8/3p4/8/8/8/4K3 b - - 0 1");
+    report("Evaluation is symmetric under color and rank reflection",
+           loaded && engine_trace_evaluation(first, original) &&
+           engine_trace_evaluation(second, mirrored) && original.score_white == -mirrored.score_white);
     printf("\n");
     return failures;
 }
@@ -632,13 +638,14 @@ static int run_position_bench(int argc, char** argv)
     SearchLimits limits{5, 0, 0, false};
     limits.use_book = limits.use_kpk = false;
     std::string fen, suite;
-    bool json = false, divide = false, verify = false, unmake = false;
+    bool json = false, divide = false, verify = false, unmake = false, evaluation = false;
     int perft = 0, repeats = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string_view option = argv[i];
         if (option == "--json") { json = true; continue; }
         if (option == "--verify") { verify = true; continue; }
         if (option == "--unmake") { unmake = true; continue; }
+        if (option == "--eval") { evaluation = true; continue; }
         if (option == "--reference") { limits.reference_search = true; continue; }
         if (option == "--book") { limits.use_book = true; continue; }
         if (option == "--kpk") { limits.use_kpk = true; continue; }
@@ -674,7 +681,7 @@ static int run_position_bench(int argc, char** argv)
             ? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" : fen);
     }
 
-    if (!perft && !engine_set_hash_size(64)) {
+    if (!perft && !evaluation && !engine_set_hash_size(64)) {
         std::cerr << "Could not allocate benchmark hash table.\n";
         return 2;
     }
@@ -685,6 +692,19 @@ static int run_position_bench(int argc, char** argv)
         if (!loaded) {
             std::cerr << "Invalid FEN: " << test << '\n';
             return 2;
+        }
+        if (evaluation) {
+            EvaluationTrace trace{};
+            if (!engine_trace_evaluation(position, trace)) return 1;
+            std::cout << "{\"fen\":" << std::quoted(test) << ",\"score_white\":" << trace.score_white
+                      << ",\"phase\":" << trace.phase << ",\"middlegame\":[";
+            for (int i = 0; i < EngineEvaluationTerms; ++i)
+                std::cout << (i ? "," : "") << trace.middlegame[i];
+            std::cout << "],\"endgame\":[";
+            for (int i = 0; i < EngineEvaluationTerms; ++i)
+                std::cout << (i ? "," : "") << trace.endgame[i];
+            std::cout << "]}\n";
+            continue;
         }
         for (int run = 1; run <= repeats; ++run) {
             if (perft) {
@@ -791,7 +811,7 @@ static void print_usage(const char* exe_name) {
     printf("  --perft   Run only perft suite\n");
     printf("  --tactics Run tactical and opening book suites\n");
     printf("  [--fen FEN | --suite FILE] [--depth N] [--nodes N] [--movetime MS]\n");
-    printf("  [--perft N | --divide N] [--repeat N] [--json] [--verify] [--book] [--kpk]\n");
+    printf("  [--perft N | --divide N] [--repeat N] [--json] [--eval] [--verify] [--book] [--kpk]\n");
 }
 
 int main(int argc, char** argv) {
@@ -807,7 +827,7 @@ int main(int argc, char** argv) {
         const std::string_view arg = argv[i];
         if (arg == "--fen" || arg == "--suite" || arg == "--depth" || arg == "--nodes" ||
             arg == "--movetime" || arg == "--divide" || arg == "--json" || arg == "--repeat" ||
-            arg == "--book" || arg == "--reference" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
+            arg == "--book" || arg == "--eval" || arg == "--reference" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
             const int code = run_position_bench(argc, argv);
             if (code) std::cerr << "Invalid benchmark arguments (see --help).\n";
             return code;

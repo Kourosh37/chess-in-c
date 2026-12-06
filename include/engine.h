@@ -45,6 +45,17 @@ void search_best_move_cancelable(const Position* pos, const SearchLimits* limits
                                  const uint64_t* history = nullptr, int history_count = 0,
                                  const SearchReporter& report = {});
 
+inline constexpr int EngineEvaluationTerms = 9;
+struct EvaluationTrace {
+    int phase;
+    int score_white;
+    // Material/PST, bishop pair, pawns, passed pawns, mobility, king safety,
+    // vulnerability, development and conversion, in that order.
+    int middlegame[EngineEvaluationTerms];
+    int endgame[EngineEvaluationTerms];
+};
+bool engine_trace_evaluation(const Position& position, EvaluationTrace& trace);
+
 enum class MoveGrade {
     None, Pending, Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder, Miss
 };

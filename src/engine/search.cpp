@@ -1123,37 +1123,53 @@ static int conversion_bonus(const Position* pos, Side side) {
 }
 
 /* Blend MG/EG PST-evaluation and convert to side-to-move perspective. */
-static int evaluate_for_side(const Position* pos, SearchContext* ctx = nullptr) {
+static int evaluate_for_side(const Position* pos, SearchContext* ctx = nullptr,
+                             EvaluationTrace* trace = nullptr) {
     int mg = pos->evaluation_mg;
     int eg = pos->evaluation_eg;
     const int phase = std::min(24, pos->phase);
     const auto pawns = pawn_features(*pos, ctx);
-    for (int side = SIDE_WHITE; side <= SIDE_BLACK; ++side) {
+    if (trace) {
+        *trace = {};
+        trace->phase = phase;
+        trace->middlegame[0] = mg;
+        trace->endgame[0] = eg;
+    }
+    for (const Side side : {SIDE_WHITE, SIDE_BLACK}) {
         const int sign = side == SIDE_WHITE ? 1 : -1;
-        if (bit_count(pos->pieces[side][PIECE_BISHOP]) >= 2) {
-            mg += sign * 35;
-            eg += sign * 45;
-        }
+        const bool pair = bit_count(pos->pieces[side][PIECE_BISHOP]) >= 2;
+        const auto& pawn = pawns.features[side];
+        const int passed = passed_pawn_endgame(*pos, side, pawn);
+        const int mobility = mobility_score(pos, side);
+        const int king = king_safety_score(pos, side, phase);
+        const int safety = piece_safety_score(pos, side);
+        const int development = opening_development_score(pos, side, phase);
+        const int conversion = conversion_bonus(pos, side);
+        const int endgame_king = phase >= 6 ? king / 2 : 0;
 
-        {
-            const auto& pawn = pawns.features[side];
-            const int passed_endgame = passed_pawn_endgame(*pos, static_cast<Side>(side), pawn);
-            int mobility = mobility_score(pos, (Side)side);
-            int king = king_safety_score(pos, (Side)side, phase);
-            int safety = piece_safety_score(pos, (Side)side);
-            int development = opening_development_score(pos, (Side)side, phase);
-
-            mg += sign * (pawn.score + mobility + king + safety + development);
-            eg += sign * (pawn.score + passed_endgame + mobility + (phase >= 6 ? king / 2 : 0) + safety +
-                          conversion_bonus(pos, static_cast<Side>(side)));
+        mg += sign * ((pair ? 35 : 0) + pawn.score + mobility + king + safety + development);
+        eg += sign * ((pair ? 45 : 0) + pawn.score + passed + mobility + endgame_king + safety + conversion);
+        if (trace) {
+            const int mid_terms[] = {0, pair ? 35 : 0, pawn.score, 0, mobility, king, safety, development, 0};
+            const int end_terms[] = {0, pair ? 45 : 0, pawn.score, passed, mobility, endgame_king, safety, 0, conversion};
+            for (int i = 1; i < EngineEvaluationTerms; ++i) {
+                trace->middlegame[i] += sign * mid_terms[i];
+                trace->endgame[i] += sign * end_terms[i];
+            }
         }
     }
 
-    {
-        int eval_white = (mg * phase + eg * (24 - phase)) / 24;
-        eval_white += (pos->side_to_move == SIDE_WHITE) ? 10 : -10;
-        return std::clamp(pos->side_to_move == SIDE_WHITE ? eval_white : -eval_white, -6000, 6000);
-    }
+    int score_white = (mg * phase + eg * (24 - phase)) / 24;
+    score_white += pos->side_to_move == SIDE_WHITE ? 10 : -10;
+    score_white = std::clamp(score_white, -6000, 6000);
+    if (trace) trace->score_white = score_white;
+    return pos->side_to_move == SIDE_WHITE ? score_white : -score_white;
+}
+
+bool engine_trace_evaluation(const Position& position, EvaluationTrace& trace) {
+    if (!position_is_playable(&position)) return false;
+    evaluate_for_side(&position, nullptr, &trace);
+    return true;
 }
 
 /* Lightweight killer/history update after quiet beta cutoff. */
