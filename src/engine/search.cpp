@@ -1682,6 +1682,39 @@ static void set_line(SearchResult& result, const PrincipalLine& line) {
     result.pv_length = line.length;
 }
 
+static void score_root_iteration(const Position& before, const MoveList& moves, int depth,
+                                 SearchContext& ctx, int* scores,
+                                 std::vector<PrincipalLine>* lines, int line_count) {
+    std::fill_n(scores, moves.count, -INF_SCORE);
+    int leaders[MAX_MOVES];
+    std::fill_n(leaders, line_count, -INF_SCORE);
+    for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
+        Position next = before;
+        engine_apply_move(&next, moves.moves[i]);
+        ctx.preceding[1] = moves.moves[i];
+        auto* worst = std::min_element(leaders, leaders + line_count);
+        const int cutoff = line_count ? *worst : -INF_SCORE;
+        if (cutoff != -INF_SCORE) {
+            const int probe_score = -negamax(&next, depth - 1, -cutoff - 1, -cutoff, 1, &ctx);
+            if (ctx.stop) break;
+            if (probe_score <= cutoff) continue;
+        }
+
+        const int score = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
+        if (ctx.stop) break;
+        scores[i] = score;
+        if (line_count && score > cutoff) *worst = score;
+        if (lines) (*lines)[i] = prepend_move(moves.moves[i], ctx.pv[1], 0);
+    }
+}
+
+static void rank_root_scores(const int* scores, int move_count, int line_count, int* order) {
+    for (int i = 0; i < move_count; ++i) order[i] = i;
+    std::partial_sort(order, order + line_count, order + move_count, [&](int a, int b) {
+        return scores[a] == scores[b] ? a < b : scores[a] > scores[b];
+    });
+}
+
 static SearchScoreKind score_kind(int score) {
     if (std::abs(score) > MATE_BOUND) return SEARCH_SCORE_MATE;
     return std::abs(score) >= 9000 ? SEARCH_SCORE_TABLEBASE : SEARCH_SCORE_CP;
@@ -1724,6 +1757,8 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
     ctx.limits.depth = std::clamp(limits->depth, SEARCH_MIN_DEPTH,
                                   limits->reference_search ? 4 : SEARCH_MAX_DEPTH);
     if (limits->reference_search) ctx.limits.use_kpk = false;
+    const bool multiple_lines = limits->multi_pv > 1;
+    if (multiple_lines) ctx.limits.use_selectivity = false;
     ctx.canceled = canceled;
     if (++state_->generation == 0) state_->generation = 1;
     ctx.generation = state_->generation;
@@ -1801,7 +1836,7 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
         return;
     }
 
-    if (!limits->reference_search && !limits->root_moves && limits->use_book && !claim_available && root_repeats == 1 &&
+    if (!multiple_lines && !limits->reference_search && !limits->root_moves && limits->use_book && !claim_available && root_repeats == 1 &&
         opening_book_pick_move(pos, limits->vary_opening || limits->randomness > 0, &result.best_move, rng)) {
         auto next = *pos;
         engine_apply_move(&next, result.best_move);
@@ -1810,7 +1845,7 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
         result.source = SEARCH_BOOK;
         return;
     }
-    const bool can_probe = !limits->reference_search && !limits->root_moves && root_repeats == 1;
+    const bool can_probe = !multiple_lines && !limits->reference_search && !limits->root_moves && root_repeats == 1;
     const bool syzygy_hit = can_probe && (limits->max_time_ms == 0 || limits->max_time_ms >= 50) &&
         syzygy::root_move(*pos, root, result);
     if (syzygy_hit || (can_probe && ctx.limits.use_kpk && kpk::bestMove(*pos, root, result))) {
@@ -1836,12 +1871,51 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
     sort_moves(pos, &root, Move{}, &ctx, 0, false);
     result.best_move = root.moves[0];
     result.pv[0] = result.best_move;
+    auto finish_search = [&] {
+        result.nodes = ctx.nodes;
+        result.stats = ctx.stats;
+        if (ctx.stop) interrupted();
+        if (result.status != SEARCH_CANCELED && claim_available && result.depth_reached > 0 && result.score <= 0)
+            claim();
+    };
+    if (multiple_lines) {
+        const int count = std::min(limits->multi_pv, root.count);
+        std::vector<PrincipalLine> lines(root.count);
+        for (int depth = 1; depth <= ctx.limits.depth && !search_should_stop(&ctx, true); ++depth) {
+            int scores[MAX_MOVES];
+            score_root_iteration(*pos, root, depth, ctx, scores, &lines, count);
+            if (ctx.stop) break;
+            int order[MAX_MOVES];
+            rank_root_scores(scores, root.count, count, order);
+            for (int rank = 0; rank < count; ++rank) {
+                const int index = order[rank];
+                auto line = result;
+                line.depth_reached = depth;
+                line.multipv = rank + 1;
+                line.score = scores[index];
+                line.score_kind = score_kind(line.score);
+                line.bound = SEARCH_EXACT;
+                line.best_move = root.moves[index];
+                line.nodes = ctx.nodes;
+                line.stats = ctx.stats;
+                set_line(line, lines[index]);
+                if (rank == 0) result = line;
+                if (report) report(line);
+            }
+            if (limits->soft_time_ms > 0 &&
+                now_ms() - ctx.start_ms >= static_cast<uint64_t>(limits->soft_time_ms)) break;
+        }
+        finish_search();
+        return;
+    }
+
     int previous_scores[MAX_MOVES];
     std::fill_n(previous_scores, MAX_MOVES, -INF_SCORE);
     const bool varied = !limits->reference_search && limits->randomness > 0;
     const bool full_window = varied || limits->reference_search;
     std::vector<PrincipalLine> variations(varied ? root.count : 0);
     int last_score_swing = 0;
+
 
     for (int depth = 1; depth <= ctx.limits.depth && !search_should_stop(&ctx, true); ++depth) {
         Move tt_move{};
@@ -1942,11 +2016,7 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
             now_ms() - ctx.start_ms >= static_cast<uint64_t>(limits->soft_time_ms)) break;
     }
 
-    result.nodes = ctx.nodes;
-    result.stats = ctx.stats;
-    if (ctx.stop) interrupted();
-    if (result.status != SEARCH_CANCELED && claim_available && result.depth_reached > 0 && result.score <= 0)
-        claim();
+    finish_search();
 }
 
 
@@ -2007,27 +2077,7 @@ int score_roots(const Position& before, const MoveList& moves, SearchContext& ct
     int completedDepth = 0;
     for (int depth = 1; depth <= ctx.limits.depth; ++depth) {
         int scores[MAX_MOVES];
-        std::fill_n(scores, moves.count, -INF_SCORE);
-        int leaders[MAX_MOVES];
-        std::fill_n(leaders, line_count, -INF_SCORE);
-        for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
-            Position next = before;
-            engine_apply_move(&next, moves.moves[i]);
-            ctx.preceding[1] = moves.moves[i];
-            auto* worst = std::min_element(leaders, leaders + line_count);
-            const int cutoff = line_count ? *worst : -INF_SCORE;
-            if (cutoff != -INF_SCORE) {
-                const int probe_score = -negamax(&next, depth - 1, -cutoff - 1, -cutoff, 1, &ctx);
-                if (ctx.stop) break;
-                if (probe_score <= cutoff) continue;
-            }
-
-            const int score = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
-            if (ctx.stop) break;
-            scores[i] = score;
-            if (line_count && score > cutoff) *worst = score;
-            if (lines) pending[i] = prepend_move(moves.moves[i], ctx.pv[1], 0);
-        }
+        score_root_iteration(before, moves, depth, ctx, scores, lines ? &pending : nullptr, line_count);
         if (ctx.stop) break;
         std::copy_n(scores, moves.count, completed);
         if (lines) lines->swap(pending);
@@ -2165,10 +2215,7 @@ std::vector<AnalysisLine> engine_analyse(const Position& position, const std::at
     if (canceled && canceled->load()) return {};
 
     int order[MAX_MOVES];
-    for (int i = 0; i < moves.count; ++i) order[i] = i;
-    std::partial_sort(order, order + count, order + moves.count, [&](int a, int b) {
-        return scores[a] == scores[b] ? a < b : scores[a] > scores[b];
-    });
+    rank_root_scores(scores, moves.count, count, order);
     std::vector<AnalysisLine> lines;
     for (int i = 0; i < count; ++i) {
         const auto index = order[i];

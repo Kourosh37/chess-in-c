@@ -41,6 +41,25 @@ def run(executable):
             result = wait_for("bestmove ")
             assert result[-1] == "bestmove g1f3", result
             assert any(line.startswith("info depth 2 ") for line in result), result
+            send("setoption name MultiPV value 3")
+            send("go depth 3 searchmoves g1f3 b1c3 f1c4 d2d4")
+            result = wait_for("bestmove ")
+            roots = {}
+            for line in result:
+                if not line.startswith("info depth 3 "):
+                    continue
+                words = line.split()
+                rank = int(words[words.index("multipv") + 1])
+                roots[rank] = words[words.index("pv") + 1]
+            assert list(roots) == [1, 2, 3], result
+            assert len(set(roots.values())) == 3, result
+            assert set(roots.values()) < {"g1f3", "b1c3", "f1c4", "d2d4"}, result
+            assert result[-1] == f"bestmove {roots[1]}", result
+            send("go nodes 1")
+            result = wait_for("bestmove ")
+            assert not any(line.startswith("info depth") for line in result), result
+            assert result[-1] != "bestmove 0000", result
+            send("setoption name MultiPV value 1")
             send("position startpos moves e2e5")
             send("go depth 1 searchmoves g1f3")
             assert wait_for("bestmove ")[-1] == "bestmove g1f3"

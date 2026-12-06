@@ -130,6 +130,7 @@ typedef struct SearchLimits {
     bool experimental_history = false;
     bool bounded_check_extensions = false;
     bool verified_null = false;
+    int multi_pv = 1;
 } SearchLimits;
 
 typedef struct SearchStats {
@@ -190,6 +191,7 @@ typedef struct SearchResult {
     Move best_move;
     int score;
     int depth_reached;
+    int multipv;
     uint64_t nodes;
     SearchStats stats;
     SearchStatus status;

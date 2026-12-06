@@ -69,6 +69,7 @@ public:
                      "option name Hash type spin default 64 min 1 max 256\n"
                      "option name Clear Hash type button\n"
                      "option name Threads type spin default 1 min 1 max 1\n"
+                     "option name MultiPV type spin default 1 min 1 max 16\n"
                      "option name OwnBook type check default false\n"
                      "option name Experimental History type check default false\n"
                      "option name Bounded Check Extensions type check default false\n"
@@ -185,6 +186,10 @@ private:
         uint64_t size = 0;
         if (!number(value, size)) return false;
         if (name == "threads") return size == 1;
+        if (name == "multipv" && size >= 1 && size <= 16) {
+            multiPV_ = static_cast<int>(size);
+            return true;
+        }
         if (name == "move overhead" && size <= 5000) {
             overheadMs_ = static_cast<int>(size);
             return true;
@@ -204,6 +209,7 @@ private:
         command.limits.experimental_history = experimentalHistory_;
         command.limits.bounded_check_extensions = boundedCheckExtensions_;
         command.limits.verified_null = verifiedNull_;
+        command.limits.multi_pv = multiPV_;
         command.limits.allow_root_claim = false;
         for (size_t i = 1; i < words.size(); ++i) {
             const auto& parameter = words[i];
@@ -267,7 +273,9 @@ private:
                 const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - started).count();
                 std::ostringstream line;
-                line << "info depth " << result.depth_reached << " seldepth " << result.stats.seldepth << " score ";
+                line << "info depth " << result.depth_reached << " seldepth " << result.stats.seldepth;
+                if (result.multipv) line << " multipv " << result.multipv;
+                line << " score ";
                 if (result.score_kind == SEARCH_SCORE_MATE) {
                     const int plies = EngineMateScore - std::abs(result.score);
                     line << "mate " << ((plies + 1) / 2) * (result.score < 0 ? -1 : 1);
@@ -316,6 +324,7 @@ private:
     bool experimentalHistory_ = false;
     bool boundedCheckExtensions_ = false;
     bool verifiedNull_ = false;
+    int multiPV_ = 1;
     int overheadMs_ = defaultOverheadMs;
     std::mutex output_, stopMutex_;
     std::condition_variable stopped_;
