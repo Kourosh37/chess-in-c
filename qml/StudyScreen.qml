@@ -16,7 +16,7 @@ Item {
     readonly property bool playingPuzzle: section === "puzzles" && study.puzzleActive
     readonly property real bodyWidth: Math.min(1120, width - 2 * gutter)
     readonly property int titleHeight: shortPage ? 26 : 35
-    readonly property bool showStatus: playingPuzzle || !!study.message || !!game.storageMessage
+    readonly property bool showStatus: section === "analysis" || playingPuzzle || !!study.message || !!game.storageMessage
     readonly property int boardAreaHeight: height - 12 - 42 - titleHeight - 12 - (showStatus ? 26 : 0)
     property string previousSection: ""
     property int puzzleGroup: 0
@@ -47,12 +47,15 @@ Item {
         return true
     }
 
+    readonly property var progression: study.puzzles.filter(entry => !!entry.number)
+    readonly property var nextStage: progression.find(entry => entry.unlocked && !entry.solved)
+    readonly property int solvedStages: progression.filter(entry => entry.solved).length
+
     function nextPuzzle() {
-        const current = visiblePuzzles.findIndex(entry => entry.id === study.puzzleId)
-        const unsolved = visiblePuzzles.slice(current + 1).concat(visiblePuzzles.slice(0, current))
-            .find(entry => !entry.solved && entry.id !== study.puzzleId)
-        if (unsolved)
-            study.openPuzzle(unsolved.id)
+        const current = progression.find(entry => entry.id === study.puzzleId)
+        const next = current && progression[current.number]
+        if (next && next.unlocked)
+            study.openPuzzle(next.id)
         else
             goBack()
     }
@@ -79,7 +82,7 @@ Item {
 
     ColumnLayout {
         width: page.bodyWidth
-        x: (page.width - width) / 2
+        x: Math.round((page.width - width) / 2)
         y: 6
         height: page.height - 12
         spacing: 6
@@ -93,6 +96,7 @@ Item {
                 Layout.minimumWidth: 0
                 paletteColors: page.colors
                 primary: page.section === "library"
+                glyph: "book"
                 text: qsTr("Library")
                 onClicked: page.show("library")
             }
@@ -101,6 +105,7 @@ Item {
                 Layout.minimumWidth: 0
                 paletteColors: page.colors
                 primary: page.section === "analysis"
+                glyph: "search"
                 text: qsTr("Analysis")
                 onClicked: page.show("analysis")
             }
@@ -110,6 +115,7 @@ Item {
                 Layout.minimumWidth: 0
                 paletteColors: page.colors
                 primary: page.section === "puzzles"
+                glyph: "puzzle"
                 text: qsTr("Puzzles")
                 onClicked: page.show("puzzles")
             }
@@ -132,7 +138,10 @@ Item {
             Layout.preferredHeight: 20
             visible: page.showStatus
             text: page.study.message || page.game.storageMessage
-                || (page.playingPuzzle ? qsTr("Find the best move") : "")
+                || (page.playingPuzzle ? qsTr("Find the best move")
+                    : page.study.analysing ? qsTr("Analysing this position…")
+                    : page.study.analysisEnabled ? qsTr("Use the arrows to analyse another move.")
+                    : qsTr("Play a move, edit the board, or start the engine."))
             color: page.section === "puzzles" && page.study.puzzleSolved ? page.colors.accent : page.colors.muted
             elide: Text.ElideRight
         }
@@ -264,6 +273,53 @@ Item {
                 color: page.colors.muted
                 wrapMode: Text.Wrap
             }
+            Rectangle {
+                visible: page.puzzleGroup !== 4
+                Layout.fillWidth: true
+                implicitHeight: progressDetails.implicitHeight + 16
+                radius: 11
+                color: page.colors.raised
+                border.color: page.colors.rule
+                RowLayout {
+                    id: progressDetails
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 5
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("%1 of %2 solved").arg(page.solvedStages).arg(page.progression.length)
+                            elide: Text.ElideRight
+                            font.weight: Font.DemiBold
+                            renderType: Text.NativeRendering
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 5
+                            radius: 3
+                            color: page.colors.rule
+                            Rectangle {
+                                width: parent.width * page.solvedStages / Math.max(1, page.progression.length)
+                                height: parent.height
+                                radius: parent.radius
+                                color: page.colors.accent
+                            }
+                        }
+                    }
+                    ActionButton {
+                        objectName: "resumePuzzlePath"
+                        visible: !!page.nextStage
+                        paletteColors: page.colors
+                        primary: true
+                        glyph: "play"
+                        text: page.nextStage ? qsTr("Puzzle %1").arg(page.nextStage.number) : ""
+                        implicitHeight: 36
+                        onClicked: page.study.openPuzzle(page.nextStage.id)
+                    }
+                }
+            }
             ListView {
                 id: puzzleList
                 objectName: "puzzleList"
@@ -279,16 +335,33 @@ Item {
                     width: ListView.view.width - 10
                     height: 44
                     text: modelData.title
-                    Accessible.description: modelData.category
+                    readonly property bool locked: !!modelData.number && !modelData.unlocked
+                    enabled: !locked
+                    Accessible.description: locked ? qsTr("Solve the previous puzzle to unlock") : modelData.category
                     background: Rectangle {
                         color: parent.hovered ? page.colors.raised : page.colors.panel
                         border.color: parent.visualFocus ? page.colors.accent : page.colors.rule
                         radius: 8
                     }
                     contentItem: RowLayout {
-                        Label { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight }
+                        Label {
+                            visible: !!modelData.number
+                            text: modelData.number ?? ""
+                            font.weight: Font.DemiBold
+                            color: page.colors.muted
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: modelData.title
+                            elide: Text.ElideRight
+                            renderType: Text.NativeRendering
+                        }
                         Label { visible: !!modelData.rating; text: modelData.rating || ""; color: page.colors.muted }
-                        Label { visible: modelData.solved; text: "✓"; color: page.colors.accent }
+                        MenuIcon {
+                            glyph: locked ? "lock" : modelData.solved ? "check" : "play"
+                            ink: locked ? page.colors.muted : page.colors.accent
+                        }
                     }
                     onClicked: page.study.openPuzzle(modelData.id)
                 }
@@ -332,7 +405,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         paletteColors: page.colors
-                        text: "‹"
+                        glyph: "back"
                         Accessible.name: qsTr("Previous move")
                         enabled: page.study.ply > 0
                         onClicked: page.study.seek(page.study.ply - 1)
@@ -345,7 +418,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         paletteColors: page.colors
-                        text: "›"
+                        glyph: "next"
                         Accessible.name: qsTr("Next move")
                         enabled: page.study.ply < page.study.moves.length
                         onClicked: page.study.seek(page.study.ply + 1)
@@ -361,6 +434,7 @@ Item {
                     model: page.study.moves
                     ScrollBar.vertical: ScrollBar {}
                     delegate: ItemDelegate {
+                        id: studyMove
                         required property int index
                         required property string modelData
                         width: ListView.view.width
@@ -369,23 +443,54 @@ Item {
                         highlighted: page.study.ply === index + 1
                         palette.highlight: page.colors.accent
                         palette.highlightedText: page.colors.ink
+                        contentItem: RowLayout {
+                            spacing: 6
+                            Label {
+                                color: studyMove.highlighted ? page.colors.ink : page.colors.muted
+                                text: studyMove.index + 1
+                            }
+                            PieceImage {
+                                Layout.preferredWidth: 20
+                                Layout.preferredHeight: 20
+                                piece: page.study.movePieces[studyMove.index] ?? ""
+                                pieceSet: page.game.settings.pieceSet
+                                Accessible.ignored: true
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                elide: Text.ElideRight
+                                renderType: Text.NativeRendering
+                                text: studyMove.modelData
+                                color: studyMove.highlighted ? page.colors.ink : page.colors.text
+                            }
+                        }
                         onClicked: page.study.seek(index + 1)
                     }
                 }
                 RowLayout {
                     Layout.fillWidth: true
+                    uniformCellSizes: true
                     ActionButton {
                         objectName: "editPositionButton"
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         paletteColors: page.colors
-                        text: qsTr("Edit position")
+                        implicitWidth: 75
+                        leftPadding: 6
+                        rightPadding: 6
+                        glyph: width >= 104 ? "edit" : ""
+                        text: width >= 125 ? qsTr("Edit position") : qsTr("Edit board")
                         onClicked: page.study.editPosition()
                     }
                     ActionButton {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         paletteColors: page.colors
+                        implicitWidth: 75
+                        leftPadding: 6
+                        rightPadding: 6
+                        glyph: width >= 78 ? "settings" : ""
                         text: qsTr("Tools")
                         onClicked: analysisTools.open()
                     }
@@ -393,8 +498,19 @@ Item {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         paletteColors: page.colors
-                        text: qsTr("Engine")
-                        onClicked: engineDialog.open()
+                        objectName: "studyEngineButton"
+                        primary: !page.study.analysisEnabled
+                        implicitWidth: 75
+                        leftPadding: 6
+                        rightPadding: 6
+                        glyph: width >= 118 ? "chart" : ""
+                        text: width >= 104 ? (page.study.analysisEnabled ? qsTr("Engine lines") : qsTr("Start engine"))
+                            : (page.study.analysisEnabled ? qsTr("Lines") : qsTr("Analyse"))
+                        Accessible.name: page.study.analysisEnabled ? qsTr("Engine lines") : qsTr("Start engine")
+                        onClicked: {
+                            page.study.setAnalysisEnabled(true)
+                            engineDialog.open()
+                        }
                     }
                 }
                 ActionButton {
@@ -404,6 +520,17 @@ Item {
                     paletteColors: page.colors
                     text: qsTr("Return to original game")
                     onClicked: page.study.returnToGame()
+                }
+                ActionButton {
+                    visible: (page.wide || !page.shortPage) && page.study.analysisLines.length > 0
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    implicitHeight: 34
+                    paletteColors: page.colors
+                    glyph: "chart"
+                    text: visible ? page.study.analysisLines[0].score + "   " + page.study.analysisLines[0].line : ""
+                    Accessible.description: qsTr("Best line. Open all engine lines.")
+                    onClicked: engineDialog.open()
                 }
                 Item { Layout.fillHeight: true; Layout.minimumHeight: 0 }
             }
@@ -571,6 +698,7 @@ Item {
     Dialog {
         id: engineDialog
         title: qsTr("Engine lines")
+        standardButtons: Dialog.Close
         anchors.centerIn: Overlay.overlay
         modal: true
         width: Math.min(460, page.width - 24)
@@ -587,7 +715,7 @@ Item {
                 Layout.fillWidth: true
                 visible: page.study.analysisEnabled
                 text: page.study.analysing ? qsTr("Analysing position…")
-                    : page.study.analysisLines.length ? qsTr("Positive scores favour White.")
+                    : page.study.analysisLines.length ? qsTr("Select a line to try it on the board. Positive scores favour White.")
                     : qsTr("No lines available for this position.")
                 color: page.colors.muted
                 wrapMode: Text.Wrap

@@ -19,10 +19,16 @@ ApplicationWindow {
     property bool exitConfirmed: false
     readonly property bool compact: width < 720
     readonly property int gutter: width < 500 ? 14 : compact ? 24 : 36
-    readonly property var colors: ({
+    readonly property bool lightTheme: game.settings.theme === 3
+    readonly property var colors: lightTheme ? ({
+        background: "#f5f4ed", panel: "#fffefa", raised: "#e9eee2",
+        selectedSurface: "#daead8", ink: "#ffffff", text: "#192921", muted: "#46594c", rule: "#c5cec0",
+        accent: "#326347", accentPressed: "#224d35", warning: "#902f24", selection: "#d8cc78",
+        lastLight: "#e3d47f", lastDark: "#a59b44", light: "#f2e7cd", dark: "#8d9f7b"
+    }) : ({
         background: "#111919", panel: "#1a2525", raised: "#233332",
-        ink: "#132120", text: "#f4f4e9", muted: "#a9bfba", rule: "#314541",
-        accent: "#c5e0a1", accentPressed: "#a9c783", selection: "#c7da83",
+        selectedSurface: "#30463f", ink: "#132120", text: "#f4f4e9", muted: "#a9bfba", rule: "#314541",
+        accent: "#c5e0a1", accentPressed: "#a9b985", warning: "#ffc4bc", selection: "#c7da83",
         lastLight: "#e1dd92", lastDark: "#a5b56d",
         light: ["#e6d9ba", "#e0e6cd", "#e3e6df"][game.settings.theme],
         dark: ["#8b624d", "#617e69", "#607b91"][game.settings.theme]
@@ -93,31 +99,42 @@ ApplicationWindow {
                 implicitWidth: window.width < 460 ? 44 : 80
                 leftPadding: 7
                 rightPadding: 7
-                text: window.width < 460 ? "‹" : qsTr("‹ Back")
+                glyph: "back"
+                text: window.width < 460 ? "" : qsTr("Back")
                 Accessible.name: qsTr("Back")
                 onClicked: window.back()
             }
             ActionButton {
                 objectName: "homeButton"
-                implicitWidth: window.width < 460 ? 76 : Math.max(80, contentItem.implicitWidth + 32)
+                implicitWidth: window.width < 460 ? 108 : Math.max(112, contentItem.implicitWidth + 32)
                 leftPadding: window.width < 460 ? 6 : 16
                 rightPadding: leftPadding
                 paletteColors: window.colors
+                artwork: "qrc:/assets/icons/app_icon.png"
                 text: "Chess37"
                 font.pixelSize: window.compact ? 17 : 19
                 Accessible.name: qsTr("Chess37 home")
                 onClicked: window.home()
             }
-            Item { Layout.fillWidth: true }
+            Item {
+                Layout.fillWidth: true
+                visible: window.compact || window.settingsOpen || window.game.active
+            }
             ActionButton {
-                objectName: "settingsButton"
-                implicitWidth: window.width < 460 ? 72 : Math.max(80, contentItem.implicitWidth + 32)
+                objectName: visible ? "settingsButton" : ""
+                implicitWidth: window.width < 460 ? 42 : Math.max(80, contentItem.implicitWidth + 32)
                 leftPadding: window.width < 460 ? 6 : 16
                 rightPadding: leftPadding
-                visible: !window.settingsOpen
+                visible: !window.settingsOpen && !window.game.active && (window.compact || window.workspace.length > 0)
                 paletteColors: window.colors
-                text: qsTr("Settings")
+                glyph: "settings"
+                text: window.width < 460 ? "" : qsTr("Settings")
+                Accessible.name: qsTr("Settings")
                 onClicked: window.settingsOpen = true
+            }
+            Item {
+                Layout.fillWidth: true
+                visible: !window.compact && !window.settingsOpen && !window.game.active
             }
             ActionButton {
                 objectName: "doneOrLeaveButton"
@@ -184,6 +201,7 @@ ApplicationWindow {
                 sideDialog.open()
             }
             onPlayLocal: localDialog.open()
+            onOpenSettings: window.settingsOpen = true
             onOpenLan: function(resume) {
                 window.workspace = "lan"
                 if (resume) window.game.lan.resume()
@@ -208,6 +226,7 @@ ApplicationWindow {
             colors: window.colors
             gutter: window.gutter
             onPlayAgain: window.game.rematch()
+            onOpenSettings: window.settingsOpen = true
             onOpenActions: matchActions.open()
             onReviewGame: { window.game.leave(); window.workspace = "library" }
         }

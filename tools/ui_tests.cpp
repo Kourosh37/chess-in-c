@@ -7,6 +7,8 @@
 #include <QQuickWindow>
 #include <QQmlApplicationEngine>
 #include <QTemporaryDir>
+#include <QSettings>
+#include <QScopeGuard>
 #include <QTest>
 #include <QUuid>
 
@@ -411,6 +413,42 @@ private slots:
         });
     }
 
+    void lightThemeAndHistorySymbols()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            click(window, QStringLiteral("settingsButton"));
+            click(window, QStringLiteral("settingsTab-board"));
+            click(window, QStringLiteral("lightThemeSetting"));
+            QCOMPARE(game.settings().value(QStringLiteral("theme")).toInt(), int(THEME_LIGHT));
+            QCOMPARE(window.color(), QColor(QStringLiteral("#f5f4ed")));
+            click(window, QStringLiteral("backButton"));
+            game.start(true, false);
+            move(window, "e2e4");
+            QTRY_COMPARE(game.historyPieces(), QStringList{QStringLiteral("wp")});
+            auto* icon = item(window, QStringLiteral("historyPiece"));
+            QVERIFY(icon && icon->isVisible());
+            QCOMPARE(icon->property("piece").toString(), QStringLiteral("wp"));
+            click(window, QStringLiteral("settingsButton"));
+            click(window, QStringLiteral("settingsTab-board"));
+            click(window, QStringLiteral("boardThemeOption0"));
+            QCOMPARE(game.settings().value(QStringLiteral("theme")).toInt(), int(THEME_CLASSIC));
+        });
+    }
+
+    void analysisStartsFromItsMainAction()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            window.resize(320, 420);
+            click(window, QStringLiteral("openAnalysisButton"));
+            QVERIFY(!game.study()->analysisEnabled());
+            click(window, QStringLiteral("studyEngineButton"));
+            QVERIFY(game.study()->analysisEnabled());
+            QTRY_VERIFY(!game.study()->analysisLines().isEmpty());
+            QTest::keyClick(&window, Qt::Key_Escape);
+            QVERIFY(item(window, QStringLiteral("studyBoard"))->isVisible());
+        });
+    }
+
     void settingsAndComputer()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {
@@ -554,10 +592,42 @@ private slots:
             QVERIFY(item(window, QStringLiteral("studyPuzzlesTab")));
             auto* study = game.study();
             QVERIFY(study->puzzles().size() >= 1206);
-            StudyController verifier;
-            for (const auto& entry : study->puzzles()) {
-                const auto id = entry.toMap().value(QStringLiteral("id")).toString();
-                if (!id.startsWith(QStringLiteral("retry/"))) {
+            const auto selectMove = [&](int from, int to) {
+                study->selectSquare(from);
+                study->selectSquare(to);
+                QVERIFY(study->puzzleSolved());
+            };
+            QVERIFY(!study->openPuzzle(QStringLiteral("back-rank")));
+            QVERIFY(!study->openPuzzle(QStringLiteral("smothered")));
+            click(window, QStringLiteral("resumePuzzlePath"));
+            QCOMPARE(study->puzzleId(), QStringLiteral("queen-net"));
+            selectMove(46, 54);
+            QVERIFY(!study->openPuzzle(QStringLiteral("black-back-rank")));
+            click(window, QStringLiteral("nextPuzzleButton"));
+            QCOMPARE(study->puzzleId(), QStringLiteral("back-rank"));
+            selectMove(4, 60);
+            QVERIFY(study->openPuzzle(QStringLiteral("black-back-rank")));
+            selectMove(60, 4);
+            {
+                QSettings completed(settingsDirectory_.filePath(QStringLiteral("puzzles.ini")), QSettings::IniFormat);
+                QVariantMap original;
+                for (const auto& key : completed.allKeys()) original.insert(key, completed.value(key));
+                const auto restore = qScopeGuard([&] {
+                    completed.clear();
+                    for (auto item = original.cbegin(); item != original.cend(); ++item)
+                        completed.setValue(item.key(), item.value());
+                    completed.sync();
+                });
+                for (const auto& entry : study->puzzles()) {
+                    const auto data = entry.toMap();
+                    if (data.contains(QStringLiteral("number")))
+                        completed.setValue(data.value(QStringLiteral("id")).toString(), true);
+                }
+                completed.sync();
+                StudyController verifier;
+                verifier.refreshPuzzles();
+                for (const auto& entry : verifier.puzzles()) {
+                    const auto id = entry.toMap().value(QStringLiteral("id")).toString();
                     QVERIFY2(verifier.openPuzzle(id), qPrintable(id));
                 }
             }

@@ -253,6 +253,14 @@ QStringList StudyController::moves() const
     return list;
 }
 
+QStringList StudyController::movePieces() const
+{
+    QStringList list;
+    for (std::size_t i = 0; i < game_.moves.size(); ++i)
+        list << notation::pieceAt(positions_[i], game_.moves[i].from);
+    return list;
+}
+
 QVariantList StudyController::cells() const
 {
     QVariantList cells;

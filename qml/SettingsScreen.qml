@@ -57,7 +57,7 @@ Item {
         indicator: Item {}
         background: Rectangle {
             radius: 10
-            color: choice.checked ? "#30463f" : choice.hovered ? page.colors.raised : page.colors.background
+            color: choice.checked ? page.colors.selectedSurface : choice.hovered ? page.colors.raised : page.colors.background
             border.width: choice.visualFocus ? 2 : 1
             border.color: choice.checked || choice.visualFocus ? page.colors.accent : page.colors.rule
         }
@@ -70,6 +70,7 @@ Item {
                     Layout.fillWidth: true
                     color: page.colors.text
                     text: choice.text
+                    renderType: Text.NativeRendering
                     font.pixelSize: choice.titleSize
                     font.weight: Font.DemiBold
                     wrapMode: Text.Wrap
@@ -296,17 +297,17 @@ Item {
             Label { text: qsTr("Board colours"); color: page.colors.muted }
             GridLayout {
                 Layout.fillWidth: true
-                columns: 3
+                columns: 4
                 uniformCellWidths: true
                 uniformCellHeights: true
                 columnSpacing: 6
                 ButtonGroup { id: themesGroup }
                 Repeater {
-                    model: [qsTr("Classic"), qsTr("Emerald"), qsTr("Ocean")]
+                    model: [qsTr("Classic"), qsTr("Emerald"), qsTr("Ocean"), qsTr("Light")]
                     Choice {
                         required property int index
                         required property string modelData
-                        objectName: index === 1 ? "emeraldThemeSetting" : "boardThemeOption" + index
+                        objectName: index === 1 ? "emeraldThemeSetting" : index === 3 ? "lightThemeSetting" : "boardThemeOption" + index
                         Layout.fillHeight: true
                         leftPadding: 6
                         rightPadding: 6

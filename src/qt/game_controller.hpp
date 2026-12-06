@@ -19,6 +19,7 @@ class GameController : public QObject {
     Q_PROPERTY(QVariantList squares READ squares NOTIFY boardChanged)
     Q_PROPERTY(QVariantMap lastMove READ lastMove NOTIFY boardChanged)
     Q_PROPERTY(QStringList history READ history NOTIFY boardChanged)
+    Q_PROPERTY(QStringList historyPieces READ historyPieces NOTIFY boardChanged)
     Q_PROPERTY(QVariantList moveReviews READ moveReviews NOTIFY reviewsChanged)
     Q_PROPERTY(QVariantMap latestReview READ latestReview NOTIFY reviewsChanged)
     Q_PROPERTY(QStringList whiteCaptures READ whiteCaptures NOTIFY boardChanged)
@@ -57,6 +58,7 @@ public:
     QVariantList squares() const;
     QVariantMap lastMove() const;
     QStringList history() const;
+    QStringList historyPieces() const;
     QVariantList moveReviews() const;
     QVariantMap latestReview() const;
     QStringList whiteCaptures() const { return captures_[SIDE_WHITE]; }
@@ -177,6 +179,7 @@ private:
     QString lanMatchId_;
     QStringList lanMoves_;
     QStringList lanHistory_;
+    QStringList lanHistoryPieces_;
     Position lanLastPosition_{};
     bool lanActive_ = false;
     bool animateLastMove_ = false;

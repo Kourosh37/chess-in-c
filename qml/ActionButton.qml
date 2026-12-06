@@ -1,14 +1,18 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 Button {
     id: control
     required property var paletteColors
     property bool primary: false
     property bool clickSound: true
+    property string glyph: ""
+    property url artwork
+    readonly property color foreground: primary ? paletteColors.ink : paletteColors.text
 
     implicitHeight: 42
-    implicitWidth: Math.max(80, contentItem.implicitWidth + 32)
+    implicitWidth: Math.max(80, contentItem.implicitWidth + leftPadding + rightPadding)
     leftPadding: 16
     rightPadding: 16
     hoverEnabled: true
@@ -17,14 +21,36 @@ Button {
     font.pixelSize: 15
     font.weight: Font.DemiBold
 
-    contentItem: Text {
-        text: control.text
-        opacity: control.enabled ? 1 : 0.48
-        font: control.font
-        color: control.primary ? control.paletteColors.ink : control.paletteColors.text
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
+    contentItem: RowLayout {
+        spacing: 5
+        opacity: control.enabled ? 1 : 0.62
+        Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
+        Image {
+            visible: control.artwork.toString().length > 0
+            Layout.preferredWidth: 23
+            Layout.preferredHeight: 23
+            source: control.artwork
+            fillMode: Image.PreserveAspectFit
+            mipmap: true
+        }
+        MenuIcon {
+            glyph: control.glyph
+            ink: control.foreground
+            Layout.preferredWidth: control.font.pixelSize + 1
+            Layout.preferredHeight: Layout.preferredWidth
+        }
+        Text {
+            visible: text.length > 0
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: implicitWidth
+            Layout.alignment: Qt.AlignVCenter
+            text: control.text
+            font: control.font
+            color: control.foreground
+            renderType: Text.NativeRendering
+            elide: Text.ElideRight
+        }
+        Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
     }
     background: Rectangle {
         radius: 11

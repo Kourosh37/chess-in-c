@@ -9,6 +9,7 @@ Item {
     required property int gutter
     signal playAgain()
     signal openActions()
+    signal openSettings()
     signal reviewGame()
     objectName: "matchViewport"
     readonly property bool shortLandscape: width >= 620 && height < 490
@@ -43,6 +44,33 @@ Item {
         }
     }
 
+    component HistoryLabel: RowLayout {
+        required property int moveIndex
+        required property string notation
+        spacing: 6
+        Label {
+            text: moveIndex + 1
+            color: page.colors.muted
+            renderType: Text.NativeRendering
+            Layout.minimumWidth: 18
+        }
+        PieceImage {
+            objectName: "historyPiece"
+            Layout.preferredWidth: 20
+            Layout.preferredHeight: 20
+            piece: page.game.historyPieces[moveIndex] ?? ""
+            pieceSet: page.game.settings.pieceSet
+            Accessible.ignored: true
+        }
+        Label {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            text: notation
+            elide: Text.ElideRight
+            renderType: Text.NativeRendering
+        }
+    }
+
     Popup {
         id: historyDetails
         parent: Overlay.overlay
@@ -66,10 +94,15 @@ Item {
                 onVisibleChanged: if (visible) positionViewAtEnd()
                 ScrollBar.vertical: ScrollBar {}
                 delegate: ItemDelegate {
+                    id: historyRow
                     required property int index
                     required property string modelData
                     width: ListView.view.width
                     text: (index + 1) + "   " + modelData
+                    contentItem: HistoryLabel {
+                        moveIndex: historyRow.index
+                        notation: historyRow.modelData
+                    }
                 }
             }
             ActionButton {
@@ -205,18 +238,26 @@ Item {
                     }
                 }
             }
-            Flow {
+            Item {
+                id: captures
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                Layout.preferredHeight: 27
-                clip: true
+                Layout.preferredWidth: Math.min(120, model.length * 22)
+                Layout.preferredHeight: 28
+                readonly property var model: bar.black ? page.game.blackCaptures : page.game.whiteCaptures
+                readonly property int pieceSize: Math.min(width, page.wide ? 26 : 23)
+                readonly property real step: model.length > 1
+                    ? Math.min(pieceSize * 0.8, (width - pieceSize) / (model.length - 1)) : 0
                 Repeater {
-                    model: bar.black ? page.game.blackCaptures : page.game.whiteCaptures
+                    model: captures.model
                     PieceImage {
                         objectName: "capturedPiece"
+                        required property int index
                         required property string modelData
-                        width: 14
-                        height: 14
+                        x: Math.round(index * captures.step)
+                        y: Math.round((captures.height - height) / 2)
+                        width: captures.pieceSize
+                        height: width
                         pieceSet: page.game.settings.pieceSet
                         piece: modelData
                     }
@@ -249,7 +290,7 @@ Item {
                 Layout.fillWidth: true
                 visible: !page.wide
                 text: page.game.storageMessage || page.game.status
-                color: page.game.storageMessage ? "#ffc4bc" : page.colors.accent
+                color: page.game.storageMessage ? page.colors.warning : page.colors.accent
                 Layout.preferredHeight: page.statusHeight
                 Accessible.name: text
                 TapHandler {
@@ -306,7 +347,7 @@ Item {
                     visible: page.wide
                     Layout.fillWidth: true
                     text: page.game.storageMessage || page.game.status
-                    color: page.game.storageMessage ? "#ffc4bc" : page.colors.accent
+                    color: page.game.storageMessage ? page.colors.warning : page.colors.accent
                     wrapMode: Text.WordWrap
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
@@ -408,7 +449,10 @@ Item {
                         review: page.latestReview
                     }
                     Label {
-                        visible: !!page.latestReview.title
+                        visible: page.width >= 460 && !!page.latestReview.title
+                        Layout.maximumWidth: 70
+                        elide: Text.ElideRight
+                        renderType: Text.NativeRendering
                         text: page.latestReview.title ?? ""
                         color: page.colors.muted
                         font.pixelSize: 13
@@ -419,6 +463,17 @@ Item {
                         Accessible.name: qsTr("Connection options")
                         Layout.preferredWidth: 32
                         onClicked: recoveryDetails.open()
+                    }
+                    ActionButton {
+                        objectName: "settingsButton"
+                        glyph: "settings"
+                        Accessible.name: qsTr("Settings")
+                        implicitWidth: 36
+                        implicitHeight: 34
+                        leftPadding: 5
+                        rightPadding: 5
+                        paletteColors: page.colors
+                        onClicked: page.openSettings()
                     }
                     ToolButton {
                         objectName: "matchActionsButton"
@@ -472,11 +527,11 @@ Item {
                             anchors.leftMargin: 8
                             anchors.rightMargin: 14
                             spacing: 6
-                            Label {
+                            HistoryLabel {
                                 Layout.fillWidth: true
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                text: (entry.index + 1) + "   " + entry.modelData
+                                Layout.minimumWidth: 0
+                                moveIndex: entry.index
+                                notation: entry.modelData
                             }
                             MoveBadge {
                                 visible: !!entry.review.symbol

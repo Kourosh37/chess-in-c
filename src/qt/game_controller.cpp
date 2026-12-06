@@ -155,6 +155,17 @@ QStringList GameController::history() const
     return lines;
 }
 
+QStringList GameController::historyPieces() const
+{
+    if (networkMatch()) return lanHistoryPieces_;
+    QStringList pieces;
+    const auto count = static_cast<std::size_t>(app_.move_log_count);
+    if (count > cursor_ || cursor_ >= timeline_.size()) return pieces;
+    for (auto move = cursor_ - count + 1; move <= cursor_; ++move)
+        pieces.append(notation::pieceAt(timeline_[move - 1].position, timeline_[move].from));
+    return pieces;
+}
+
 QVariantMap GameController::reviewInfo(const MatchState& state) const
 {
     using Grade = MoveGrade;
@@ -803,7 +814,7 @@ void GameController::setSetting(const QString& name, const QVariant& value)
         return std::isfinite(candidate) ? std::clamp(candidate, 0.0f, 1.0f) : 0.0f;
     };
     if (name == QStringLiteral("theme"))
-        app_.theme = static_cast<ColorTheme>(std::clamp(value.toInt(), 0, 2));
+        app_.theme = static_cast<ColorTheme>(std::clamp(value.toInt(), int(THEME_CLASSIC), int(THEME_LIGHT)));
     else if (name == QStringLiteral("pieceSet")) {
         const int set = value.toInt();
         if (set < 0 || set >= PIECE_SET_COUNT)
@@ -880,6 +891,7 @@ void GameController::syncLan()
         lanMatchId_ = match.id;
         lanMoves_.clear();
         lanHistory_.clear();
+        lanHistoryPieces_.clear();
         position_set_start(&lanLastPosition_);
         captures_[SIDE_WHITE].clear();
         captures_[SIDE_BLACK].clear();
@@ -907,6 +919,7 @@ void GameController::syncLan()
                 && position_piece_at(&lanLastPosition_, capturedSquare, &capturedSide, &capturedPiece))
                 captures_[mover].append(pieceCode(capturedSide, capturedPiece));
 
+            lanHistoryPieces_.append(notation::pieceAt(lanLastPosition_, move.from));
             lanHistory_.append(notation::san(lanLastPosition_, move));
             lanMoves_.append(code);
             engine_apply_move(&lanLastPosition_, move);

@@ -232,7 +232,7 @@ if(CHESS_BUILD_APP)
     endif()
 
     set(chess_qml
-        qml/Main.qml qml/ActionButton.qml qml/ClockPicker.qml qml/ChoiceBox.qml qml/ChessBoard.qml qml/PieceImage.qml qml/MoveBadge.qml
+        qml/Main.qml qml/ActionButton.qml qml/MenuIcon.qml qml/ClockPicker.qml qml/ChoiceBox.qml qml/ChessBoard.qml qml/PieceImage.qml qml/MoveBadge.qml
         qml/HomeScreen.qml qml/LanScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml qml/StudyScreen.qml)
     foreach(qml_file IN LISTS chess_qml)
         get_filename_component(qml_name "${qml_file}" NAME)

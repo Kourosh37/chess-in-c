@@ -14,6 +14,7 @@ class StudyController : public QObject {
     Q_PROPERTY(QVariantList puzzles READ puzzles NOTIFY puzzlesChanged)
     Q_PROPERTY(QVariantList cells READ cells NOTIFY changed)
     Q_PROPERTY(QStringList moves READ moves NOTIFY changed)
+    Q_PROPERTY(QStringList movePieces READ movePieces NOTIFY changed)
     Q_PROPERTY(int ply READ ply NOTIFY changed)
     Q_PROPERTY(QString title READ title NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
@@ -41,6 +42,7 @@ public:
     QVariantList puzzles() const { return puzzles_; }
     QVariantList cells() const;
     QStringList moves() const;
+    QStringList movePieces() const;
     int ply() const { return ply_; }
     QString title() const { return title_; }
     QString message() const { return message_; }
@@ -99,6 +101,7 @@ private:
     void seekTo(int ply);
     void play(Move move);
     void playPuzzle(Move move);
+    void updatePuzzleUnlocks();
     void finishPuzzle();
     bool startPuzzle(const QString& id, const Position& position, const QString& title,
                      const QString& prompt, const QStringList& line, bool anyMate);

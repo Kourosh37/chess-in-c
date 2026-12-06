@@ -52,7 +52,8 @@ typedef enum AppScreen {
 typedef enum ColorTheme {
     THEME_CLASSIC = 0,
     THEME_EMERALD = 1,
-    THEME_OCEAN = 2
+    THEME_OCEAN = 2,
+    THEME_LIGHT = 3
 } ColorTheme;
 
 /* Move flags used by move generation and validation. */

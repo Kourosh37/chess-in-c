@@ -10,6 +10,7 @@ Item {
     signal openLan(bool resume)
     signal playComputer(bool practice)
     signal playLocal()
+    signal openSettings()
     signal openStudy(string section)
     readonly property bool wide: width >= 820 && height >= 410
     readonly property bool shortPage: height < 460
@@ -29,18 +30,26 @@ Item {
         Accessible.description: detail
         contentItem: Column {
             spacing: 4
-            Label {
+            RowLayout {
                 width: parent.width
-                text: mode.text
-                font: mode.font
-                color: mode.primary ? page.colors.ink : page.colors.text
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
+                spacing: 5
+                Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
+                MenuIcon { glyph: mode.glyph; ink: mode.foreground }
+                Label {
+                    Layout.minimumWidth: 0
+                    text: mode.text
+                    font: mode.font
+                    color: mode.foreground
+                    renderType: Text.NativeRendering
+                    elide: Text.ElideRight
+                }
+                Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
             }
             Label {
                 width: parent.width
                 text: mode.detail
                 font.pixelSize: 13
+                renderType: Text.NativeRendering
                 color: mode.primary ? page.colors.ink : page.colors.muted
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
@@ -69,6 +78,7 @@ Item {
                 visible: page.game.canContinue || page.game.lan.canResume
                 ActionButton {
                     objectName: "continueButton"
+                    glyph: "play"
                     visible: page.game.canContinue
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -79,6 +89,7 @@ Item {
                 }
                 ActionButton {
                     objectName: "continueLanButton"
+                    glyph: "network"
                     visible: page.game.lan.canResume
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -98,6 +109,7 @@ Item {
                 uniformCellSizes: true
                 ComputerModeButton {
                     objectName: "practiceButton"
+                    glyph: "practice"
                     paletteColors: page.colors
                     primary: true
                     text: qsTr("Practice")
@@ -106,6 +118,7 @@ Item {
                 }
                 ComputerModeButton {
                     objectName: "seriousButton"
+                    glyph: "shield"
                     paletteColors: page.colors
                     text: qsTr("Serious game")
                     detail: qsTr("No takebacks")
@@ -117,8 +130,11 @@ Item {
                 uniformCellSizes: true
                 ActionButton {
                     objectName: "localButton"
+                    glyph: "people"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
+                    leftPadding: 7
+                    rightPadding: 7
                     paletteColors: page.colors
                     text: qsTr("Two players")
                     Accessible.description: qsTr("Play on this device")
@@ -126,8 +142,11 @@ Item {
                 }
                 ActionButton {
                     objectName: "lanButton"
+                    glyph: "network"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
+                    leftPadding: 7
+                    rightPadding: 7
                     paletteColors: page.colors
                     text: qsTr("Local network")
                     onClicked: page.openLan(false)
@@ -137,9 +156,9 @@ Item {
                 Layout.fillWidth: true
                 uniformCellSizes: true
                 Repeater {
-                    model: [{ page: "library", title: qsTr("Library"), name: "openLibraryButton" },
-                            { page: "analysis", title: qsTr("Analysis"), name: "openAnalysisButton" },
-                            { page: "puzzles", title: qsTr("Puzzles"), name: "openPuzzlesButton" }]
+                    model: [{ page: "library", title: qsTr("Library"), name: "openLibraryButton", glyph: "book" },
+                            { page: "analysis", title: qsTr("Analysis"), name: "openAnalysisButton", glyph: "search" },
+                            { page: "puzzles", title: qsTr("Puzzles"), name: "openPuzzlesButton", glyph: "puzzle" }]
                     ActionButton {
                         required property var modelData
                         objectName: modelData.name
@@ -148,16 +167,29 @@ Item {
                         leftPadding: 6
                         rightPadding: 6
                         paletteColors: page.colors
+                        glyph: modelData.glyph
                         text: modelData.title
                         onClicked: page.openStudy(modelData.page)
                     }
+                }
+                ActionButton {
+                    objectName: page.width >= 720 ? "settingsButton" : ""
+                    visible: page.width >= 720
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    leftPadding: 6
+                    rightPadding: 6
+                    paletteColors: page.colors
+                    glyph: "settings"
+                    text: qsTr("Settings")
+                    onClicked: page.openSettings()
                 }
             }
             Label {
                 Layout.fillWidth: true
                 text: page.game.storageMessage || page.game.settings.message
                     || qsTr("%1 · %2 wins · %3 losses").arg(page.game.playerName).arg(page.game.wins).arg(page.game.losses)
-                color: page.game.storageMessage || page.game.settings.message ? "#ffb8a4" : page.colors.muted
+                color: page.game.storageMessage || page.game.settings.message ? page.colors.warning : page.colors.muted
                 elide: Text.ElideRight
             }
         }

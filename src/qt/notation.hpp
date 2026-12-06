@@ -14,6 +14,7 @@ struct Game {
     QString result = QStringLiteral("*");
 };
 QString square(int index);
+QString pieceAt(const Position& position, int square);
 QString fen(const Position& position);
 bool parseFen(const QString& text, Position& position);
 QString san(const Position& position, Move move);

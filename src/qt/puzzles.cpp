@@ -98,6 +98,9 @@ const QList<PackPuzzle>& pack()
             result.append({QStringLiteral("lichess/") + fields[0], fields[3], fields[5],
                 fields[4].split(QLatin1Char(' ')), theme, fields[2].toInt(), fields[6] == QLatin1String("1")});
         }
+        std::sort(result.begin(), result.end(), [](const PackPuzzle& a, const PackPuzzle& b) {
+            return a.rating == b.rating ? a.id < b.id : a.rating < b.rating;
+        });
         return result;
     }();
     return puzzles;
@@ -131,6 +134,7 @@ void StudyController::refreshPuzzles()
             : std::strcmp(puzzle.theme->key, "mateIn2") == 0 ? 2 : 3;
         add(puzzle.id, category, category, group, puzzle.rating);
     }
+    updatePuzzleUnlocks();
     for (const auto& id : game_record::list()) {
         const auto record = game_record::read(id);
         const auto moves = record.value(QStringLiteral("moves")).toArray();
@@ -150,8 +154,32 @@ void StudyController::refreshPuzzles()
     emit puzzlesChanged();
 }
 
+void StudyController::updatePuzzleUnlocks()
+{
+    bool unlocked = true;
+    int number = 0;
+    for (auto& entry : puzzles_) {
+        auto puzzle = entry.toMap();
+        if (puzzle.value(QStringLiteral("group")).toInt() == 4) continue;
+        puzzle.insert(QStringLiteral("number"), ++number);
+        puzzle.insert(QStringLiteral("unlocked"), unlocked);
+        unlocked = unlocked && puzzle.value(QStringLiteral("solved")).toBool();
+        entry = puzzle;
+    }
+}
+
 bool StudyController::openPuzzle(const QString& id)
 {
+    if (!id.startsWith(QLatin1String("retry/"))) {
+        if (puzzles_.isEmpty()) refreshPuzzles();
+        const auto entry = std::find_if(puzzles_.cbegin(), puzzles_.cend(), [&](const QVariant& value) {
+            return value.toMap().value(QStringLiteral("id")).toString() == id;
+        });
+        if (entry == puzzles_.cend()) return false;
+        if (!entry->toMap().value(QStringLiteral("unlocked")).toBool())
+            return setMessage(tr("Solve the previous puzzle to unlock this one."));
+    }
+
     for (const auto& puzzle : builtIn) {
         if (id != QLatin1StringView(puzzle.id)) continue;
         Position initial;
@@ -259,6 +287,7 @@ void StudyController::finishPuzzle()
         if (puzzle.value(QStringLiteral("id")).toString() != puzzleId_) continue;
         puzzle.insert(QStringLiteral("solved"), true);
         entry = puzzle;
+        updatePuzzleUnlocks();
         emit puzzlesChanged();
         break;
     }

@@ -285,8 +285,8 @@ static void load_settings(ChessApp* app) {
                 if (value < THEME_CLASSIC) {
                     value = THEME_CLASSIC;
                 }
-                if (value > THEME_OCEAN) {
-                    value = THEME_OCEAN;
+                if (value > THEME_LIGHT) {
+                    value = THEME_LIGHT;
                 }
                 app->theme = (ColorTheme)value;
             } else if (strncmp(line, "piece_set=", 10) == 0) {

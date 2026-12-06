@@ -21,6 +21,16 @@ QString normalizeSan(QString text)
 }
 }
 
+QString notation::pieceAt(const Position& position, int square)
+{
+    Side side;
+    PieceType piece;
+    if (!position_piece_at(&position, square, &side, &piece)) return {};
+    return QStringLiteral("%1%2")
+        .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'))
+        .arg(QLatin1Char("pnbrqk"[piece]));
+}
+
 QString notation::square(int index)
 {
     return QString(QLatin1Char('a' + index % 8)) + QLatin1Char('1' + index / 8);

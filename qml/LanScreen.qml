@@ -105,6 +105,7 @@ Item {
 
         LanButton {
             objectName: "lanCreateRoom"
+                glyph: "people"
             visible: !page.route.length && page.idle
             primary: true
             text: qsTr("Create room")
@@ -112,6 +113,7 @@ Item {
         }
         LanButton {
             objectName: "lanJoinRoom"
+                glyph: "network"
             visible: !page.route.length && page.idle
             text: qsTr("Join game")
             onClicked: page.route = "join"
@@ -140,6 +142,7 @@ Item {
             }
             LanButton {
                 objectName: "lanOpenRoom"
+                glyph: "play"
                 primary: true
                 text: qsTr("Open room")
                 onClicked: page.session.openRoom(clockChoice.baseSeconds, clockChoice.incrementSeconds,
@@ -198,6 +201,7 @@ Item {
                     }
                     LanButton {
                         objectName: "lanShowQr"
+                        glyph: "qr"
                         text: qsTr("Show QR")
                         onClicked: {
                             qr.invitation = page.session.invitation()
@@ -237,6 +241,7 @@ Item {
             LanButton {
                 id: connectCode
                 objectName: "lanConnectInvitation"
+                glyph: "link"
                 Layout.fillWidth: false
                 text: qsTr("Join")
                 primary: true
@@ -259,6 +264,7 @@ Item {
             visible: page.joining
             LanButton {
                 objectName: "lanScanQr"
+                glyph: "qr"
                 text: qsTr("Scan QR")
                 onClicked: scanner.open()
             }
@@ -327,6 +333,7 @@ Item {
 
         LanButton {
             objectName: "lanReady"
+                glyph: "check"
             visible: page.session.phaseName === "Ready"
             text: qsTr("Ready")
             primary: true
@@ -345,23 +352,39 @@ Item {
     LanDialog {
         id: qr
         objectName: "lanQrDialog"
-        title: qsTr("Scan with Chess37")
+        title: qsTr("Invite a friend")
         property string invitation: ""
         property bool showAddress: false
         standardButtons: Dialog.Close
         onClosed: { invitation = ""; showAddress = false }
         ColumnLayout {
             width: parent.width
-            Image {
-                objectName: "lanQrImage"
+            Rectangle {
                 visible: !qr.showAddress
                 Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Math.max(100, Math.min(300, parent.width, page.height - 153))
+                Layout.preferredWidth: Math.max(100, Math.min(290, parent.width, page.height - 179))
                 Layout.preferredHeight: Layout.preferredWidth
-                source: qr.invitation ? page.session.invitationImage(qr.invitation) : ""
-                smooth: false
-                fillMode: Image.PreserveAspectFit
-                Accessible.name: qsTr("Chess37 room invitation QR code")
+                color: "#ffffff"
+                radius: 16
+                border.color: "#d8e1d6"
+                Image {
+                    objectName: "lanQrImage"
+                    anchors.fill: parent
+                    anchors.margins: 5
+                    source: qr.invitation ? page.session.invitationImage(qr.invitation) : ""
+                    smooth: false
+                    fillMode: Image.PreserveAspectFit
+                    Accessible.name: qsTr("Chess37 room invitation QR code")
+                }
+            }
+            Label {
+                visible: !qr.showAddress
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("On the other device, choose Scan QR in Chess37.")
+                wrapMode: Text.Wrap
+                color: page.colors.muted
+                renderType: Text.NativeRendering
             }
             Label {
                 visible: qr.showAddress
@@ -387,6 +410,7 @@ Item {
                 Accessible.name: qsTr("Host verification code")
             }
             LanButton {
+                glyph: qr.showAddress ? "qr" : "link"
                 text: qr.showAddress ? qsTr("Show QR") : qsTr("Connection details")
                 onClicked: qr.showAddress = !qr.showAddress
             }
