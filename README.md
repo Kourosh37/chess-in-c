@@ -122,6 +122,10 @@ Enter the PKCS#12 password when prompted for `ANDROID_KEYSTORE_PASSWORD`. Reuse 
 
 Set `CHESS_CONFIG_DIR` to an absolute path for isolated testing. Existing desktop settings, including legacy files beside the executable or in the launch directory, retain their migration path. Settings use atomic replacement with a last-known-good backup. Windows files use user-scoped DPAPI. Other platforms use checksummed obfuscation.
 
+## Roadmap
+
+See [TODO.md](TODO.md) for the local-network multiplayer plan and its connection recovery and cross-device acceptance tests.
+
 ## License
 
 See [LICENSE](LICENSE).
