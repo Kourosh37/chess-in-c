@@ -1,5 +1,7 @@
 #include "kpk.hpp"
 
+#include <algorithm>
+
 namespace kpk {
 namespace {
 constexpr const char* table[] = {
@@ -41,27 +43,41 @@ bool bestMove(const Position& position, const MoveList& moves, SearchResult& res
 {
     Side pawnSide;
     const int root = distance(position, pawnSide);
-    // Let rule-aware search handle positions whose 50-move limit is close enough
-    // to affect the table's winning line.
-    if (root < 0 || (root > 0 && position.halfmove_clock + root >= 100)) return false;
+    if (root < 0 || position.halfmove_clock >= 150) return false;
 
     const bool attacking = position.side_to_move == pawnSide;
+    bool clock_uncertain = false;
     int best = -1000;
+    int best_distance = 0;
     for (int i = 0; i < moves.count; ++i) {
         Position after = position;
         const Move move = moves.moves[i];
         if (!engine_apply_move(&after, move)) continue;
         Side pawnAfter;
+        const auto terminal = !engine_has_legal_move(&after);
         int plies = distance(after, pawnAfter);
-        if (plies < 0) plies = winningPromotion(after, pawnSide) ? 1 : 0;
+        if (terminal) {
+            plies = engine_in_check(&after, after.side_to_move) ? 1 : 0;
+        } else if (plies < 0) {
+            plies = winningPromotion(after, pawnSide) ? 1 : 0;
+        }
+        if (!terminal && plies > 0 && after.halfmove_clock + plies >= 100) {
+            clock_uncertain = true;
+            continue;
+        }
         const int rank = !plies ? 0 : attacking ? 128 - plies : plies - 128;
         if (rank > best) {
             best = rank;
+            best_distance = plies;
             result.best_move = move;
         }
     }
-    if (best == -1000) return false;
-    result.score = root == 0 ? 0 : (attacking ? 1 : -1) * (10000 - root);
+    // A defender may choose an unresolved move. An attacker may still have a
+    // proven win after a zeroing pawn move even when other lines are uncertain.
+    if (best == -1000 || (clock_uncertain && (!attacking || best <= 0))) return false;
+    result.score = best_distance == 0 ? 0
+        : (attacking ? 1 : -1) * (10000 - std::max(root, best_distance));
+
     return true;
 }
 }

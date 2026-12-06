@@ -456,6 +456,17 @@ static int run_rules_suite() {
     }
     report("All sides of the reversible repetition cycle are legal", first_walk);
 
+    for (const int counter : {99, 100, 149, 150}) {
+        const auto fen = "8/4P3/4K3/8/8/8/8/k7 w - - " + std::to_string(counter) + " 50";
+        loaded = position_set_from_fen(&first, fen.c_str());
+        if (loaded) search_best_move(&first, &limits, &result);
+        const bool valid = counter == 150
+            ? result.status == SEARCH_AUTOMATIC_DRAW && !result.has_move
+            : result.status == SEARCH_MOVE && result.has_move && result.best_move.from == 52 &&
+              result.best_move.to == 60 && result.score_kind == SEARCH_SCORE_TABLEBASE;
+        report(fen.c_str(), loaded && valid);
+    }
+
     position_set_start(&first);
     limits.use_book = false;
     limits.max_nodes = 1;
