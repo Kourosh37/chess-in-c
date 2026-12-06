@@ -426,6 +426,22 @@ static int run_rules_suite() {
     report("Winning mate is preferred to an available draw claim",
            loaded && result.status == SEARCH_MOVE && result.has_move && result.score == EngineMateScore - 1);
 
+    auto mate_limits = limits;
+    mate_limits.depth = 6;
+    mate_limits.max_time_ms = 0;
+    mate_limits.use_book = false;
+    loaded = position_set_from_fen(&first, "k7/8/2K5/8/8/8/8/7Q w - - 0 1");
+    if (loaded) search_best_move(&first, &mate_limits, &result);
+    report("Shortest forced mate remains mate in two",
+           loaded && result.score == EngineMateScore - 3 && result.stats.check_extensions > 0 &&
+           result.stats.max_check_extensions <= 4);
+    loaded = position_set_from_fen(&first, "k7/8/8/2K5/8/8/1Q6/8 b - - 1 1");
+    if (loaded) search_best_move(&first, &mate_limits, &result);
+    report("A lost side chooses the move that delays checkmate",
+           loaded && result.score == -EngineMateScore + 4 &&
+           move_from_uci("a8a7", &attempt) && result.best_move.from == attempt.from &&
+           result.best_move.to == attempt.to);
+
     loaded = position_set_from_fen(&first, "6kq/8/8/8/8/8/8/KN6 w - - 0 50");
     report("Timeout material is evaluated for the winning side",
            loaded && !engine_can_mate(&first, SIDE_WHITE) && engine_can_mate(&first, SIDE_BLACK));
@@ -802,6 +818,8 @@ static int run_position_bench(int argc, char** argv)
                           << ",\"cutoff_move_index_sum\":" << stats.cutoff_move_index_sum
                           << ",\"aspiration_retries\":" << stats.aspiration_retries
                           << ",\"lmr_researches\":" << stats.lmr_researches << ",\"null_attempts\":" << stats.null_attempts
+                          << ",\"check_extensions\":" << stats.check_extensions
+                          << ",\"max_check_extensions\":" << stats.max_check_extensions
                           << ",\"null_cutoffs\":" << stats.null_cutoffs
                           << ",\"tablebase_hits\":" << stats.tablebase_hits << ",\"status\":" << int(result.status)
                           << ",\"score_kind\":" << int(result.score_kind) << ",\"bound\":" << int(result.bound)

@@ -35,6 +35,7 @@
 #define SEARCH_MAX_DEPTH EngineMaxDepth
 #define MAX_SEARCH_PLY SEARCH_PV_MAX
 #define MAX_HISTORY_PLY (MAX_SEARCH_PLY + REVERSIBLE_HISTORY_MAX)
+constexpr int MaxCheckExtensions = 4;
 #define ASPIRATION_BASE_WINDOW 35
 #define ASPIRATION_MIN_DEPTH 3
 #define ASPIRATION_MAX_WINDOW 1200
@@ -1243,7 +1244,8 @@ static void update_cutoff_heuristics(SearchContext* ctx,
 static int quiescence(const Position* pos, int alpha, int beta, int ply, int qdepth, SearchContext* ctx);
 
 /* Negamax with alpha-beta, TT, PVS, LMR, repetition and 50-move draw handling. */
-static int negamax(const Position* pos, int depth, int alpha, int beta, int ply, SearchContext* ctx) {
+static int negamax(const Position* pos, int depth, int alpha, int beta, int ply, SearchContext* ctx,
+                   int extensions_left = MaxCheckExtensions) {
     int alpha_orig;
     int beta_orig;
     int result = 0;
@@ -1296,11 +1298,18 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
 
     alpha_orig = alpha;
     beta_orig = beta;
-    const auto key = search_key(pos, ctx);
+    const auto key = search_key(pos, ctx) ^
+        (uint64_t(MaxCheckExtensions - extensions_left) * UINT64_C(0xd6e8feb86659fd93));
     const bool reference = ctx->limits.reference_search;
     const bool selective = ctx->limits.use_selectivity && !reference && !in_check && beta == alpha + 1 && alpha > -MATE_BOUND &&
                            beta < MATE_BOUND && rich_middlegame(pos);
-    if (!reference && ctx->limits.use_selectivity && in_check && depth < SEARCH_MAX_DEPTH + 2) ++depth;
+    if (!reference && ctx->limits.use_selectivity && in_check && moves.count <= 2 && extensions_left > 0) {
+        ++depth;
+        --extensions_left;
+        ++ctx->stats.check_extensions;
+        ctx->stats.max_check_extensions = std::max(ctx->stats.max_check_extensions,
+                                                   MaxCheckExtensions - extensions_left);
+    }
 
     if (ply >= MAX_SEARCH_PLY - 1) {
         return evaluate_for_side(pos, ctx);
@@ -1344,7 +1353,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         ++ctx->stats.null_attempts;
         ctx->preceding[ply + 1] = {};
         ++ctx->null_ancestor;
-        const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx);
+        const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx, extensions_left);
         --ctx->null_ancestor;
         if (ctx->stop) goto cleanup;
         if (score >= beta) {
@@ -1410,17 +1419,17 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
 
             ctx->preceding[ply + 1] = move;
             if (reference) {
-                score = -negamax(&next, child_depth, -INF_SCORE, INF_SCORE, ply + 1, ctx);
+                score = -negamax(&next, child_depth, -INF_SCORE, INF_SCORE, ply + 1, ctx, extensions_left);
             } else if (i == 0) {
-                score = -negamax(&next, child_depth, -beta, -alpha, ply + 1, ctx);
+                score = -negamax(&next, child_depth, -beta, -alpha, ply + 1, ctx, extensions_left);
             } else {
-                score = -negamax(&next, child_depth, -alpha - 1, -alpha, ply + 1, ctx);
+                score = -negamax(&next, child_depth, -alpha - 1, -alpha, ply + 1, ctx, extensions_left);
                 if (!ctx->stop && score > alpha && score < beta) {
                     ctx->stats.lmr_researches += child_depth != depth - 1;
-                    score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
+                    score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx, extensions_left);
                 } else if (!ctx->stop && child_depth != (depth - 1) && score > alpha) {
                     ++ctx->stats.lmr_researches;
-                    score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
+                    score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx, extensions_left);
                 }
             }
 

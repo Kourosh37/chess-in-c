@@ -144,6 +144,8 @@ typedef struct SearchStats {
     uint64_t null_attempts;
     uint64_t null_cutoffs;
     uint64_t tablebase_hits;
+    uint64_t check_extensions;
+    int max_check_extensions;
     int seldepth;
 } SearchStats;
 
