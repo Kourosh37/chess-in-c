@@ -8,6 +8,8 @@ Two players on reachable Wi-Fi, Ethernet or a hotspot can play a friendly game u
 
 ### Product decisions
 
+See the [LAN UI and UX plan](docs/lan-ux.md) for screen flows, responsive layouts, feedback and design acceptance criteria.
+
 - Use the **Play a Friend** pattern from Chess.com. Keep time and color selection in the invitation and show the proposed rules before both players are ready. [Chess.com friend challenges](https://support.chess.com/en/articles/8588467-how-do-i-play-a-friend)
 - Use the room pattern from Mario Kart. A host creates the room and a guest selects it. Chess37 adds a permanent direct-address route and a clear way to resume the same match after a disconnect. [Nintendo local multiplayer guide](https://en-americas-support.nintendo.com/app/answers/detail/a_id/29175/)
 - Label the home entry **Play on local network**. Keep **Two players on this device** as the separate existing mode. Use the existing board, move history, piece sets, clock picker and app theme. Keep each player's own side at the bottom.
