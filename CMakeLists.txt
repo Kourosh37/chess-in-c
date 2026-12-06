@@ -63,12 +63,31 @@ if(CHESS_BUILD_APP)
         # Distribution Qt plugins may have no existing ELF RUNPATH to rewrite.
         set(QT_DEPLOY_USE_PATCHELF ON)
     endif()
-    find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Multimedia)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2 Concurrent Multimedia Network)
+    if(ANDROID)
+        set(CHESS_ANDROID_OPENSSL_ROOT "" CACHE PATH "Root of the Android OpenSSL 3 distribution (ssl_3/<abi>)")
+        set(chess_android_ssl "${CHESS_ANDROID_OPENSSL_ROOT}/ssl_3/${CMAKE_ANDROID_ARCH_ABI}")
+        set(OPENSSL_INCLUDE_DIR "${chess_android_ssl}/include")
+        set(OPENSSL_CRYPTO_LIBRARY "${chess_android_ssl}/libcrypto_3.so")
+        set(OPENSSL_SSL_LIBRARY "${chess_android_ssl}/libssl_3.so")
+        if(NOT EXISTS "${OPENSSL_INCLUDE_DIR}/openssl/ssl.h" OR
+           NOT EXISTS "${OPENSSL_CRYPTO_LIBRARY}" OR NOT EXISTS "${OPENSSL_SSL_LIBRARY}")
+            message(FATAL_ERROR "Set CHESS_ANDROID_OPENSSL_ROOT to the Android OpenSSL 3 distribution.")
+        endif()
+        set(QT_ANDROID_MULTI_ABI_FORWARD_VARS CHESS_ANDROID_OPENSSL_ROOT)
+    endif()
+    find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto SSL)
     qt_standard_project_setup(REQUIRES 6.8)
     add_library(chess_session STATIC
         src/qt/audio.cpp
         src/qt/game_controller.cpp
         src/qt/game_controller.hpp
+        src/qt/lan_match.cpp
+        src/qt/lan_session.cpp
+        src/qt/lan_session.hpp
+        src/qt/lan_recovery.cpp
+        src/qt/lan_transport.cpp
+        src/qt/lan_transport.hpp
         src/qt/game_record.cpp
         src/qt/game_session.cpp
         src/qt/notation.cpp
@@ -80,7 +99,7 @@ if(CHESS_BUILD_APP)
         ${CHESS_ENGINE_CORE_SOURCES}
         ${CHESS_STORAGE_SOURCES})
     target_include_directories(chess_session PUBLIC include src/qt)
-    target_link_libraries(chess_session PUBLIC Qt6::Core PRIVATE Qt6::Concurrent Qt6::Multimedia Threads::Threads)
+    target_link_libraries(chess_session PUBLIC Qt6::Core Qt6::Network PRIVATE OpenSSL::Crypto Qt6::Concurrent Qt6::Multimedia Threads::Threads)
     qt_add_executable(chess_app src/qt/main.cpp)
     target_link_libraries(chess_app PRIVATE chess_session Qt6::Quick Qt6::QuickControls2)
     if(WIN32)
@@ -109,12 +128,23 @@ if(CHESS_BUILD_APP)
             string(REPLACE "<application" "<application\n        android:icon=\"@mipmap/chess37_icon\""
                 chess_manifest_xml "${chess_manifest_xml}")
         endif()
+        string(REPLACE "<application" "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <application"
+            chess_manifest_xml "${chess_manifest_xml}")
         file(CONFIGURE OUTPUT "${chess_android_package}/AndroidManifest.xml" CONTENT "@chess_manifest_xml@" @ONLY)
         foreach(resource IN ITEMS values/chess37.xml mipmap-anydpi-v26/chess37_icon.xml drawable-nodpi/chess37_foreground.png)
             configure_file("packaging/android/res/${resource}" "${chess_android_package}/res/${resource}" COPYONLY)
         endforeach()
         set_target_properties(chess_session PROPERTIES POSITION_INDEPENDENT_CODE ON)
+        foreach(abi IN LISTS QT_ANDROID_ABIS)
+            list(APPEND chess_android_ssl_libraries
+                "${CHESS_ANDROID_OPENSSL_ROOT}/ssl_3/${abi}/libcrypto_3.so"
+                "${CHESS_ANDROID_OPENSSL_ROOT}/ssl_3/${abi}/libssl_3.so")
+        endforeach()
+        if(NOT chess_android_ssl_libraries)
+            set(chess_android_ssl_libraries "${OPENSSL_CRYPTO_LIBRARY}" "${OPENSSL_SSL_LIBRARY}")
+        endif()
         set_target_properties(chess_app PROPERTIES
+            QT_ANDROID_EXTRA_LIBS "${chess_android_ssl_libraries}"
             QT_ANDROID_PACKAGE_SOURCE_DIR "${chess_android_package}"
             QT_ANDROID_MIN_SDK_VERSION 28
             QT_ANDROID_TARGET_SDK_VERSION 34
@@ -136,7 +166,7 @@ if(CHESS_BUILD_APP)
 
     set(chess_qml
         qml/Main.qml qml/ActionButton.qml qml/ClockPicker.qml qml/ChessBoard.qml qml/PieceImage.qml qml/MoveBadge.qml
-        qml/HomeScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml qml/StudyScreen.qml)
+        qml/HomeScreen.qml qml/LanScreen.qml qml/MatchScreen.qml qml/SettingsScreen.qml qml/StudyScreen.qml)
     foreach(qml_file IN LISTS chess_qml)
         get_filename_component(qml_name "${qml_file}" NAME)
         set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_name}")
@@ -167,6 +197,9 @@ if(CHESS_BUILD_APP)
     endif()
     if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        qt_add_executable(chess_lan_tests tools/lan_tests.cpp)
+        target_link_libraries(chess_lan_tests PRIVATE chess_session Qt6::Test)
+        add_test(NAME lan_encrypted_transport COMMAND chess_lan_tests)
         qt_add_executable(chess_ui_tests tools/ui_tests.cpp)
         set_target_properties(chess_ui_tests PROPERTIES WIN32_EXECUTABLE FALSE)
         target_link_libraries(chess_ui_tests PRIVATE chess_session Qt6::Quick Qt6::QuickControls2 Qt6::Test)
@@ -210,6 +243,19 @@ if(CHESS_BUILD_APP AND NOT CMAKE_CROSSCOMPILING)
         install(TARGETS chess_app RUNTIME DESTINATION "." COMPONENT chess-bundle EXCLUDE_FROM_ALL)
         install(FILES LICENSE DESTINATION "." COMPONENT chess-bundle EXCLUDE_FROM_ALL)
         if(WIN32)
+            find_file(chess_crypto_dll NAMES libcrypto-3-x64.dll libcrypto-3-arm64.dll libcrypto-3.dll
+                HINTS "${OPENSSL_ROOT_DIR}/bin" "$ENV{OPENSSL_ROOT_DIR}/bin" "C:/Program Files/OpenSSL-Win64/bin"
+                REQUIRED)
+            find_file(chess_ssl_dll NAMES libssl-3-x64.dll libssl-3-arm64.dll libssl-3.dll
+                HINTS "${OPENSSL_ROOT_DIR}/bin" "$ENV{OPENSSL_ROOT_DIR}/bin" "C:/Program Files/OpenSSL-Win64/bin"
+                REQUIRED)
+            install(FILES "${chess_crypto_dll}" "${chess_ssl_dll}" DESTINATION "." COMPONENT chess-bundle EXCLUDE_FROM_ALL)
+            foreach(target IN ITEMS chess_app chess_ui_tests chess_lan_tests)
+                if(TARGET ${target})
+                    add_custom_command(TARGET ${target} POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${chess_crypto_dll}" "${chess_ssl_dll}" "$<TARGET_FILE_DIR:${target}>" VERBATIM)
+                endif()
+            endforeach()
             qt_generate_deploy_qml_app_script(TARGET chess_app OUTPUT_SCRIPT chess_deploy_qt NO_TRANSLATIONS)
         else()
             qt6_generate_deploy_script(TARGET chess_app OUTPUT_SCRIPT chess_deploy_qt CONTENT "

@@ -20,7 +20,7 @@ void GameController::updateContinue()
 
 bool GameController::saveMatch()
 {
-    if (!active() || timeline_.empty()) return true;
+    if (!active() || networkMatch() || timeline_.empty()) return true;
     const auto& base = timeline_.front();
     QJsonArray moves;
     for (std::size_t i = 1; i < timeline_.size(); ++i) {

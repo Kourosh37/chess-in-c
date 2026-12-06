@@ -95,13 +95,13 @@ jobs:
         run: |
           if [[ "$GENERATOR" == RPM ]]; then
             dnf install -y --setopt=install_weak_deps=False git cmake ninja-build gcc gcc-c++ \
-              rpm-build qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
+              rpm-build openssl-devel qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
               xorg-x11-server-Xvfb xorg-x11-xauth dejavu-sans-fonts
           else
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               ca-certificates git cmake ninja-build dpkg-dev file build-essential \
-              qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-qpa-plugins \
+              libssl-dev qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-qpa-plugins \
               qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtqml-workerscript \
               libgl-dev xvfb xauth fonts-dejavu-core patchelf
           fi
@@ -172,7 +172,7 @@ jobs:
           modules: qtmultimedia
       - name: Install packaging tools
         shell: pwsh
-        run: choco install ninja innosetup -y --no-progress
+        run: choco install ninja innosetup openssl -y --no-progress
       - name: Configure
         shell: pwsh
         run: |
@@ -181,6 +181,7 @@ jobs:
             "-DCMAKE_BUILD_TYPE:STRING=Release" `
             "-DCHESS_RELEASE_VERSION:STRING=$version" `
             "-DCHESS_RELEASE_ARCH:STRING=x64" `
+            "-DOPENSSL_ROOT_DIR:PATH=C:/Program Files/OpenSSL-Win64" `
             "-DCHESS_WINDOWS_PORTABLE_RUNTIME:BOOL=OFF" `
             "-DCHESS_WINDOWS_FORCE_STATIC_GNU_RUNTIME:BOOL=OFF"
 
@@ -269,6 +270,11 @@ jobs:
           arch: android_x86_64
           modules: qtmultimedia
           set-env: false
+      - name: Install Android OpenSSL libraries
+        run: |
+          git init "$RUNNER_TEMP/chess-android-openssl"
+          git -C "$RUNNER_TEMP/chess-android-openssl" fetch --depth 1 https://github.com/KDAB/android_openssl.git b71f1470962019bd89534a2919f5925f93bc5779
+          git -C "$RUNNER_TEMP/chess-android-openssl" checkout --detach FETCH_HEAD
       - name: Build universal APK
         env:
           QT_HOST_PATH: ${{ steps.qt-host.outputs.qt-root-dir }}
@@ -276,6 +282,7 @@ jobs:
         run: |
           "$QT_ANDROID_PATH/bin/qt-cmake" -S . -B build-android -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCHESS_BUILD_ENGINE_BENCH=OFF \
+            -DCHESS_ANDROID_OPENSSL_ROOT="$RUNNER_TEMP/chess-android-openssl" \
             -DQT_HOST_PATH="$QT_HOST_PATH" -DANDROID_SDK_ROOT="$ANDROID_HOME" \
             -DANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION" \
             -DQT_ANDROID_ABIS='arm64-v8a;x86_64' -DCHESS_RELEASE_VERSION="$VERSION"

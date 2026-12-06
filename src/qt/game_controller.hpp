@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "game_state.h"
+#include "lan_session.hpp"
 #include "study_controller.hpp"
 
 class GameController : public QObject {
@@ -37,6 +38,9 @@ class GameController : public QObject {
     Q_PROPERTY(bool flipped READ flipped NOTIFY boardChanged)
     Q_PROPERTY(bool rotateLocalBoard READ rotateLocalBoard NOTIFY boardChanged)
     Q_PROPERTY(bool local READ local NOTIFY boardChanged)
+    Q_PROPERTY(bool networkMatch READ networkMatch NOTIFY boardChanged)
+    Q_PROPERTY(bool playable READ playable NOTIFY boardChanged)
+    Q_PROPERTY(lan::Session* lan READ lanSession CONSTANT)
     Q_PROPERTY(bool practice READ practice NOTIFY boardChanged)
     Q_PROPERTY(bool canClaimDraw READ canClaimDraw NOTIFY boardChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY boardChanged)
@@ -67,11 +71,14 @@ public:
     quint32 losses() const { return app_.profile.losses; }
     bool active() const { return app_.screen == SCREEN_PLAY; }
     bool finished() const { return app_.game_over; }
-    bool thinking() const { return active() && !finished() && !app_is_human_turn(&app_); }
+    bool thinking() const { return active() && !networkMatch() && !finished() && !app_is_human_turn(&app_); }
     bool blackTurn() const { return app_.position.side_to_move == SIDE_BLACK; }
     bool flipped() const { return local() ? rotateLocalBoard_ && blackTurn() : app_.human_side == SIDE_BLACK; }
     bool rotateLocalBoard() const { return rotateLocalBoard_; }
-    bool local() const { return app_.mode == MODE_LOCAL; }
+    bool local() const { return !networkMatch() && app_.mode == MODE_LOCAL; }
+    bool networkMatch() const { return lanActive_; }
+    bool playable() const;
+    lan::Session* lanSession() { return &lan_; }
     bool practice() const { return practice_; }
     bool promotionPending() const { return promotionTarget_ >= 0; }
     bool canContinue() const { return !continueId_.isEmpty(); }
@@ -151,6 +158,7 @@ private:
     void updateAudio();
     QString clockFor(Side side) const;
     void conclude(MatchEnding ending);
+    void syncLan();
 
     ChessApp app_{};
     QStringList captures_[2];
@@ -161,6 +169,12 @@ private:
     QString storageMessage_;
     QElapsedTimer lastMatchSave_;
     StudyController study_;
+    lan::Session lan_;
+    QString lanMatchId_;
+    QStringList lanMoves_;
+    QStringList lanHistory_;
+    Position lanLastPosition_{};
+    bool lanActive_ = false;
     bool animateLastMove_ = false;
     bool rotateLocalBoard_ = true;
     bool practice_ = false;

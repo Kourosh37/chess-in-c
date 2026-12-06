@@ -7,6 +7,7 @@ ScrollView {
     required property var game
     required property var colors
     required property int gutter
+    signal openLan(bool resume)
     signal playComputer(bool practice)
     signal playLocal()
     signal openStudy(string section)
@@ -63,6 +64,15 @@ ScrollView {
             primary: true
             text: qsTr("Continue saved game")
             onClicked: page.game.resume()
+        }
+        ActionButton {
+            objectName: "continueLanButton"
+            visible: page.game.lan.canResume
+            Layout.fillWidth: true
+            paletteColors: page.colors
+            primary: true
+            text: qsTr("Continue LAN game")
+            onClicked: page.openLan(true)
         }
         Label {
             visible: text.length > 0
@@ -143,8 +153,16 @@ ScrollView {
                         Layout.fillWidth: true
                         Layout.maximumWidth: page.wide ? 390 : 5000
                         paletteColors: page.colors
-                        text: qsTr("Local two-player")
+                        text: qsTr("Two players on this device")
                         onClicked: page.playLocal()
+                    }
+                    ActionButton {
+                        objectName: "lanButton"
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: page.wide ? 390 : 5000
+                        paletteColors: page.colors
+                        text: qsTr("Play on local network")
+                        onClicked: page.openLan(false)
                     }
                 }
 

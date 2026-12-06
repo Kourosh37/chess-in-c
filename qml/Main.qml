@@ -47,6 +47,7 @@ ApplicationWindow {
         } else if (game.active) {
             game.leave()
         } else if (workspace.length) {
+            if (workspace === "lan") game.lan.leave()
             workspace = ""
         }
     }
@@ -134,7 +135,8 @@ ApplicationWindow {
         anchors.fill: parent
         visible: !window.settingsOpen
         enabled: visible
-        sourceComponent: window.game.active ? matchPage : window.workspace.length ? studyPage : homePage
+        sourceComponent: window.game.active ? matchPage : window.workspace === "lan" ? lanPage
+            : window.workspace.length ? studyPage : homePage
     }
 
     Loader {
@@ -154,9 +156,24 @@ ApplicationWindow {
                 sideDialog.open()
             }
             onPlayLocal: localDialog.open()
+            onOpenLan: function(resume) {
+                window.workspace = "lan"
+                if (resume) window.game.lan.resume()
+            }
             onOpenStudy: function(section) { window.workspace = section }
         }
     }
+    Component {
+        id: lanPage
+        LanScreen {
+            session: window.game.lan
+            colors: window.colors
+            gutter: window.gutter
+            playerName: window.game.playerName
+            onCloseRequested: window.workspace = ""
+        }
+    }
+
     Component {
         id: matchPage
         MatchScreen {
@@ -165,6 +182,7 @@ ApplicationWindow {
             gutter: window.gutter
             onPlayAgain: window.game.rematch()
             onOpenActions: matchActions.open()
+            onReviewGame: { window.game.leave(); window.workspace = "library" }
         }
     }
     Component {
@@ -294,14 +312,17 @@ ApplicationWindow {
             ActionButton {
                 Layout.fillWidth: true
                 paletteColors: window.colors
+                enabled: !window.game.networkMatch || window.game.lan.phaseName === "Running"
                 text: qsTr("Resign")
                 onClicked: { matchActions.close(); endMatch.draw = false; endMatch.open() }
             }
             ActionButton {
-                visible: window.game.local
+                visible: window.game.local || window.game.networkMatch
+                enabled: !window.game.networkMatch || window.game.lan.phaseName === "Running"
                 Layout.fillWidth: true
                 paletteColors: window.colors
-                text: qsTr("Agree to a draw")
+                text: !window.game.networkMatch ? qsTr("Agree to a draw")
+                    : window.game.lan.drawOffered ? qsTr("Accept draw") : qsTr("Offer draw")
                 onClicked: { matchActions.close(); endMatch.draw = true; endMatch.open() }
             }
         }
@@ -313,7 +334,9 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         width: Math.min(380, window.width - 28)
         modal: true
-        title: draw ? qsTr("Do both players agree to a draw?") : qsTr("Resign this game?")
+        title: !draw ? qsTr("Resign this game?") : !window.game.networkMatch
+            ? qsTr("Do both players agree to a draw?") : window.game.lan.drawOffered
+                ? qsTr("Accept the draw?") : qsTr("Offer a draw?")
         standardButtons: Dialog.Yes | Dialog.Cancel
         onAccepted: if (draw) window.game.agreeDraw(); else window.game.resign()
     }

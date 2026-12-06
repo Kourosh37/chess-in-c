@@ -2,6 +2,8 @@
 
 Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black, or pass one device between two local players. The board and move history sit side by side in wide windows and stack in narrow ones. Play with a mouse, touch, or the keyboard. Use Tab to focus the board, arrow keys to navigate, and Enter or Space to select a square.
 
+For a match on two devices, open **Play on local network**. The host chooses the rules, opens a room and shares an invitation. The guest can paste the invitation or enter the host's address and verify its code. Both devices must be able to reach each other on the local network. If the connection drops, use **Continue LAN game** to restore the saved seat and board.
+
 Choose Practice to play the computer with Undo and Redo, or Serious game to play without takebacks. In Practice, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 
 Practice reviews your moves locally while play continues. The board and move history show classifications from Book and Brilliant to Miss and Blunder. Chess37 compares the move against the best alternative it finds, using public expected-points cutoffs and its own engine and calibration.
@@ -16,12 +18,12 @@ Choose Beginner, Casual, Challenging, or Expert in Settings. Existing difficulty
 
 ## Build and run
 
-Install a C++17 compiler, CMake 3.21 or newer, and **Qt 6.8 or newer** with Qt Quick, Quick Controls, Concurrent, and Multimedia. Qt Test is used for desktop tests. Ninja is optional. When Qt comes from an SDK, use its `qt-cmake` or point CMake at that SDK with `CMAKE_PREFIX_PATH`.
+Install a C++17 compiler, CMake 3.21 or newer, **OpenSSL 3** development files, and **Qt 6.8 or newer** with Qt Quick, Quick Controls, Concurrent, Network, and Multimedia. Qt Test is used for desktop tests. Ninja is optional. When Qt comes from an SDK, use its `qt-cmake` or point CMake at that SDK with `CMAKE_PREFIX_PATH`.
 
 On Debian 13 and Ubuntu 26.04, install the development and runtime modules:
 
 ```bash
-sudo apt install build-essential cmake ninja-build libgl-dev \
+sudo apt install build-essential cmake ninja-build libgl-dev libssl-dev \
   qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-qpa-plugins \
   qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtqml-workerscript
 ```
@@ -54,11 +56,12 @@ CTest covers full perft, tactical search, opening-book variety, and settings com
 
 Use the mobile Qt SDK's `qt-cmake` with its corresponding host tools, target modules, and toolchain. Configure a separate build directory per target. Mobile builds use the app sandbox for settings, support touch through Qt Quick, and reuse the desktop game state and engine.
 
-For Android, install JDK 17, Android SDK Platform 35, Build Tools 35.0.0, NDK 26.1.10909125, and matching Qt 6.8.3 desktop host tools and Android kits with Qt Multimedia. The release APK includes `arm64-v8a` for phones and `x86_64` for emulators. Its minimum OS is Android 9 (API 28).
+For Android, install JDK 17, Android SDK Platform 35, Build Tools 35.0.0, NDK 26.1.10909125, the [Android OpenSSL 3 distribution](https://github.com/KDAB/android_openssl), and matching Qt 6.8.3 desktop host tools and Android kits with Qt Multimedia. The release APK includes `arm64-v8a` for phones and `x86_64` for emulators. Its minimum OS is Android 9 (API 28).
 
 ```bash
 /path/to/Qt/6.8.3/android_arm64_v8a/bin/qt-cmake -S . -B build-android -G Ninja \
   -DQT_HOST_PATH=/path/to/Qt/6.8.3/gcc_64 \
+  -DCHESS_ANDROID_OPENSSL_ROOT=/path/to/android_openssl \
   -DANDROID_SDK_ROOT="$ANDROID_HOME" \
   -DANDROID_NDK_ROOT="$ANDROID_HOME/ndk/26.1.10909125" \
   -DQT_ANDROID_ABIS='arm64-v8a;x86_64' \

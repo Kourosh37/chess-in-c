@@ -1,4 +1,10 @@
 #include "game_controller.hpp"
+#include "app_storage.h"
+#include "game_record.hpp"
+#include "notation.hpp"
+
+#include <QFileInfo>
+#include <QDir>
 
 #include <QUuid>
 
@@ -31,9 +37,16 @@ Side opposite(Side side)
 }
 }
 
-GameController::GameController(QObject* parent) : QObject(parent)
+GameController::GameController(QObject* parent) : QObject(parent),
+    lan_([] {
+        const auto path = QString::fromUtf8(app_storage_settings_path());
+        return path.isEmpty() ? QString{} : QFileInfo(path).absoluteDir().filePath(QStringLiteral("lan"));
+    }())
 {
     app_init(&app_);
+    connect(&lan_, &lan::Session::changed, this, &GameController::syncLan);
+    connect(&lan_, &lan::Session::positionChanged, this, &GameController::syncLan);
+    connect(&lan_, &lan::Session::clockChanged, this, &GameController::clockChanged);
     updateContinue();
     updateAudio();
     connect(&timer_, &QTimer::timeout, this, &GameController::tick);
@@ -129,6 +142,7 @@ QVariantMap GameController::lastMove() const
 
 QStringList GameController::history() const
 {
+    if (networkMatch()) return lanHistory_;
     QStringList lines;
     for (int i = 0; i < app_.move_log_count; ++i)
         lines.append(QString::fromUtf8(app_.move_log[i]));
@@ -210,6 +224,7 @@ QVariantMap GameController::settings() const
 
 QString GameController::status() const
 {
+    if (networkMatch() && !lan_.message().isEmpty()) return lan_.message();
     if (ending_ == MatchEnding::Resignation)
         return tr("%1 wins by resignation").arg(sideName(opposite(resigningSide_)));
     if (ending_ == MatchEnding::Agreement) return tr("Draw by agreement");
@@ -241,6 +256,11 @@ QString GameController::clock() const
 
 QString GameController::clockFor(Side side) const
 {
+    if (networkMatch()) {
+        if (!lan_.base()) return {};
+        const int seconds = (lan_.clock(side) + 999) / 1000;
+        return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
+    }
     if (!app_has_clock(&app_)) return {};
     if (!app_.game_clock_seconds && side != app_.position.side_to_move) return QStringLiteral("—");
     const double remaining = app_.game_clock_seconds ? app_.player_time_remaining[side] : app_.turn_time_remaining;
@@ -253,13 +273,23 @@ QString GameController::playerName() const
     return QString::fromUtf8(app_.profile.username);
 }
 
+bool GameController::playable() const
+{
+    return active() && !finished() && !thinking() && (!networkMatch()
+        || (lan_.canAct() && lan_.seat() == app_.position.side_to_move));
+}
+
 bool GameController::canClaimDraw() const
 {
-    return active() && !thinking() && !promotionPending() && app_claimable_draw(&app_) != DRAW_NONE;
+    return playable() && !promotionPending() && app_claimable_draw(&app_) != DRAW_NONE;
 }
 
 void GameController::claimDraw()
 {
+    if (networkMatch()) {
+        if (canClaimDraw()) lan_.sendAction(QStringLiteral("claim"));
+        return;
+    }
     tick();
     if (!canClaimDraw() || !app_claim_draw(&app_)) return;
     finishTurn();
@@ -412,11 +442,16 @@ void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLoca
     requestAiMove();
 }
 
-void GameController::resign() { conclude(MatchEnding::Resignation); }
+void GameController::resign()
+{
+    if (networkMatch()) lan_.sendAction(QStringLiteral("resign"));
+    else conclude(MatchEnding::Resignation);
+}
 
 void GameController::agreeDraw()
 {
-    if (local()) conclude(MatchEnding::Agreement);
+    if (networkMatch()) lan_.sendAction(QStringLiteral("draw"));
+    else if (local()) conclude(MatchEnding::Agreement);
 }
 
 void GameController::conclude(MatchEnding ending)
@@ -439,6 +474,10 @@ void GameController::conclude(MatchEnding ending)
 
 void GameController::rematch()
 {
+    if (networkMatch()) {
+        lan_.sendAction(QStringLiteral("rematch"));
+        return;
+    }
     if (!active() || !finished()) return;
     startMatch(local() ? MatchMode::Local : practice() ? MatchMode::Practice : MatchMode::Serious,
                app_.human_side == SIDE_BLACK, rotateLocalBoard_, app_.game_clock_seconds, app_.game_clock_increment);
@@ -446,6 +485,7 @@ void GameController::rematch()
 
 void GameController::setSuspended(bool suspended)
 {
+    lan_.suspend(suspended);
     if (suspended_ == suspended) return;
     if (suspended) {
         tick();
@@ -471,6 +511,10 @@ void GameController::setLocalBoardRotation(bool rotate)
 
 void GameController::leave()
 {
+    if (networkMatch()) {
+        lan_.leave();
+        return;
+    }
     if (!saveMatch()) return;
     cancelAiMove();
     reviewCanceled_ = true;
@@ -485,7 +529,7 @@ void GameController::leave()
 void GameController::selectSquare(int square)
 {
     tick();
-    if (!active() || finished() || thinking() || promotionPending() || square < 0 || square >= 64)
+    if (!playable() || promotionPending() || square < 0 || square >= 64)
         return;
     const auto* begin = app_.legal_moves.moves;
     const auto* end = begin + app_.legal_moves.count;
@@ -514,7 +558,7 @@ void GameController::selectSquare(int square)
 void GameController::promote(int piece)
 {
     tick();
-    if (!active() || finished() || !promotionPending())
+    if (!playable() || !promotionPending())
         return;
     for (int i = 0; i < app_.legal_moves.count; ++i) {
         const auto move = app_.legal_moves.moves[i];
@@ -536,6 +580,10 @@ void GameController::cancelPromotion()
 
 void GameController::apply(Move move)
 {
+    if (networkMatch()) {
+        lan_.sendAction(QStringLiteral("move"), game_record::uci(move));
+        return;
+    }
     const auto capturer = app_.position.side_to_move;
     Side capturedSide;
     PieceType capturedPiece;
@@ -592,6 +640,14 @@ void GameController::finishTurn()
 void GameController::tick()
 {
     if (suspended_) return;
+    if (networkMatch()) {
+        app_.screen = SCREEN_MENU;
+        const bool saving = app_.settings_save_pending;
+        app_tick(&app_, elapsed_.restart() / 1000.0f);
+        app_.screen = SCREEN_PLAY;
+        if (saving && !app_.settings_save_pending) emit settingsChanged();
+        return;
+    }
     const auto previousClock = clock();
     const bool gameWasOver = finished();
     const bool saveWasPending = app_.settings_save_pending;
@@ -700,7 +756,7 @@ void GameController::setSetting(const QString& name, const QVariant& value)
         app_.piece_set = static_cast<PieceSet>(set);
     } else if (name == QStringLiteral("difficultyLevel")) {
         const int level = value.toInt();
-        if ((active() && local()) || level == app_ai_level(&app_) || !app_set_ai_level(&app_, level))
+        if ((active() && (local() || networkMatch())) || level == app_ai_level(&app_) || !app_set_ai_level(&app_, level))
             return;
         if (thinking()) {
             cancelAiMove();
@@ -743,4 +799,99 @@ void GameController::updateAudio()
     audio_set_enabled(app_.sound_enabled);
     audio_set_game_music_active(active());
     audio_set_menu_music_active(!active());
+}
+
+void GameController::syncLan()
+{
+    if (lan_.phase() == lan::Session::Idle) {
+        if (!lanActive_) return;
+        lanActive_ = false;
+        app_.screen = SCREEN_MENU;
+        app_.has_selection = false;
+        promotionTarget_ = -1;
+        lanMatchId_.clear();
+        updateAudio();
+        emit boardChanged();
+        emit libraryChanged();
+        return;
+    }
+    if (lan_.match().id.isEmpty() || lan_.phase() < lan::Session::Synchronizing) return;
+
+    const auto& match = lan_.match();
+    const bool newMatch = lanMatchId_ != match.id;
+    if (newMatch) {
+        cancelAiMove();
+        reviewCanceled_ = true;
+        lanMatchId_ = match.id;
+        lanMoves_.clear();
+        lanHistory_.clear();
+        position_set_start(&lanLastPosition_);
+        captures_[SIDE_WHITE].clear();
+        captures_[SIDE_BLACK].clear();
+        app_.last_move_from = app_.last_move_to = -1;
+        app_.has_selection = false;
+        promotionTarget_ = -1;
+        animateLastMove_ = false;
+        practice_ = false;
+        ending_ = MatchEnding::None;
+        timeline_.clear();
+        cursor_ = 0;
+    }
+    const bool newMove = match.moves.size() == lanMoves_.size() + 1 && !newMatch;
+    if (newMove || match.moves.size() != lanMoves_.size()) {
+        for (auto index = lanMoves_.size(); index < match.moves.size(); ++index) {
+            const auto code = match.moves.at(index);
+            Move move;
+            if (!game_record::legalMove(lanLastPosition_, code, move)) break;
+            const auto mover = lanLastPosition_.side_to_move;
+            int capturedSquare = move.to;
+            if (move.flags & MOVE_FLAG_EN_PASSANT) capturedSquare += mover == SIDE_WHITE ? -8 : 8;
+            Side capturedSide;
+            PieceType capturedPiece;
+            if ((move.flags & MOVE_FLAG_CAPTURE)
+                && position_piece_at(&lanLastPosition_, capturedSquare, &capturedSide, &capturedPiece))
+                captures_[mover].append(pieceCode(capturedSide, capturedPiece));
+
+            lanHistory_.append(notation::san(lanLastPosition_, move));
+            lanMoves_.append(code);
+            engine_apply_move(&lanLastPosition_, move);
+            app_.last_move_from = move.from;
+            app_.last_move_to = move.to;
+            position_piece_at(&lanLastPosition_, move.to, &app_.move_anim_side, &app_.move_anim_piece);
+            if (newMove && lan_.phase() == lan::Session::Running)
+                audio_play(app_move_sound(move.flags));
+        }
+        app_.has_selection = false;
+        app_.selected_square = -1;
+        promotionTarget_ = -1;
+        animateLastMove_ = newMove && lan_.phase() == lan::Session::Running;
+    }
+    if (lan_.phase() != lan::Session::Running) {
+        app_.has_selection = false;
+        promotionTarget_ = -1;
+        animateLastMove_ = false;
+    }
+
+    lanActive_ = true;
+    app_.screen = SCREEN_PLAY;
+    app_.mode = MODE_LOCAL;
+    app_.human_side = lan_.seat();
+    app_.position = match.board.position;
+    app_.legal_moves = match.board.legal_moves;
+    app_.position_history_count = match.board.position_history_count;
+    std::copy_n(match.board.position_history, app_.position_history_count, app_.position_history);
+    app_.game_over = !match.result.isEmpty();
+    app_.draw_reason = match.board.draw_reason;
+    app_.timeout_game_over = match.reason == QStringLiteral("timeout");
+    app_.timeout_loser = match.board.position.side_to_move;
+    if (app_.timeout_game_over && match.result == QStringLiteral("1/2-1/2")) app_.draw_reason = DRAW_TIMEOUT;
+    if (match.reason == QStringLiteral("claim")) app_.draw_reason = DRAW_REPETITION;
+    if (match.reason == QStringLiteral("agreement")) ending_ = MatchEnding::Agreement;
+    if (match.reason == QStringLiteral("resign")) {
+        ending_ = MatchEnding::Resignation;
+        resigningSide_ = match.result == QStringLiteral("1-0") ? SIDE_BLACK : SIDE_WHITE;
+    }
+    if (newMatch) updateAudio();
+    emit boardChanged();
+    if (finished()) emit libraryChanged();
 }

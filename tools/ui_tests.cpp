@@ -94,6 +94,53 @@ private slots:
         QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 
+    void localNetworkGame()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            click(window, QStringLiteral("lanButton"));
+            QVERIFY(item(window, QStringLiteral("lanScreen")));
+            click(window, QStringLiteral("lanCreateRoom"));
+            click(window, QStringLiteral("lanOpenRoom"));
+            auto* host = game.lanSession();
+            QTRY_COMPARE(host->phase(), lan::Session::Lobby);
+
+            QTemporaryDir directory;
+            QVERIFY(directory.isValid());
+            lan::Session guest(directory.path());
+            QVERIFY(guest.join(host->addresses().last(), QStringLiteral("Guest"), host->fingerprint()));
+            QTRY_COMPARE(host->pendingPlayer(), QStringLiteral("Guest"));
+            click(window, QStringLiteral("lanApprove"));
+            QTRY_COMPARE(guest.phase(), lan::Session::Ready);
+            guest.ready();
+            QTRY_COMPARE(guest.phase(), lan::Session::Running);
+            QTRY_VERIFY(game.active() && game.networkMatch());
+
+            window.resize(320, 420);
+            auto* board = item(window, QStringLiteral("matchBoard"));
+            QVERIFY(board);
+            QTRY_VERIFY(board->width() > 0 && board->mapToScene({board->width(), 0}).x() <= window.width());
+            if (game.flipped()) {
+                QVERIFY(!game.playable());
+                QVERIFY(guest.sendAction(QStringLiteral("move"), QStringLiteral("e2e4")));
+                QTRY_VERIFY(game.playable());
+                move(window, "e7e5");
+                QTRY_COMPARE(guest.match().moves.size(), 2);
+            } else {
+                QVERIFY(game.playable());
+                move(window, "e2e4");
+                QTRY_COMPARE(guest.match().moves.size(), 1);
+            }
+            QVERIFY(!game.canUndo());
+            QVERIFY(!game.canRedo());
+            guest.leave();
+            QTRY_COMPARE(host->phase(), lan::Session::Reconnecting);
+            QVERIFY(!game.playable());
+            QVERIFY(game.active());
+            game.leave();
+            QVERIFY(!game.active());
+        });
+    }
+
     void responsiveLocalMatch()
     {
         withWindow([&](QQuickWindow& window, GameController& game) {

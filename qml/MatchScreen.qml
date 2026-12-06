@@ -9,6 +9,7 @@ Item {
     required property int gutter
     signal playAgain()
     signal openActions()
+    signal reviewGame()
     objectName: "matchViewport"
     readonly property bool shortLandscape: width >= 620 && height < 490
     readonly property bool wide: width >= 800 || shortLandscape
@@ -30,6 +31,54 @@ Item {
     readonly property var latestReview: game.latestReview
     readonly property var reviews: game.moveReviews
     clip: true
+
+    Popup {
+        id: recoveryDetails
+        parent: Overlay.overlay
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(380, parent.width - 28)
+        modal: true
+        background: Rectangle { radius: 14; color: page.colors.panel; border.color: page.colors.rule }
+        contentItem: ColumnLayout {
+            Label {
+                Layout.fillWidth: true
+                text: page.game.lan.message
+                wrapMode: Text.Wrap
+            }
+            TextField {
+                id: retryAddress
+                Layout.fillWidth: true
+                visible: !page.game.lan.host
+                placeholderText: qsTr("New address and port")
+                Accessible.name: placeholderText
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: page.game.lan.host && page.game.lan.addresses.length > 0
+                text: visible ? page.game.lan.addresses[0] : ""
+                wrapMode: Text.Wrap
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                paletteColors: page.colors
+                primary: true
+                text: qsTr("Retry")
+                onClicked: { page.game.lan.retry(retryAddress.text); recoveryDetails.close() }
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                paletteColors: page.colors
+                text: qsTr("Keep waiting")
+                onClicked: recoveryDetails.close()
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                paletteColors: page.colors
+                text: qsTr("Save and leave")
+                onClicked: { recoveryDetails.close(); page.game.leave() }
+            }
+        }
+    }
 
     component PlayerStrip: Rectangle {
         id: bar
@@ -57,7 +106,8 @@ Item {
                 Layout.minimumWidth: 0
                 Layout.maximumWidth: implicitWidth
                 text: page.game.local ? (bar.black ? qsTr("Black") : qsTr("White"))
-                    : bar.opponent ? qsTr("Computer") : qsTr("You")
+                    : bar.opponent ? (page.game.networkMatch ? page.game.lan.opponent || qsTr("Opponent") : qsTr("Computer"))
+                    : qsTr("You")
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -152,6 +202,11 @@ Item {
                 text: page.game.storageMessage || page.game.status
                 color: page.game.storageMessage ? "#ffc4bc" : page.colors.accent
                 Layout.preferredHeight: page.statusHeight
+                Accessible.name: text
+                TapHandler {
+                    enabled: page.game.networkMatch && page.game.lan.phaseName === "Reconnecting"
+                    onTapped: recoveryDetails.open()
+                }
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
                 verticalAlignment: Text.AlignVCenter
@@ -172,7 +227,7 @@ Item {
                 cells: page.game.squares
                 lastMove: page.game.lastMove
                 review: page.latestReview
-                playable: !page.game.thinking && !page.game.finished && !page.game.promotionPending
+                playable: page.game.playable && !page.game.promotionPending
                 onSquareChosen: function(square) { page.game.selectSquare(square) }
             }
             PlayerStrip { Layout.fillWidth: true; black: page.game.flipped; opponent: false }
@@ -256,8 +311,16 @@ Item {
                         rightPadding: 6
                         paletteColors: page.colors
                         primary: true
-                        text: qsTr("Rematch")
+                        text: page.game.networkMatch && page.game.lan.rematchOffered ? qsTr("Accept rematch") : qsTr("Rematch")
                         onClicked: page.playAgain()
+                    }
+                    ActionButton {
+                        visible: page.game.networkMatch && page.game.finished
+                        Layout.columnSpan: parent.columns
+                        Layout.fillWidth: true
+                        paletteColors: page.colors
+                        text: qsTr("Review game")
+                        onClicked: page.reviewGame()
                     }
                 }
                 RowLayout {
@@ -280,6 +343,13 @@ Item {
                         text: page.latestReview.title ?? ""
                         color: page.colors.muted
                         font.pixelSize: 13
+                    }
+                    ToolButton {
+                        visible: page.game.networkMatch && page.game.lan.phaseName === "Reconnecting"
+                        text: "↻"
+                        Accessible.name: qsTr("Connection options")
+                        Layout.preferredWidth: 32
+                        onClicked: recoveryDetails.open()
                     }
                     ToolButton {
                         objectName: "matchActionsButton"

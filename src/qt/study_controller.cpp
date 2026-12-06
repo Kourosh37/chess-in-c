@@ -71,7 +71,8 @@ void StudyController::refreshLibrary()
         if (!cursor && !finished && !imported) continue;
         const QString title = imported ? record.value(QStringLiteral("title")).toString()
                             : mode == 0 ? tr("Local two-player")
-                            : mode == 1 ? tr("Computer practice") : tr("Serious game");
+                            : mode == 1 ? tr("Computer practice")
+                            : mode == 3 ? tr("Local network") : tr("Serious game");
         games_.append(QVariantMap{
             {QStringLiteral("id"), id}, {QStringLiteral("title"), title},
             {QStringLiteral("summary"), imported ? tr("Imported PGN")
