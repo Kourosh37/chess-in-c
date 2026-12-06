@@ -1433,6 +1433,28 @@ cleanup:
     return result;
 }
 
+static bool quiet_gives_check(const Position& position, Move move, int king) {
+    const auto side = position.side_to_move;
+    const auto occupied = (position.all_occupied & ~bb_square(move.from)) | bb_square(move.to);
+    if (engine_attackers_to(&position, king, occupied, side)) return true;
+
+    PieceType piece;
+    if (!position_piece_at(&position, move.from, nullptr, &piece)) return false;
+    const auto to = bb_square(move.to);
+    switch (piece) {
+    case PIECE_PAWN: {
+        const auto other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+        return (engine_get_pawn_attacks(other, king) & to) != 0;
+    }
+    case PIECE_KNIGHT: return (engine_get_knight_attacks(king) & to) != 0;
+    case PIECE_BISHOP: return (engine_get_bishop_attacks(king, occupied) & to) != 0;
+    case PIECE_ROOK: return (engine_get_rook_attacks(king, occupied) & to) != 0;
+    case PIECE_QUEEN:
+        return ((engine_get_bishop_attacks(king, occupied) | engine_get_rook_attacks(king, occupied)) & to) != 0;
+    default: return false;
+    }
+}
+
 /* Quiescence search to stabilize tactical leaf evaluations. */
 static int quiescence(const Position* pos, int alpha, int beta, int ply, int qdepth, SearchContext* ctx) {
     int result = 0;
@@ -1487,6 +1509,7 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
     if (best_score > alpha) alpha = best_score;
 
     sort_moves(pos, &moves, tt_move, ctx, ply, true);
+    const int enemy_king = engine_find_king_square(pos, pos->side_to_move == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE);
 
     for (int i = 0; i < moves.count; ++i) {
         Move move = moves.moves[i];
@@ -1495,22 +1518,11 @@ static int quiescence(const Position* pos, int alpha, int beta, int ply, int qde
         bool tactical = ((move.flags & MOVE_FLAG_CAPTURE) != 0U) ||
                         ((move.flags & MOVE_FLAG_PROMOTION) != 0U);
 
-        if (!in_check && !tactical) {
-            if (qdepth >= 2) {
-                continue;
-            }
-            if ((move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) != 0U) {
-                continue;
-            }
-        }
+        if (!in_check && !tactical &&
+            (qdepth >= 2 || (move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) ||
+             !quiet_gives_check(*pos, move, enemy_king))) continue;
 
-        if (!engine_apply_move(&next, move)) {
-            continue;
-        }
-
-        if (!in_check && !tactical && !engine_in_check(&next, next.side_to_move)) {
-            continue;
-        }
+        if (!engine_apply_move(&next, move)) continue;
 
         score = -quiescence(&next, -beta, -alpha, ply + 1, qdepth + 1, ctx);
         if (ctx->stop) {
