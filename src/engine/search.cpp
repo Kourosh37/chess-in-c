@@ -117,7 +117,10 @@ typedef struct SearchContext {
     int null_ancestor;
 
     Move killer_moves[MAX_SEARCH_PLY][2];
+    Move preceding[MAX_SEARCH_PLY];
+    Move replies[2][BOARD_SQUARES];
     int history[2][BOARD_SQUARES][BOARD_SQUARES];
+    int16_t captures[2][6][BOARD_SQUARES][6];
 } SearchContext;
 
 typedef struct OpeningBookSeed {
@@ -300,7 +303,8 @@ static uint64_t search_key(const Position* pos, const SearchContext* ctx) {
     const int count = pos->halfmove_clock < ctx->path_len ? pos->halfmove_clock : ctx->path_len;
     const auto history_key = ctx->path_sums[ctx->path_len] - ctx->path_sums[ctx->path_len - count];
     const uint64_t options = (ctx->limits.use_kpk ? 0 : UINT64_C(0x159a55cfa374cbbb)) ^
-                             (ctx->limits.use_selectivity ? 0 : UINT64_C(0x4768ad94983e5876));
+                             (ctx->limits.use_selectivity ? 0 : UINT64_C(0x4768ad94983e5876)) ^
+                             (ctx->limits.experimental_history ? UINT64_C(0x797abc71117a59fa) : 0);
     return pos->zobrist_key ^ options ^
         ((uint64_t(pos->halfmove_clock) + history_key) * UINT64_C(0x9e3779b97f4a7c15));
 }
@@ -642,8 +646,24 @@ static bool losing_exchange(const Position* pos, Move move) {
     return recapture_gain(next, them, attacker, move.to) > g_capture_values[victim];
 }
 
+static int16_t* capture_history(SearchContext& ctx, const Position& position, Move move) {
+    if (!(move.flags & MOVE_FLAG_CAPTURE)) return nullptr;
+    PieceType moving;
+    PieceType victim = PIECE_PAWN;
+    if (!position_piece_at(&position, move.from, nullptr, &moving) ||
+        (!(move.flags & MOVE_FLAG_EN_PASSANT) && !position_piece_at(&position, move.to, nullptr, &victim)))
+        return nullptr;
+    return &ctx.captures[position.side_to_move][moving][move.to][victim];
+}
+
+static int update_history(int current, int bonus) {
+    constexpr int bound = 8000;
+    const int weight = std::clamp(bonus, -bound, bound);
+    return current + weight - current * std::abs(weight) / bound;
+}
+
 /* Scores one move for ordering with TT move, MVV/LVA, killers and history. */
-static int score_move(const Position* pos, Move move, Move tt_move, const SearchContext* ctx, int ply, bool qsearch) {
+static int score_move(const Position* pos, Move move, Move tt_move, SearchContext* ctx, int ply, bool qsearch) {
     int score = 0;
     bool is_capture = (move.flags & MOVE_FLAG_CAPTURE) != 0U;
     bool is_promo = (move.flags & MOVE_FLAG_PROMOTION) != 0U;
@@ -653,6 +673,9 @@ static int score_move(const Position* pos, Move move, Move tt_move, const Search
     if (is_capture) {
         const int capture = score_capture(pos, move);
         score += !qsearch && losing_exchange(pos, move) ? -2000 + capture / 16 : 10000 + capture;
+        if (ctx->limits.experimental_history) {
+            if (const auto* history = capture_history(*ctx, *pos, move)) score += *history / 16;
+        }
     }
 
     if (is_promo) {
@@ -670,6 +693,10 @@ static int score_move(const Position* pos, Move move, Move tt_move, const Search
             score += 6500;
         }
 
+        const Move previous = ctx->preceding[ply];
+        if (ctx->limits.experimental_history && previous.from != previous.to &&
+            move_same(move, ctx->replies[pos->side_to_move][previous.to]))
+            score += 4500;
         score += ctx->history[pos->side_to_move][move.from][move.to];
     }
 
@@ -680,7 +707,7 @@ static int score_move(const Position* pos, Move move, Move tt_move, const Search
 static void sort_moves(const Position* pos,
                        MoveList* list,
                        Move tt_move,
-                       const SearchContext* ctx,
+                       SearchContext* ctx,
                        int ply,
                        bool qsearch) {
     for (int i = 0; i < list->count; ++i) {
@@ -704,7 +731,7 @@ static void sort_moves(const Position* pos,
 // Otherwise select the best remaining move only when search asks for it.
 class MovePicker {
 public:
-    MovePicker(const Position& position, MoveList& moves, Move tt_move, const SearchContext& ctx, int ply)
+    MovePicker(const Position& position, MoveList& moves, Move tt_move, SearchContext& ctx, int ply)
         : position_(position), moves_(moves), tt_move_(tt_move), ctx_(ctx), ply_(ply) {}
 
     Move next(int index)
@@ -736,7 +763,7 @@ private:
     const Position& position_;
     MoveList& moves_;
     const Move tt_move_;
-    const SearchContext& ctx_;
+    SearchContext& ctx_;
     const int ply_;
     bool scored_ = false;
 };
@@ -1180,45 +1207,35 @@ static void update_cutoff_heuristics(SearchContext* ctx,
                                      int quiet_count,
                                      int depth,
                                      int ply) {
-    bool quiet = ((move.flags & MOVE_FLAG_CAPTURE) == 0U) && ((move.flags & MOVE_FLAG_PROMOTION) == 0U);
-    int bonus;
-    int malus;
-
-    if (!quiet || ply < 0 || ply >= MAX_SEARCH_PLY) {
+    if (ply < 0 || ply >= MAX_SEARCH_PLY) return;
+    const bool experimental = ctx->limits.experimental_history;
+    const int bonus = experimental ? std::min(1400, 3 * depth * depth) : std::max(1, depth * depth);
+    if (move.flags & MOVE_FLAG_CAPTURE) {
+        if (experimental) {
+            if (auto* capture = capture_history(*ctx, *pos, move))
+                *capture = static_cast<int16_t>(update_history(*capture, bonus));
+        }
         return;
     }
+    if (move.flags & MOVE_FLAG_PROMOTION) return;
 
     if (!move_same(move, ctx->killer_moves[ply][0])) {
         ctx->killer_moves[ply][1] = ctx->killer_moves[ply][0];
         ctx->killer_moves[ply][0] = move;
     }
 
-    bonus = depth * depth;
-    if (bonus < 1) {
-        bonus = 1;
-    }
-    malus = bonus / 2 + 1;
-
-    {
-        int* hist = &ctx->history[pos->side_to_move][move.from][move.to];
-        *hist += bonus;
-        if (*hist > 8000) {
-            *hist = 8000;
-        }
-    }
+    const auto side = pos->side_to_move;
+    const Move previous = ctx->preceding[ply];
+    if (experimental && previous.from != previous.to) ctx->replies[side][previous.to] = move;
+    int& best = ctx->history[side][move.from][move.to];
+    best = experimental ? update_history(best, bonus) : std::min(8000, best + bonus);
 
     for (int i = 0; i < quiet_count; ++i) {
-        if (move_same(quiet_tried[i], move)) {
-            continue;
-        }
-
-        {
-            int* hist = &ctx->history[pos->side_to_move][quiet_tried[i].from][quiet_tried[i].to];
-            *hist -= malus;
-            if (*hist < -8000) {
-                *hist = -8000;
-            }
-        }
+        const auto tried = quiet_tried[i];
+        if (move_same(tried, move)) continue;
+        int& history = ctx->history[side][tried.from][tried.to];
+        const int malus = bonus / 2 + 1;
+        history = experimental ? update_history(history, -malus) : std::max(-8000, history - malus);
     }
 }
 
@@ -1324,6 +1341,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         const int reduction = 2 + (depth >= 7);
         position_state::make_null(null_pos);
         ++ctx->stats.null_attempts;
+        ctx->preceding[ply + 1] = {};
         ++ctx->null_ancestor;
         const int score = -negamax(&null_pos, depth - 1 - reduction, -beta, -beta + 1, ply + 1, ctx);
         --ctx->null_ancestor;
@@ -1389,6 +1407,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
                 }
             }
 
+            ctx->preceding[ply + 1] = move;
             if (reference) {
                 score = -negamax(&next, child_depth, -INF_SCORE, INF_SCORE, ply + 1, ctx);
             } else if (i == 0) {
@@ -1794,6 +1813,7 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
                 const auto move = moves.moves[i];
                 auto next = *pos;
                 engine_apply_move(&next, move);
+                ctx.preceding[1] = move;
                 int score;
                 if (full_window || i == 0) {
                     score = -negamax(&next, depth - 1, -upper, full_window ? INF_SCORE : -alpha, 1, &ctx);
@@ -1926,6 +1946,7 @@ int score_roots(const Position& before, const MoveList& moves, SearchContext& ct
         for (int i = 0; i < moves.count && !search_should_stop(&ctx, true); ++i) {
             Position next = before;
             engine_apply_move(&next, moves.moves[i]);
+            ctx.preceding[1] = moves.moves[i];
             scores[i] = -negamax(&next, depth - 1, -INF_SCORE, INF_SCORE, 1, &ctx);
             if (lines) pending[i] = prepend_move(moves.moves[i], ctx.pv[1], 0);
         }

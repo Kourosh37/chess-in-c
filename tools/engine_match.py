@@ -67,6 +67,7 @@ def main():
     parser.add_argument("--openings", type=Path, default=Path(__file__).with_name("engine_openings.epd"))
     parser.add_argument("--pairs", type=int, default=10)
     parser.add_argument("--tc", default="2+0.05")
+    parser.add_argument("--nodes", type=int, help="Give both engines the same per-move node cap")
     parser.add_argument("--hash", type=int, default=32)
     parser.add_argument("--concurrency", type=int, default=1)
     parser.add_argument("--seed", type=int, default=37)
@@ -81,8 +82,10 @@ def main():
                "-engine", "name=Baseline", f"cmd={args.baseline.resolve()}",
                "-engine", "name=Candidate", f"cmd={args.candidate.resolve()}",
                "-each", "proto=uci", f"tc={args.tc}", f"option.Hash={args.hash}",
-               "option.Threads=1", "option.OwnBook=false",
-               "-openings", f"file={args.openings.resolve()}", "format=epd", "order=random",
+               "option.Threads=1", "option.OwnBook=false"]
+    if args.nodes:
+        command.append(f"nodes={args.nodes}")
+    command += ["-openings", f"file={args.openings.resolve()}", "format=epd", "order=random",
                "-repeat", "-rounds", str(args.pairs), "-concurrency", str(args.concurrency),
                "-srand", str(args.seed), "-report", "penta=true", "-pgnout", f"file={pgn}"]
     if args.sprt:

@@ -70,6 +70,7 @@ public:
                      "option name Clear Hash type button\n"
                      "option name Threads type spin default 1 min 1 max 1\n"
                      "option name OwnBook type check default false\n"
+                     "option name Experimental History type check default false\n"
                      "option name Move Overhead type spin default 10 min 0 max 5000\nuciok");
             } else if (verb == "isready") {
                 send("readyok");
@@ -152,6 +153,10 @@ private:
             ownBook_ = value == "true";
             return true;
         }
+        if (name == "experimental history" && (value == "true" || value == "false")) {
+            experimentalHistory_ = value == "true";
+            return true;
+        }
         uint64_t size = 0;
         if (!number(value, size)) return false;
         if (name == "threads") return size == 1;
@@ -171,6 +176,7 @@ private:
         uint64_t remaining[2]{}, increment[2]{}, movesToGo = 0;
         bool hasClock[2]{};
         command.limits.use_book = ownBook_;
+        command.limits.experimental_history = experimentalHistory_;
         command.limits.allow_root_claim = false;
         for (size_t i = 1; i < words.size(); ++i) {
             const auto& parameter = words[i];
@@ -280,6 +286,7 @@ private:
     Position position_{};
     std::vector<uint64_t> history_;
     bool ownBook_ = false;
+    bool experimentalHistory_ = false;
     int overheadMs_ = defaultOverheadMs;
     std::mutex output_, stopMutex_;
     std::condition_variable stopped_;

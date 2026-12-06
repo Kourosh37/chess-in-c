@@ -127,6 +127,7 @@ typedef struct SearchLimits {
     int soft_time_ms = 0;
     bool use_selectivity = true;
     bool reference_search = false;
+    bool experimental_history = false;
 } SearchLimits;
 
 typedef struct SearchStats {
