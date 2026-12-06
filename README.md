@@ -50,6 +50,10 @@ ctest --test-dir build-engine --output-on-failure
 
 CTest covers full perft, tactical search, opening-book variety, and settings compatibility. With Qt enabled it also boots the deployed QML entry point and exercises the interface offscreen. UI tests cover tap and pointer input, desktop and phone widths, side selection, captures, promotion, checkmate, timeouts, an abandoned AI turn, and settings across sessions.
 
+## Standalone chess engine
+
+Build `chess37_uci` and `chess_engine_bench` on a desktop host with `-DCHESS_BUILD_APP=OFF`. The [engine progress report](docs/engine-progress.md) has UCI, benchmark, paired-game, Syzygy, and evaluation-development instructions.
+
 ## Architecture and mobile builds
 
 - `src/engine/` contains the bitboard engine, legal move generation, Zobrist hashing, evaluation, search, and an embedded king-and-pawn endgame table. It has no Qt dependency and is shared with the engine benchmarks.
