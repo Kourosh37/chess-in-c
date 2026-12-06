@@ -711,8 +711,14 @@ static int run_position_bench(int argc, char** argv)
             for (int i = 0; i < EngineEvaluationTerms; ++i)
                 std::cout << (i ? "," : "") << trace.endgame[i];
             std::cout << "]";
-            if (!network_path.empty())
-                std::cout << ",\"nnue_reference\":" << std::setprecision(9) << network.evaluate(position);
+            if (!network_path.empty()) {
+                if (verify && !network.verify_transitions(position)) {
+                    std::cerr << "Neural accumulator or SIMD parity failed for " << test << '\n';
+                    return 1;
+                }
+                std::cout << ",\"nnue_reference\":" << std::setprecision(9) << network.evaluate(position)
+                          << ",\"nnue_quantized\":" << network.evaluate_quantized(position);
+            }
             std::cout << "}\n";
             continue;
         }

@@ -87,17 +87,18 @@ def validate(bench, model, parameters, rows):
     with tempfile.TemporaryDirectory() as work:
         suite = Path(work) / "positions.fen"
         suite.write_text("".join(row["fen"] + "\n" for row in rows))
-        command = [str(bench.resolve()), "--suite", str(suite), "--eval", "--nnue-reference", str(model.resolve())]
+        command = [str(bench.resolve()), "--suite", str(suite), "--eval", "--verify", "--nnue-reference", str(model.resolve())]
         traces = [json.loads(line) for line in subprocess.check_output(command, text=True).splitlines()]
     assert len(traces) == len(rows)
-    maximum = 0.0
+    maximum = quantized = 0.0
     for row, trace in zip(rows, traces):
         board = chess.Board(row["fen"])
         python_score = forward(parameters, feature_views(board))[0] * 210
         maximum = max(maximum, abs(python_score - trace["nnue_reference"]))
+        quantized = max(quantized, abs(trace["nnue_reference"] - trace["nnue_quantized"]))
     if maximum > 0.02:
         raise SystemExit(f"Reference implementations disagree by {maximum} centipawns")
-    return maximum
+    return maximum, quantized
 
 
 PARAMETERS_BIAS = FEATURES * WIDTH
@@ -133,7 +134,8 @@ def main():
              "seed": args.seed, "epochs": args.epochs, "brier_before": before,
              "brier_after": {name: loss(parameters, split) for name, split in splits.items()}}
     if args.bench:
-        stats["reference_max_error_cp"] = validate(args.bench, args.model, parameters, rows[:32])
+        stats["reference_max_error_cp"], stats["quantized_max_error_cp"] = validate(
+            args.bench, args.model, parameters, rows[:32])
     print(json.dumps(stats, indent=2))
 
 
