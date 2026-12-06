@@ -119,6 +119,9 @@ typedef struct SearchLimits {
     int root_move_count = 0;
     bool allow_root_claim = true;
     uint64_t seed = 37;
+    int soft_time_ms = 0;
+    bool use_selectivity = true;
+    bool reference_search = false;
 } SearchLimits;
 
 typedef struct SearchStats {

@@ -212,7 +212,9 @@ private:
         } else if (!command.limits.max_time_ms && hasClock[side]) {
             const auto available = remaining[side] > unsigned(overheadMs_) ? remaining[side] - overheadMs_ : 1;
             const auto share = available / (movesToGo ? movesToGo : 30);
-            command.limits.max_time_ms = static_cast<int>(std::clamp<uint64_t>(share + increment[side] * 3 / 4, 1, available));
+            const auto soft = std::clamp<uint64_t>(share + increment[side] * 3 / 4, 1, available);
+            command.limits.soft_time_ms = static_cast<int>(soft);
+            command.limits.max_time_ms = static_cast<int>(std::min(available, soft * 3));
         }
         return true;
     }

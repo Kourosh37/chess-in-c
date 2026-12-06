@@ -449,6 +449,23 @@ static int run_rules_suite() {
     for (int i = 0; i < result.pv_length; ++i) valid_pv &= engine_make_move(&next, result.pv[i]);
     report("Selected root and principal variation stay coherent with move variety",
            valid_pv && result.bound == SEARCH_EXACT);
+    const char* exact_cases[] = {
+        "4k3/8/8/8/3q4/8/8/3QK3 w - - 0 1",
+        "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 20",
+        "7k/8/5KQ1/8/8/8/8/8 w - - 100 50",
+    };
+    SearchLimits exact{2, 0, 0, false};
+    exact.use_book = exact.use_kpk = exact.use_selectivity = false;
+    for (const char* fen : exact_cases) {
+        SearchResult oracle{};
+        loaded = position_set_from_fen(&first, fen);
+        if (!loaded) { report(fen, false); continue; }
+        search_best_move(&first, &exact, &result);
+        auto reference = exact;
+        reference.reference_search = true;
+        search_best_move(&first, &reference, &oracle);
+        report("PVS agrees with full-window reference", result.score == oracle.score && result.status == oracle.status);
+    }
     printf("\n");
     return failures;
 }
@@ -562,6 +579,7 @@ static int run_position_bench(int argc, char** argv)
         const std::string_view option = argv[i];
         if (option == "--json") { json = true; continue; }
         if (option == "--verify") { verify = true; continue; }
+        if (option == "--reference") { limits.reference_search = true; continue; }
         if (option == "--book") { limits.use_book = true; continue; }
         if (option == "--kpk") { limits.use_kpk = true; continue; }
         if (i + 1 == argc) return 2;
@@ -706,7 +724,7 @@ int main(int argc, char** argv) {
         const std::string_view arg = argv[i];
         if (arg == "--fen" || arg == "--suite" || arg == "--depth" || arg == "--nodes" ||
             arg == "--movetime" || arg == "--divide" || arg == "--json" || arg == "--repeat" ||
-            arg == "--book" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
+            arg == "--book" || arg == "--reference" || arg == "--kpk" || (arg == "--perft" && i + 1 < argc && argv[i + 1][0] != '-')) {
             const int code = run_position_bench(argc, argv);
             if (code) std::cerr << "Invalid benchmark arguments (see --help).\n";
             return code;
