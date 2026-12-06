@@ -164,7 +164,8 @@ static void generate_knight_moves(const Position* pos, Side us, MoveList* list, 
 
         while (attacks != 0ULL) {
             int to = pop_lsb(&attacks);
-            uint8_t flags = ((pos->occupied[them] & bb_square(to)) != 0ULL) ? MOVE_FLAG_CAPTURE : MOVE_FLAG_NONE;
+            const auto flags = static_cast<uint8_t>(
+                (pos->occupied[them] & bb_square(to)) ? MOVE_FLAG_CAPTURE : MOVE_FLAG_NONE);
             add_move(list, (uint8_t)from, (uint8_t)to, flags, PIECE_NONE);
         }
     }
@@ -192,7 +193,8 @@ static void generate_slider_moves(const Position* pos, Side us, PieceType piece,
 
         while (attacks != 0ULL) {
             int to = pop_lsb(&attacks);
-            uint8_t flags = ((pos->occupied[them] & bb_square(to)) != 0ULL) ? MOVE_FLAG_CAPTURE : MOVE_FLAG_NONE;
+            const auto flags = static_cast<uint8_t>(
+                (pos->occupied[them] & bb_square(to)) ? MOVE_FLAG_CAPTURE : MOVE_FLAG_NONE);
             add_move(list, (uint8_t)from, (uint8_t)to, flags, PIECE_NONE);
         }
     }
@@ -215,7 +217,8 @@ static void generate_king_moves(const Position* pos, Side us, MoveList* list, bo
             (tactical ? pos->occupied[them] : ~pos->occupied[us]);
         while (attacks != 0ULL) {
             int to = pop_lsb(&attacks);
-            uint8_t flags = ((pos->occupied[them] & bb_square(to)) != 0ULL) ? MOVE_FLAG_CAPTURE : MOVE_FLAG_NONE;
+            const auto flags = static_cast<uint8_t>(
+                (pos->occupied[them] & bb_square(to)) ? MOVE_FLAG_CAPTURE : MOVE_FLAG_NONE);
             add_move(list, (uint8_t)from, (uint8_t)to, flags, PIECE_NONE);
         }
     }
@@ -511,7 +514,8 @@ void position_state::unmake(Position& position, Move move, const Undo& undo) {
     position.zobrist_key = undo.key;
 }
 
-static constexpr auto between = [] {
+// Build once without requiring compile-time evaluation of the full ray table.
+static const auto between = [] {
     std::array<std::array<Bitboard, BOARD_SQUARES>, BOARD_SQUARES> result{};
     constexpr int steps[][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
     for (int origin = 0; origin < BOARD_SQUARES; ++origin) {

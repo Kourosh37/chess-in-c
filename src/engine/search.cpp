@@ -49,11 +49,11 @@ constexpr int MaxCheckExtensions = 4;
 /* Built-in opening book limits. */
 #define OPENING_BOOK_MAX_ENTRIES 2048
 
-typedef enum TTFlag {
+enum TTFlag : uint8_t {
     TT_FLAG_EXACT = 0,
     TT_FLAG_LOWER = 1,
     TT_FLAG_UPPER = 2
-} TTFlag;
+};
 
 /* One transposition-table entry. */
 struct TTEntry {
@@ -63,7 +63,7 @@ struct TTEntry {
     int score;
     int16_t depth;
     uint8_t generation;
-    uint8_t flag;
+    TTFlag flag;
 };
 static_assert(sizeof(TTEntry) == 32, "Keep four TT entries in two cache lines");
 
@@ -335,7 +335,7 @@ static const TTEntry* probe(const SearchContext& ctx, uint64_t board, uint64_t k
 }
 
 static void store(SearchContext& ctx, uint64_t board, uint64_t key, Move move,
-                  int score, int depth, uint8_t flag) {
+                  int score, int depth, TTFlag flag) {
     auto& entries = ctx.table[board & ctx.table_mask].entries;
     auto* slot = &entries[0];
     const auto quality = [&](const TTEntry& entry) {
