@@ -17,6 +17,8 @@ class GameController : public QObject {
     Q_PROPERTY(QVariantList squares READ squares NOTIFY boardChanged)
     Q_PROPERTY(QVariantMap lastMove READ lastMove NOTIFY boardChanged)
     Q_PROPERTY(QStringList history READ history NOTIFY boardChanged)
+    Q_PROPERTY(QVariantList moveReviews READ moveReviews NOTIFY reviewsChanged)
+    Q_PROPERTY(QVariantMap latestReview READ latestReview NOTIFY reviewsChanged)
     Q_PROPERTY(QStringList whiteCaptures READ whiteCaptures NOTIFY boardChanged)
     Q_PROPERTY(QStringList blackCaptures READ blackCaptures NOTIFY boardChanged)
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
@@ -45,6 +47,8 @@ public:
     QVariantList squares() const;
     QVariantMap lastMove() const;
     QStringList history() const;
+    QVariantList moveReviews() const;
+    QVariantMap latestReview() const;
     QStringList whiteCaptures() const { return captures_[SIDE_WHITE]; }
     QStringList blackCaptures() const { return captures_[SIDE_BLACK]; }
     QVariantMap settings() const;
@@ -84,6 +88,7 @@ signals:
     void boardChanged();
     void clockChanged();
     void settingsChanged();
+    void reviewsChanged();
 
 private:
     enum class MatchMode { Local, Practice, Serious };
@@ -101,6 +106,9 @@ private:
         bool timedOut;
         Side timeoutLoser;
         DrawReason drawReason;
+        quint64 reviewId = 0;
+        Move reviewMove{};
+        MoveReview review{};
     };
 
     MatchState checkpoint(const QString& moveText, unsigned moveFlags = 0) const;
@@ -111,6 +119,8 @@ private:
     void cancelAiMove();
     void requestAiMove();
     void playAiMove();
+    void requestReview();
+    QVariantMap reviewInfo(const MatchState& state) const;
     void apply(Move move);
     void updateAudio();
 
@@ -129,4 +139,8 @@ private:
     QFutureWatcher<SearchResult> search_;
     std::atomic_bool canceled_{false};
     bool searchActive_ = false;
+    QFutureWatcher<MoveReview> reviewSearch_;
+    std::atomic_bool reviewCanceled_{false};
+    quint64 nextReviewId_ = 0;
+    quint64 activeReviewId_ = 0;
 };

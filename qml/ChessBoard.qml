@@ -8,6 +8,7 @@ Item {
     required property int pieceSet
     property bool playable: true
     property var lastMove: ({})
+    property var review: ({})
     property string moveKey: ""
     property real moveProgress: 1
 
@@ -100,6 +101,15 @@ Item {
                     color: tile.darkSquare ? root.paletteColors.light : root.paletteColors.ink
                     font.pixelSize: Math.max(9, Math.min(13, parent.width * 0.22))
                     font.bold: true
+                }
+                MoveBadge {
+                    objectName: "boardMoveGrade"
+                    visible: !!tile.cell && root.review.square === tile.cell.square
+                    review: root.review
+                    badgeSize: Math.round(Math.max(12, Math.min(23, tile.width * 0.42)))
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 2
                 }
             }
         }

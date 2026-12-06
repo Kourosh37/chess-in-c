@@ -341,6 +341,8 @@ private slots:
             QVERIFY(game.active() && !game.local() && !game.practice());
             move(window, "e2e4");
             QTRY_COMPARE(game.history().size(), 2);
+            QVERIFY(game.moveReviews().isEmpty());
+            QVERIFY(game.latestReview().isEmpty());
             auto* undo = item(window, QStringLiteral("undoButton"));
             auto* redo = item(window, QStringLiteral("redoButton"));
             QVERIFY(undo && !undo->isVisible());
@@ -352,6 +354,36 @@ private slots:
             game.undo();
             game.redo();
             QCOMPARE(game.history(), played);
+        });
+    }
+
+    void practiceMoveReviewsFollowTakebacksAndBranches()
+    {
+        withWindow([&](QQuickWindow& window, GameController& game) {
+            window.resize(320, 420);
+            game.startComputer(true, false);
+            move(window, "e2e4");
+            const auto grade = [&] { return game.latestReview().value(QStringLiteral("grade")).toInt(); };
+            QTRY_COMPARE(grade(), static_cast<int>(MoveGrade::Book));
+            auto* badge = item(window, QStringLiteral("latestMoveGrade"));
+            QVERIFY(badge && badge->isVisible());
+            QVERIFY(badge->mapToScene({badge->width(), badge->height()}).y() <= window.height());
+            QTRY_COMPARE(game.history().size(), 2);
+            QCOMPARE(game.moveReviews().size(), 2);
+            QVERIFY(game.moveReviews().at(1).toMap().isEmpty());
+            game.undo();
+            QVERIFY(game.latestReview().isEmpty());
+            QVERIFY(game.moveReviews().isEmpty());
+            game.redo();
+            QCOMPARE(grade(), static_cast<int>(MoveGrade::Book));
+
+            game.undo();
+            move(window, "h2h3");
+            QVERIFY(!game.canRedo());
+            QTRY_VERIFY(grade() > static_cast<int>(MoveGrade::Book));
+            QVERIFY(game.latestReview().value(QStringLiteral("symbol")).toString().size() > 0);
+            game.leave();
+            QVERIFY(game.latestReview().isEmpty());
         });
     }
 

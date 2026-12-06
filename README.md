@@ -4,6 +4,8 @@ Desktop chess built with C++17 and Qt Quick. Play the computer as White or Black
 
 Choose Practice to play the computer with Undo and Redo, or Serious game to play without takebacks. In Practice, Undo returns to the previous player turn and Redo restores the recorded moves. Playing a different move clears the redo history.
 
+Practice reviews your moves locally while play continues. The board and move history show classifications from Book and Brilliant to Miss and Blunder. Chess37 compares the move against the best alternative it finds, using public expected-points cutoffs and its own engine and calibration.
+
 Choose whether the board rotates after each turn or keeps White at the bottom. You can change that choice during a local match. During a match you can also change the board theme, preview and select one of four piece styles, or adjust the sound. Computer matches let you change difficulty while playing. Only move history scrolls on the match screen. The clock keeps running while Settings are open. Set the turn time and touch-move rules before starting a match.
 
 Choose Beginner, Casual, Challenging, or Expert in Settings. Existing difficulty percentages map to the nearest level. The game supports castling, en passant, and all four promotion choices. Draws can be claimed by repetition or the fifty-move rule. Fivefold repetition, seventy-five moves without a pawn move or capture, stalemate, and recognized insufficient material end the game automatically.

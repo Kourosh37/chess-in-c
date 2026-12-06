@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <utility>
 
 namespace {
 constexpr int minimumAiTurnMs = 500;
@@ -36,6 +37,18 @@ GameController::GameController(QObject* parent) : QObject(parent)
     aiMoveDelay_.setSingleShot(true);
     aiMoveDelay_.setTimerType(Qt::PreciseTimer);
     connect(&aiMoveDelay_, &QTimer::timeout, this, &GameController::playAiMove);
+    connect(&reviewSearch_, &QFutureWatcher<MoveReview>::finished, this, [this] {
+        const auto id = std::exchange(activeReviewId_, quint64(0));
+        if (!reviewCanceled_) {
+            const auto entry = std::find_if(timeline_.begin(), timeline_.end(),
+                [id](const MatchState& state) { return state.reviewId == id; });
+            if (entry != timeline_.end()) {
+                entry->review = reviewSearch_.result();
+                emit reviewsChanged();
+            }
+        }
+        requestReview();
+    });
     connect(&search_, &QFutureWatcher<SearchResult>::finished, this, [this] {
         searchActive_ = false;
         if (canceled_ || !thinking()) {
@@ -57,7 +70,9 @@ GameController::GameController(QObject* parent) : QObject(parent)
 GameController::~GameController()
 {
     cancelAiMove();
+    reviewCanceled_ = true;
     search_.waitForFinished();
+    reviewSearch_.waitForFinished();
     if (app_.settings_dirty)
         app_save_settings(&app_);
 }
@@ -119,6 +134,62 @@ QStringList GameController::history() const
     for (int i = 0; i < app_.move_log_count; ++i)
         lines.append(QString::fromUtf8(app_.move_log[i]));
     return lines;
+}
+
+QVariantMap GameController::reviewInfo(const MatchState& state) const
+{
+    using Grade = MoveGrade;
+    QString title;
+    QString symbol;
+    QString tone = QStringLiteral("neutral");
+    switch (state.review.grade) {
+    case Grade::None: return {};
+    case Grade::Pending: title = tr("Analysing move"); symbol = QStringLiteral("…"); break;
+    case Grade::Book: title = tr("Book"); symbol = QStringLiteral("B"); break;
+    case Grade::Brilliant: title = tr("Brilliant"); symbol = QStringLiteral("!!"); tone = QStringLiteral("strong"); break;
+    case Grade::Great: title = tr("Great"); symbol = QStringLiteral("!"); tone = QStringLiteral("strong"); break;
+    case Grade::Best: title = tr("Best"); symbol = QStringLiteral("★"); tone = QStringLiteral("positive"); break;
+    case Grade::Excellent: title = tr("Excellent"); symbol = QStringLiteral("✓"); tone = QStringLiteral("positive"); break;
+    case Grade::Good: title = tr("Good"); symbol = QStringLiteral("OK"); tone = QStringLiteral("positive"); break;
+    case Grade::Inaccuracy: title = tr("Inaccuracy"); symbol = QStringLiteral("?!"); tone = QStringLiteral("caution"); break;
+    case Grade::Mistake: title = tr("Mistake"); symbol = QStringLiteral("?"); tone = QStringLiteral("caution"); break;
+    case Grade::Blunder: title = tr("Blunder"); symbol = QStringLiteral("??"); tone = QStringLiteral("negative"); break;
+    case Grade::Miss: title = tr("Miss"); symbol = QStringLiteral("×"); tone = QStringLiteral("negative"); break;
+    }
+
+    QString alternative;
+    if (state.review.expectedPointsLost >= 0.02) {
+        char uci[6];
+        move_to_uci(state.review.bestMove, uci);
+        alternative = tr("Better move: %1").arg(QString::fromLatin1(uci));
+    }
+    return {{QStringLiteral("title"), title}, {QStringLiteral("symbol"), symbol},
+            {QStringLiteral("tone"), tone}, {QStringLiteral("alternative"), alternative},
+            {QStringLiteral("grade"), static_cast<int>(state.review.grade)}};
+}
+
+QVariantList GameController::moveReviews() const
+{
+    QVariantList reviews;
+    if (!active() || !practice()) return reviews;
+    const std::size_t first = cursor_ - app_.move_log_count + 1;
+    for (std::size_t i = first; i <= cursor_; ++i)
+        reviews.append(reviewInfo(timeline_[i]));
+    return reviews;
+}
+
+QVariantMap GameController::latestReview() const
+{
+    if (!active() || !practice()) return {};
+    for (std::size_t i = cursor_; i > 0; --i) {
+        if (!timeline_[i].reviewId) continue;
+        auto info = reviewInfo(timeline_[i]);
+        if (!info.isEmpty())
+            info.insert(QStringLiteral("square"),
+                        i == cursor_ && timeline_[i].review.grade != MoveGrade::Pending ? timeline_[i].to : -1);
+        return info;
+    }
+    return {};
 }
 
 QVariantMap GameController::settings() const
@@ -254,8 +325,10 @@ void GameController::restoreCheckpoint(std::size_t previousCursor)
         moveFlags |= timeline_[i].moveFlags;
     audio_play(app_move_sound(moveFlags));
     emit boardChanged();
+    emit reviewsChanged();
     emit clockChanged();
     requestAiMove();
+    requestReview();
 }
 
 void GameController::undo()
@@ -293,6 +366,7 @@ void GameController::startComputer(bool practice, bool humanBlack)
 void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLocalBoard)
 {
     cancelAiMove();
+    reviewCanceled_ = true;
     practice_ = mode == MatchMode::Practice;
     rotateLocalBoard_ = rotateLocalBoard;
     captures_[SIDE_WHITE].clear();
@@ -308,6 +382,7 @@ void GameController::startMatch(MatchMode mode, bool humanBlack, bool rotateLoca
     elapsed_.restart();
     updateAudio();
     emit boardChanged();
+    emit reviewsChanged();
     emit clockChanged();
     requestAiMove();
 }
@@ -324,12 +399,14 @@ void GameController::setLocalBoardRotation(bool rotate)
 void GameController::leave()
 {
     cancelAiMove();
+    reviewCanceled_ = true;
     promotionTarget_ = -1;
     app_.screen = SCREEN_MENU;
     app_.move_animating = false;
     app_.delayed_sfx_pending = false;
     updateAudio();
     emit boardChanged();
+    emit reviewsChanged();
 }
 
 void GameController::selectSquare(int square)
@@ -403,21 +480,34 @@ void GameController::apply(Move move)
         timeline_.resize(cursor_ + 1);
         timeline_.push_back(checkpoint(QString::fromUtf8(app_.move_log[app_.move_log_count - 1]), move.flags));
         ++cursor_;
+        if (capturer == app_.human_side) {
+            auto& state = timeline_.back();
+            state.reviewId = ++nextReviewId_;
+            state.reviewMove = move;
+            state.review.grade = MoveGrade::Pending;
+        }
     }
     elapsed_.restart();
     emit boardChanged();
+    emit reviewsChanged();
     emit clockChanged();
     if (finished())
         emit settingsChanged();
     requestAiMove();
+    requestReview();
 }
 
 void GameController::finishTurn()
 {
     if (practice()) {
         timeline_.resize(cursor_ + 1);
-        const auto& state = timeline_[cursor_];
-        timeline_[cursor_] = checkpoint(state.moveText, state.moveFlags);
+        auto& state = timeline_[cursor_];
+        state.clock = app_.turn_time_remaining;
+        state.wins = app_.profile.wins;
+        state.losses = app_.profile.losses;
+        state.timedOut = app_.timeout_game_over;
+        state.timeoutLoser = app_.timeout_loser;
+        state.drawReason = app_.draw_reason;
     }
     cancelAiMove();
     promotionTarget_ = -1;
@@ -479,6 +569,31 @@ void GameController::playAiMove()
         apply(result.best_move);
         requestAiMove();
     }
+}
+
+void GameController::requestReview()
+{
+    if (!active() || !practice() || activeReviewId_)
+        return;
+    std::size_t ply = 1;
+    while (ply <= cursor_ && timeline_[ply].review.grade != MoveGrade::Pending)
+        ++ply;
+    if (ply > cursor_) return;
+
+    const Position before = timeline_[ply - 1].position;
+    const Position beforeOpponent = ply > 1 ? timeline_[ply - 2].position : Position{};
+    const auto& entry = timeline_[ply];
+    std::vector<uint64_t> history;
+    const auto reversible = std::min<std::size_t>(before.halfmove_clock, ply - 1);
+    for (std::size_t i = ply - 1 - reversible; i < ply; ++i)
+        history.push_back(timeline_[i].position.zobrist_key);
+    activeReviewId_ = entry.reviewId;
+    reviewCanceled_ = false;
+    reviewSearch_.setFuture(QtConcurrent::run([this, before, beforeOpponent, ply, move = entry.reviewMove,
+                                                history = std::move(history)] {
+        return engine_review_move(before, move, ply > 1 ? &beforeOpponent : nullptr,
+                                  history.data(), int(history.size()), &reviewCanceled_);
+    }));
 }
 
 void GameController::setSetting(const QString& name, const QVariant& value)

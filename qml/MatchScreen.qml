@@ -26,6 +26,8 @@ Item {
     readonly property real panelWidth: wide ? detailsWidth : Math.min(contentArea, Math.max(boardSize, 288))
     readonly property real panelHeight: wide ? boardSize + boardExtras
         : Math.min(230, Math.max(0, matchHeight - boardSize - boardExtras - rowGap))
+    readonly property var latestReview: game.latestReview
+    readonly property var reviews: game.moveReviews
     clip: true
 
     component PlayerStrip: Rectangle {
@@ -158,6 +160,7 @@ Item {
                 paletteColors: page.colors
                 cells: page.game.squares
                 lastMove: page.game.lastMove
+                review: page.latestReview
                 playable: !page.game.thinking && !page.game.finished && !page.game.promotionPending
                 onSquareChosen: function(square) { page.game.selectSquare(square) }
             }
@@ -246,10 +249,35 @@ Item {
                         onClicked: page.playAgain()
                     }
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("Move history")
+                        font.pixelSize: page.wide ? 17 : 14
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    MoveBadge {
+                        objectName: "latestMoveGrade"
+                        visible: !!page.latestReview.symbol
+                        review: page.latestReview
+                    }
+                    Label {
+                        visible: !!page.latestReview.title
+                        text: page.latestReview.title ?? ""
+                        color: page.colors.muted
+                        font.pixelSize: 13
+                    }
+                }
                 Label {
-                    text: qsTr("Move history")
-                    font.pixelSize: page.wide ? 17 : 14
-                    font.weight: Font.DemiBold
+                    visible: page.wide && !!page.latestReview.alternative
+                    Layout.fillWidth: true
+                    text: page.latestReview.alternative ?? ""
+                    color: page.colors.muted
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
                 }
                 ListView {
                     objectName: "moveHistory"
@@ -278,13 +306,23 @@ Item {
                         height: page.wide ? 34 : 29
                         radius: 6
                         color: index % 2 === 0 ? page.colors.raised : "transparent"
-                        Label {
+                        readonly property var review: page.reviews[index] ?? ({})
+                        RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 14
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                            text: (entry.index + 1) + "   " + entry.modelData
+                            spacing: 6
+                            Label {
+                                Layout.fillWidth: true
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                                text: (entry.index + 1) + "   " + entry.modelData
+                            }
+                            MoveBadge {
+                                visible: !!entry.review.symbol
+                                review: entry.review
+                                badgeSize: 19
+                            }
                         }
                     }
                 }
