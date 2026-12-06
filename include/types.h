@@ -81,7 +81,7 @@ typedef struct Move {
     uint8_t to;
     uint8_t promotion;
     uint8_t flags;
-    int16_t score;
+    int32_t score;
 } Move;
 
 /* Flat move list with fixed capacity for speed and allocation simplicity. */

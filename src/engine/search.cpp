@@ -739,9 +739,7 @@ static int score_move(const Position* pos, Move move, Move tt_move, const Search
     bool is_capture = (move.flags & MOVE_FLAG_CAPTURE) != 0U;
     bool is_promo = (move.flags & MOVE_FLAG_PROMOTION) != 0U;
 
-    if (move_same(move, tt_move)) {
-        score += 30000;
-    }
+    if (move_same(move, tt_move)) return 1000000;
 
     if (is_capture) {
         const int capture = score_capture(pos, move);
@@ -777,8 +775,7 @@ static void sort_moves(const Position* pos,
                        int ply,
                        bool qsearch) {
     for (int i = 0; i < list->count; ++i) {
-        int s = score_move(pos, list->moves[i], tt_move, ctx, ply, qsearch);
-        list->moves[i].score = (int16_t)((s > 32767) ? 32767 : ((s < -32768) ? -32768 : s));
+        list->moves[i].score = score_move(pos, list->moves[i], tt_move, ctx, ply, qsearch);
     }
 
     for (int i = 1; i < list->count; ++i) {
@@ -793,6 +790,47 @@ static void sort_moves(const Position* pos,
         list->moves[j + 1] = key;
     }
 }
+
+// Search the legal TT move without first scoring the remaining move list.
+// Otherwise select the best remaining move only when search asks for it.
+class MovePicker {
+public:
+    MovePicker(const Position& position, MoveList& moves, Move tt_move, const SearchContext& ctx, int ply)
+        : position_(position), moves_(moves), tt_move_(tt_move), ctx_(ctx), ply_(ply) {}
+
+    Move next(int index)
+    {
+        auto* const end = moves_.moves + moves_.count;
+        if (index == 0 && tt_move_.from != tt_move_.to) {
+            auto* const legal = std::find_if(moves_.moves, end, [&](Move move) { return move_same(move, tt_move_); });
+            if (legal != end) {
+                std::rotate(moves_.moves, legal, legal + 1);
+                return moves_.moves[0];
+            }
+        }
+        auto* const first = moves_.moves + index;
+        if (!scored_) {
+            scored_ = true;
+            for (auto* move = first; move != end; ++move) {
+                const bool tactical = move->flags & (MOVE_FLAG_CAPTURE | MOVE_FLAG_PROMOTION);
+                int score = score_move(&position_, *move, Move{}, &ctx_, ply_, false);
+                if (tactical) score += score >= 0 ? 20000 : -20000;
+                move->score = score;
+            }
+        }
+        auto* const highest = std::max_element(first, end, [](Move a, Move b) { return a.score < b.score; });
+        std::rotate(first, highest, highest + 1);
+        return *first;
+    }
+
+private:
+    const Position& position_;
+    MoveList& moves_;
+    const Move tt_move_;
+    const SearchContext& ctx_;
+    const int ply_;
+    bool scored_ = false;
+};
 
 /* Looks up previous-iteration root score for one move (or -INF when unknown). */
 static int root_score_for_move(const MoveList* root_moves, const int root_scores[MAX_MOVES], Move move) {
@@ -1423,99 +1461,101 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
         }
     }
 
-    sort_moves(pos, &moves, tt_move, ctx, ply, false);
-    best_move = moves.moves[0];
-    if (may_claim) best_score = 0;
+    {
+        MovePicker picker(*pos, moves, tt_move, *ctx, ply);
+        best_move = moves.moves[0];
+        if (may_claim) best_score = 0;
 
-    for (int i = 0; i < moves.count; ++i) {
-        Move move = moves.moves[i];
-        Position next = *pos;
-        int child_depth = depth - 1;
-        int score;
-        bool tactical = ((move.flags & MOVE_FLAG_CAPTURE) != 0U) || ((move.flags & MOVE_FLAG_PROMOTION) != 0U);
-        bool quiet_non_castle = !tactical &&
-            (move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) == 0U;
-        bool gives_check;
+        for (int i = 0; i < moves.count; ++i) {
+            Move move = picker.next(i);
+            Position next = *pos;
+            int child_depth = depth - 1;
+            int score;
+            bool tactical = ((move.flags & MOVE_FLAG_CAPTURE) != 0U) || ((move.flags & MOVE_FLAG_PROMOTION) != 0U);
+            bool quiet_non_castle = !tactical &&
+                (move.flags & (MOVE_FLAG_KING_CASTLE | MOVE_FLAG_QUEEN_CASTLE)) == 0U;
+            bool gives_check;
 
-        if (!engine_apply_move(&next, move)) {
-            continue;
-        }
+            if (!engine_apply_move(&next, move)) {
+                continue;
+            }
 
-        gives_check = engine_in_check(&next, next.side_to_move);
+            gives_check = engine_in_check(&next, next.side_to_move);
 
-        if (selective && !gives_check && quiet_non_castle && i > 0) {
-            if (depth <= 2) {
-                int lmp_threshold = 8 + (depth * depth);
-                int futility_margin = 140 * depth + ((i >= 8) ? 50 : 0);
+            if (selective && !gives_check && quiet_non_castle && i > 0) {
+                if (depth <= 2) {
+                    int lmp_threshold = 8 + (depth * depth);
+                    int futility_margin = 140 * depth + ((i >= 8) ? 50 : 0);
 
-                if (i >= lmp_threshold) {
-                    continue;
+                    if (i >= lmp_threshold) {
+                        continue;
+                    }
+                    if (static_eval + futility_margin <= alpha) {
+                        continue;
+                    }
                 }
-                if (static_eval + futility_margin <= alpha) {
-                    continue;
+            }
+
+            if (selective &&
+                !gives_check &&
+                quiet_non_castle &&
+                depth >= 5 &&
+                i >= 4) {
+                int reduction = 1;
+                if (depth >= 9) {
+                    reduction++;
+                }
+                if (i >= 10) {
+                    reduction++;
+                }
+
+                child_depth -= reduction;
+                if (child_depth < 1) {
+                    child_depth = 1;
                 }
             }
-        }
 
-        if (selective &&
-            !gives_check &&
-            quiet_non_castle &&
-            depth >= 5 &&
-            i >= 4) {
-            int reduction = 1;
-            if (depth >= 9) {
-                reduction++;
+            if (reference) {
+                score = -negamax(&next, child_depth, -INF_SCORE, INF_SCORE, ply + 1, ctx);
+            } else if (i == 0) {
+                score = -negamax(&next, child_depth, -beta, -alpha, ply + 1, ctx);
+            } else {
+                score = -negamax(&next, child_depth, -alpha - 1, -alpha, ply + 1, ctx);
+                if (!ctx->stop && score > alpha && score < beta) {
+                    ctx->stats.lmr_researches += child_depth != depth - 1;
+                    score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
+                } else if (!ctx->stop && child_depth != (depth - 1) && score > alpha) {
+                    ++ctx->stats.lmr_researches;
+                    score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
+                }
             }
-            if (i >= 10) {
-                reduction++;
+
+            if (ctx->stop) {
+                result = 0;
+                goto cleanup;
             }
 
-            child_depth -= reduction;
-            if (child_depth < 1) {
-                child_depth = 1;
+            if (quiet_non_castle && quiet_count < (int)(sizeof(quiet_tried) / sizeof(quiet_tried[0]))) {
+                quiet_tried[quiet_count++] = move;
             }
-        }
 
-        if (reference) {
-            score = -negamax(&next, child_depth, -INF_SCORE, INF_SCORE, ply + 1, ctx);
-        } else if (i == 0) {
-            score = -negamax(&next, child_depth, -beta, -alpha, ply + 1, ctx);
-        } else {
-            score = -negamax(&next, child_depth, -alpha - 1, -alpha, ply + 1, ctx);
-            if (!ctx->stop && score > alpha && score < beta) {
-                ctx->stats.lmr_researches += child_depth != depth - 1;
-                score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
-            } else if (!ctx->stop && child_depth != (depth - 1) && score > alpha) {
-                ++ctx->stats.lmr_researches;
-                score = -negamax(&next, depth - 1, -beta, -alpha, ply + 1, ctx);
+            if (score > best_score) {
+                best_score = score;
+                best_move = move;
             }
-        }
 
-        if (ctx->stop) {
-            result = 0;
-            goto cleanup;
-        }
+            if (score > alpha) {
+                if (ctx->pv) ctx->pv[ply] = prepend_move(move, ctx->pv[ply + 1], ply);
+                alpha = score;
+            }
 
-        if (quiet_non_castle && quiet_count < (int)(sizeof(quiet_tried) / sizeof(quiet_tried[0]))) {
-            quiet_tried[quiet_count++] = move;
-        }
-
-        if (score > best_score) {
-            best_score = score;
-            best_move = move;
-        }
-
-        if (score > alpha) {
-            if (ctx->pv) ctx->pv[ply] = prepend_move(move, ctx->pv[ply + 1], ply);
-            alpha = score;
-        }
-
-        if (alpha >= beta) {
-            ++ctx->stats.beta_cutoffs;
-            ctx->stats.first_move_cutoffs += i == 0;
-            ctx->stats.cutoff_move_index_sum += i;
-            update_cutoff_heuristics(ctx, pos, move, quiet_tried, quiet_count, depth, ply);
-            break;
+            if (alpha >= beta) {
+                ++ctx->stats.beta_cutoffs;
+                ctx->stats.first_move_cutoffs += i == 0;
+                ctx->stats.cutoff_move_index_sum += i;
+                update_cutoff_heuristics(ctx, pos, move, quiet_tried, quiet_count, depth, ply);
+                break;
+            }
         }
     }
 
