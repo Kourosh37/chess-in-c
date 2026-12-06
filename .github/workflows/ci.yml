@@ -241,6 +241,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          # Qt generates the Gradle project during the build. The Qt version is pinned here.
+          cache-dependency-path: .github/workflows/ci.yml
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v4
         with:
@@ -282,13 +285,30 @@ jobs:
           QT_HOST_PATH: ${{ steps.qt-host.outputs.qt-root-dir }}
           QT_ANDROID_PATH: ${{ steps.qt-main.outputs.qt-root-dir }}
         run: |
+          set -euo pipefail
           "$QT_ANDROID_PATH/bin/qt-cmake" -S . -B build-android -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCHESS_BUILD_ENGINE_BENCH=OFF \
             -DCHESS_ANDROID_OPENSSL_ROOT="$RUNNER_TEMP/chess-android-openssl" \
             -DQT_HOST_PATH="$QT_HOST_PATH" -DANDROID_SDK_ROOT="$ANDROID_HOME" \
             -DANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION" \
             -DQT_ANDROID_ABIS='arm64-v8a;x86_64' -DCHESS_RELEASE_VERSION="$VERSION"
-          cmake --build build-android --target apk
+          apk_log="$(mktemp)"
+          trap 'rm -f -- "$apk_log"' EXIT
+          for delay in 30 60 0; do
+            if cmake --build build-android --target apk 2>&1 | tee "$apk_log"; then
+              break
+            else
+              build_status=("${PIPESTATUS[@]}")
+            fi
+            if (( build_status[1] != 0 )); then
+              exit "${build_status[1]}"
+            fi
+            if (( delay == 0 )) || ! grep -Eq 'repo[.]maven[.]apache[.]org/.*status code 429' "$apk_log"; then
+              exit "${build_status[0]}"
+            fi
+            echo "::warning::Maven Central rate-limited the Android build. Retrying in ${delay}s."
+            sleep "$delay"
+          done
       - name: Sign and verify APK
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
