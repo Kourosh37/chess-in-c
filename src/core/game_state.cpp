@@ -24,11 +24,17 @@ struct AiPreset {
     SearchLimits limits;
 };
 
+#if defined(__ANDROID__) || (defined(__APPLE__) && defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__))
+static constexpr int expertSearchMs = 8000;
+#else
+static constexpr int expertSearchMs = 12000;
+#endif
+
 static constexpr AiPreset ai_presets[] = {
     {0,   { 2,   350, 0, true}},
     {30,  { 5,   900, 0, true}},
     {60,  {11,  3400, 0, true}},
-    {100, {18, 12000, 0, false}}
+    {100, {EngineMaxDepth, expertSearchMs, 0, false}}
 };
 
 /* Safely copies one text buffer into fixed-size destination storage. */
