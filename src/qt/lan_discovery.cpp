@@ -170,7 +170,7 @@ void Discovery::updateDemand()
     }
 #ifdef Q_OS_ANDROID
     if (!multicastLock_.isValid()) {
-        auto context = QNativeInterface::QAndroidApplication::context();
+        const QJniObject context = QNativeInterface::QAndroidApplication::context();
         auto wifi = context.callObjectMethod("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;",
                                              QJniObject::fromString(QStringLiteral("wifi")).object<jstring>());
         if (wifi.isValid()) {
