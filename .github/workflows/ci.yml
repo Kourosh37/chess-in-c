@@ -408,7 +408,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref_type == 'tag' ||
+      (github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[no release]')))
     needs: [version, linux, windows, android]
     runs-on: ubuntu-24.04
     permissions:
