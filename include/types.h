@@ -141,6 +141,7 @@ typedef struct SearchStats {
     uint64_t first_move_cutoffs;
     uint64_t cutoff_move_index_sum;
     uint64_t aspiration_retries;
+    uint64_t lmr_reductions;
     uint64_t lmr_researches;
     uint64_t null_attempts;
     uint64_t null_cutoffs;

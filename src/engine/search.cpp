@@ -38,7 +38,7 @@
 constexpr int MaxCheckExtensions = 4;
 #define ASPIRATION_BASE_WINDOW 35
 #define ASPIRATION_MIN_DEPTH 3
-#define ASPIRATION_MAX_WINDOW 1200
+#define ASPIRATION_RETRY_LIMIT 4
 
 /* Castling rights bit layout (KQkq) used by evaluation heuristics. */
 #define CASTLE_WHITE_KING  0x01
@@ -1419,6 +1419,7 @@ static int negamax(const Position* pos, int depth, int alpha, int beta, int ply,
                     reduction++;
                 }
 
+                ++ctx->stats.lmr_reductions;
                 child_depth -= reduction;
                 if (child_depth < 1) {
                     child_depth = 1;
@@ -1815,20 +1816,24 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
     const bool varied = !limits->reference_search && limits->randomness > 0;
     const bool full_window = varied || limits->reference_search;
     std::vector<PrincipalLine> variations(varied ? root.count : 0);
+    int last_score_swing = 0;
 
     for (int depth = 1; depth <= ctx.limits.depth && !search_should_stop(&ctx, true); ++depth) {
         Move tt_move{};
         if (!limits->reference_search) probe(ctx, pos->zobrist_key, root_key, &tt_move);
-        int window = ASPIRATION_BASE_WINDOW + depth * 8;
-        bool aspiration = !full_window && depth >= ASPIRATION_MIN_DEPTH && std::abs(result.score) < MATE_BOUND;
+        const bool aspiration = !full_window && depth >= ASPIRATION_MIN_DEPTH &&
+            result.score_kind == SEARCH_SCORE_CP;
+        int lower_margin = ASPIRATION_BASE_WINDOW + depth * 8 + std::min(last_score_swing, 100);
+        int upper_margin = lower_margin;
+        int lower = aspiration ? result.score - lower_margin : -INF_SCORE;
+        int upper = aspiration ? result.score + upper_margin : INF_SCORE;
+        int retries = 0;
 
         for (;;) {
             auto moves = root;
             sort_moves(pos, &moves, tt_move, &ctx, 0, false);
             if (depth > 1) sort_root_moves_by_previous_scores(&moves, &root, previous_scores);
 
-            const int lower = aspiration ? result.score - window : -INF_SCORE;
-            const int upper = aspiration ? result.score + window : INF_SCORE;
             int alpha = lower, best = -INF_SCORE;
             PrincipalLine best_line{};
             int scores[MAX_MOVES];
@@ -1862,10 +1867,18 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
             }
 
             if (ctx.stop || best_line.length == 0) break;
-            if (aspiration && (best <= lower || best >= upper)) {
+            if (best <= lower || best >= upper) {
                 ++ctx.stats.aspiration_retries;
-                window *= 2;
-                aspiration = window <= ASPIRATION_MAX_WINDOW;
+                if (++retries >= ASPIRATION_RETRY_LIMIT || score_kind(best) != SEARCH_SCORE_CP) {
+                    lower = -INF_SCORE;
+                    upper = INF_SCORE;
+                } else if (best <= lower) {
+                    lower_margin *= 2;
+                    lower = result.score - lower_margin;
+                } else {
+                    upper_margin *= 2;
+                    upper = result.score + upper_margin;
+                }
                 continue;
             }
 
@@ -1884,6 +1897,7 @@ void ChessEngine::search(const Position* pos, const SearchLimits* limits,
                     best_line = variations[chosen];
                 }
             }
+            last_score_swing = std::abs(result.score - best);
             result.depth_reached = depth;
             result.best_move = best_line.moves[0];
             result.score = best;

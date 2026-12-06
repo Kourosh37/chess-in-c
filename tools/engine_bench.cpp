@@ -515,7 +515,7 @@ static int run_rules_suite() {
         "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 20",
         "7k/8/5KQ1/8/8/8/8/8 w - - 100 50",
     };
-    SearchLimits exact{2, 0, 0, false};
+    SearchLimits exact{3, 0, 0, false};
     exact.use_book = exact.use_kpk = exact.use_selectivity = false;
     for (const char* fen : exact_cases) {
         SearchResult oracle{};
@@ -819,6 +819,7 @@ static int run_position_bench(int argc, char** argv)
                           << ",\"first_move_cutoffs\":" << stats.first_move_cutoffs
                           << ",\"cutoff_move_index_sum\":" << stats.cutoff_move_index_sum
                           << ",\"aspiration_retries\":" << stats.aspiration_retries
+                          << ",\"lmr_reductions\":" << stats.lmr_reductions
                           << ",\"lmr_researches\":" << stats.lmr_researches << ",\"null_attempts\":" << stats.null_attempts
                           << ",\"check_extensions\":" << stats.check_extensions
                           << ",\"max_check_extensions\":" << stats.max_check_extensions
