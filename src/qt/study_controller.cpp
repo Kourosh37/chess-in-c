@@ -248,7 +248,8 @@ QVariantList StudyController::cells() const
         const auto coordinate = notation::square(square);
         const bool occupied = position_piece_at(&board, square, &side, &kind);
         const QString code = occupied ? QStringLiteral("%1%2")
-            .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'), QLatin1Char("pnbrqk"[kind])) : QString();
+            .arg(side == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'))
+            .arg(QLatin1Char("pnbrqk"[kind])) : QString();
         const auto* begin = legal.moves;
         const bool destination = selection_ >= 0 && std::any_of(begin, begin + legal.count, [&](Move move) {
             return move.from == selection_ && move.to == square;

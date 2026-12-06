@@ -145,8 +145,8 @@ bool GameController::resumeSaved(const QString& id)
             const int square = move.to + ((move.flags & MOVE_FLAG_EN_PASSANT) ? (side == SIDE_WHITE ? -8 : 8) : 0);
             if (!position_piece_at(&state.position, square, &capturedSide, &capturedPiece)) return invalid();
             state.captures[side].append(QStringLiteral("%1%2")
-                .arg(capturedSide == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'),
-                     QLatin1Char("pnbrqk"[capturedPiece])));
+                .arg(capturedSide == SIDE_WHITE ? QLatin1Char('w') : QLatin1Char('b'))
+                .arg(QLatin1Char("pnbrqk"[capturedPiece])));
         }
         Position before = state.position;
         if (!engine_apply_move(&state.position, move)) return invalid();
