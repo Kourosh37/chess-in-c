@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "sliding_attacks.hpp"
 
 #include <ctype.h>
 #include <string.h>
@@ -7,9 +8,51 @@
 #include <intrin.h>
 #endif
 
+#if defined(CHESS_ENGINE_USE_BMI2) && (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
+#include <immintrin.h>
+#define CHESS_HAS_PEXT_BACKEND 1
+#endif
+
 /* File masks used for pawn attack shifts to avoid board wrap-around. */
 #define NOT_FILE_A 0xFEFEFEFEFEFEFEFEULL
 #define NOT_FILE_H 0x7F7F7F7F7F7F7F7FULL
+
+namespace {
+#include "slider_magics.inc"
+
+struct Slider {
+    uint64_t mask;
+    uint64_t magic;
+    unsigned offset;
+    int shift;
+};
+
+Slider g_sliders[2][BOARD_SQUARES];
+constexpr unsigned slider_table_size = 102400 + 5248;
+Bitboard g_slider_attacks[slider_table_size];
+
+#ifdef CHESS_HAS_PEXT_BACKEND
+bool g_use_pext = false;
+
+__attribute__((target("bmi2"))) unsigned extract_index(uint64_t occupancy, uint64_t mask)
+{
+    return static_cast<unsigned>(_pext_u64(occupancy, mask));
+}
+#endif
+
+unsigned slider_index(const Slider& slider, uint64_t occupancy)
+{
+#ifdef CHESS_HAS_PEXT_BACKEND
+    if (g_use_pext) return slider.offset + extract_index(occupancy, slider.mask);
+#endif
+    return slider.offset + static_cast<unsigned>(((occupancy & slider.mask) * slider.magic) >> slider.shift);
+}
+
+Bitboard slider_attacks(int square, uint64_t occupancy, int bishop)
+{
+    return g_slider_attacks[slider_index(g_sliders[bishop][square], occupancy)];
+}
+}
 
 /* Precomputed attack tables. */
 static Bitboard g_knight_attacks[BOARD_SQUARES];
@@ -280,12 +323,54 @@ static void init_zobrist(void) {
     g_zobrist_side = rng_next_u64();
 }
 
+static void init_sliders() {
+#ifdef CHESS_HAS_PEXT_BACKEND
+    g_use_pext = __builtin_cpu_supports("bmi2");
+#endif
+    unsigned offset = 0;
+    for (int bishop = 0; bishop < 2; ++bishop) {
+        const auto* magics = bishop ? bishop_magics : rook_magics;
+        for (int square = 0; square < BOARD_SQUARES; ++square) {
+            const auto mask = sliding::rays(square, 0, bishop, true);
+            const int bits = bit_count(mask);
+            auto& slider = g_sliders[bishop][square];
+            slider = {mask, magics[square], offset, 64 - bits};
+            offset += 1U << bits;
+            uint64_t occupancy = 0;
+            do {
+                g_slider_attacks[slider_index(slider, occupancy)] = sliding::rays(square, occupancy, bishop);
+                occupancy = (occupancy - mask) & mask;
+            } while (occupancy);
+        }
+    }
+}
+
+bool engine_verify_sliding_attacks() {
+    engine_init();
+    for (int bishop = 0; bishop < 2; ++bishop) {
+        for (int square = 0; square < BOARD_SQUARES; ++square) {
+            const auto& slider = g_sliders[bishop][square];
+            uint64_t occupancy = 0;
+            do {
+                if (slider_attacks(square, occupancy, bishop) != sliding::rays(square, occupancy, bishop))
+                    return false;
+                const auto full = occupancy | ~slider.mask;
+                if (slider_attacks(square, full, bishop) != sliding::rays(square, full, bishop))
+                    return false;
+                occupancy = (occupancy - slider.mask) & slider.mask;
+            } while (occupancy);
+        }
+    }
+    return true;
+}
+
 /* Engine one-time initialization for tables/hashes. */
 void engine_init(void) {
     std::call_once(g_engine_init, [] {
         init_knight_attacks();
         init_king_attacks();
         init_pawn_attacks();
+        init_sliders();
         init_zobrist();
     });
 }
@@ -642,74 +727,12 @@ Bitboard engine_get_pawn_attacks(Side side, int square) {
     return g_pawn_attacks[side][square];
 }
 
-/* Runtime bishop rays with occupancy blocking. */
 Bitboard engine_get_bishop_attacks(int square, Bitboard occupancy) {
-    static const int directions[4] = {9, 7, -7, -9};
-    Bitboard attacks = 0ULL;
-
-    for (int i = 0; i < 4; ++i) {
-        int dir = directions[i];
-        int sq = square;
-
-        while (true) {
-            int next = sq + dir;
-            if (!is_square_on_board(next)) {
-                break;
-            }
-
-            {
-                int sq_file = sq & 7;
-                int next_file = next & 7;
-
-                if ((dir == 9 || dir == -7) && next_file != sq_file + 1) {
-                    break;
-                }
-                if ((dir == 7 || dir == -9) && next_file != sq_file - 1) {
-                    break;
-                }
-            }
-
-            attacks |= bb_square(next);
-            if ((occupancy & bb_square(next)) != 0ULL) {
-                break;
-            }
-
-            sq = next;
-        }
-    }
-
-    return attacks;
+    return is_square_on_board(square) ? slider_attacks(square, occupancy, 1) : 0;
 }
 
-/* Runtime rook rays with occupancy blocking. */
 Bitboard engine_get_rook_attacks(int square, Bitboard occupancy) {
-    static const int directions[4] = {8, -8, 1, -1};
-    Bitboard attacks = 0ULL;
-
-    for (int i = 0; i < 4; ++i) {
-        int dir = directions[i];
-        int sq = square;
-
-        while (true) {
-            int next = sq + dir;
-            if (!is_square_on_board(next)) {
-                break;
-            }
-
-            if ((dir == 1 || dir == -1) && ((sq >> 3) != (next >> 3))) {
-                break;
-            }
-
-            attacks |= bb_square(next);
-            if ((occupancy & bb_square(next)) != 0ULL) {
-                break;
-            }
-
-            sq = next;
-        }
-    }
-
-    return attacks;
+    return is_square_on_board(square) ? slider_attacks(square, occupancy, 0) : 0;
 }
 
 /* Returns king square index for a side, or -1 if not present. */
@@ -722,72 +745,30 @@ int engine_find_king_square(const Position* pos, Side side) {
     return bit_scan_forward(king);
 }
 
-/* True when a square is attacked by at least one piece of the given side. */
-bool engine_is_square_attacked(const Position* pos, int square, Side by_side) {
-    Bitboard target;
+Bitboard engine_attackers_to(const Position* pos, int square, Bitboard occupancy, Side side) {
+    if (!is_square_on_board(square)) return 0;
+    const auto& pieces = pos->pieces[side];
+    const auto other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    const auto bishops = (pieces[PIECE_BISHOP] | pieces[PIECE_QUEEN]) & occupancy;
+    const auto rooks = (pieces[PIECE_ROOK] | pieces[PIECE_QUEEN]) & occupancy;
+    return (((g_pawn_attacks[other][square] & pieces[PIECE_PAWN]) |
+            (g_knight_attacks[square] & pieces[PIECE_KNIGHT]) |
+            (g_king_attacks[square] & pieces[PIECE_KING])) & occupancy)
+         | (bishops ? slider_attacks(square, occupancy, 1) & bishops : 0)
+         | (rooks ? slider_attacks(square, occupancy, 0) & rooks : 0);
+}
 
-    if (!is_square_on_board(square)) {
-        return false;
-    }
-    target = bb_square(square);
-
-    {
-        Bitboard pawns = pos->pieces[by_side][PIECE_PAWN];
-        Bitboard pawn_attacks;
-
-        if (by_side == SIDE_WHITE) {
-            pawn_attacks = ((pawns << 7) & NOT_FILE_H) | ((pawns << 9) & NOT_FILE_A);
-        } else {
-            pawn_attacks = ((pawns >> 7) & NOT_FILE_A) | ((pawns >> 9) & NOT_FILE_H);
-        }
-
-        if ((pawn_attacks & target) != 0ULL) {
-            return true;
-        }
-    }
-
-    {
-        Bitboard knights = pos->pieces[by_side][PIECE_KNIGHT];
-        while (knights != 0ULL) {
-            int sq = pop_lsb(&knights);
-            if ((g_knight_attacks[sq] & target) != 0ULL) {
-                return true;
-            }
-        }
-    }
-
-    {
-        Bitboard bishops = pos->pieces[by_side][PIECE_BISHOP] | pos->pieces[by_side][PIECE_QUEEN];
-        while (bishops != 0ULL) {
-            int sq = pop_lsb(&bishops);
-            if ((engine_get_bishop_attacks(sq, pos->all_occupied) & target) != 0ULL) {
-                return true;
-            }
-        }
-    }
-
-    {
-        Bitboard rooks = pos->pieces[by_side][PIECE_ROOK] | pos->pieces[by_side][PIECE_QUEEN];
-        while (rooks != 0ULL) {
-            int sq = pop_lsb(&rooks);
-            if ((engine_get_rook_attacks(sq, pos->all_occupied) & target) != 0ULL) {
-                return true;
-            }
-        }
-    }
-
-    {
-        Bitboard king = pos->pieces[by_side][PIECE_KING];
-        if (king != 0ULL) {
-            int king_sq = bit_scan_forward(king);
-
-            if ((g_king_attacks[king_sq] & target) != 0ULL) {
-                return true;
-            }
-        }
-    }
-
-    return false;
+bool engine_is_square_attacked(const Position* pos, int square, Side side) {
+    if (!is_square_on_board(square)) return false;
+    const auto& pieces = pos->pieces[side];
+    const auto other = side == SIDE_WHITE ? SIDE_BLACK : SIDE_WHITE;
+    if ((g_pawn_attacks[other][square] & pieces[PIECE_PAWN]) ||
+        (g_knight_attacks[square] & pieces[PIECE_KNIGHT]) ||
+        (g_king_attacks[square] & pieces[PIECE_KING])) return true;
+    const auto bishops = pieces[PIECE_BISHOP] | pieces[PIECE_QUEEN];
+    const auto rooks = pieces[PIECE_ROOK] | pieces[PIECE_QUEEN];
+    return (bishops && (slider_attacks(square, pos->all_occupied, 1) & bishops)) ||
+           (rooks && (slider_attacks(square, pos->all_occupied, 0) & rooks));
 }
 
 /* Piece lookup helper for GUI and debug validation paths. */

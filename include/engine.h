@@ -76,6 +76,12 @@ Bitboard engine_get_pawn_attacks(Side side, int square);
 Bitboard engine_get_bishop_attacks(int square, Bitboard occupancy);
 Bitboard engine_get_rook_attacks(int square, Bitboard occupancy);
 
+/* Occupancy can exclude removed pieces. Update piece bitboards too if
+ * a hypothetical move replaces an occupied source with a different piece.
+ */
+Bitboard engine_attackers_to(const Position* pos, int square, Bitboard occupancy, Side side);
+bool engine_verify_sliding_attacks(void);
+
 /* Tactical helpers. */
 int engine_find_king_square(const Position* pos, Side side);
 bool engine_is_square_attacked(const Position* pos, int square, Side by_side);

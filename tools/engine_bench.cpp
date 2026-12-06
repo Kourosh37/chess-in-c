@@ -321,6 +321,7 @@ static int run_rules_suite() {
     SearchResult result{};
     SearchLimits limits{4, 800, 0, false};
     printf("== Position Rules Suite ==\n");
+    report("All rook and bishop blocker subsets match the ray reference", engine_verify_sliding_attacks());
     bool loaded = position_set_from_fen(&first, "4k3/8/8/4p3/8/8/8/4K3 w - e6 0 2") &&
                   position_set_from_fen(&second, "4k3/8/8/4p3/8/8/8/4K3 w - - 0 2");
     report("Unavailable en passant shares the repetition key", loaded && first.zobrist_key == second.zobrist_key);
